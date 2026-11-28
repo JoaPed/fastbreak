@@ -1,7 +1,7 @@
 {
 "season": "2026-27",
 "src": "https://www.nba.com/news/every-nba-game-on-prime-video-in-2026-27",
-"note": "jogos do Prime Video (EUA); em Portugal o Prime Video mostra o mesmo pacote. Cidades: o site liga-as aos jogos do dia pelas equipas.",
+"note": "jogos do Prime Video (EUA); em Portugal o Prime Video mostra o mesmo pacote. Cidades: o site liga-as aos jogos do dia pelas equipas. Quartos da NBA Cup (4–5 dez) acrescentados a 28 nov; meias (8–9 dez) e final (11 dez) quando se souberem as equipas.",
 "games": [
 [
 "2026-10-23",
@@ -62,6 +62,26 @@
 "2026-11-27",
 "Los Angeles",
 "San Antonio"
+],
+[
+"2026-12-04",
+"Philadelphia",
+"Atlanta"
+],
+[
+"2026-12-04",
+"San Antonio",
+"Dallas"
+],
+[
+"2026-12-05",
+"Boston",
+"Detroit"
+],
+[
+"2026-12-05",
+"Memphis",
+"Portland"
 ],
 [
 "2026-12-18",

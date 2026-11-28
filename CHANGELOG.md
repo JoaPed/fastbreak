@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-28
+- **João** — Prime Video: os quartos de final da NBA Cup (76ers–Hawks e Spurs–Mavericks a 4 dez, Celtics–Pistons e Grizzlies–Trail Blazers a 5 dez) já aparecem com a etiqueta Prime.
 - **João** — Grupo: novo cartão "Nomes no Top Shot" com o utilizador de cada conta do grupo (e smurfs); toca para copiar, para as trocas. A ficha de cada conta também tem "Copiar".
 - **João** — Lesões: os especialistas do dia aparecem sempre entre o dia e o plantel (também os em dúvida; se ninguém faltar, diz que estão todos a jogar).
 - **João** — A fazer: depois do 1.º jogo do dia (lineup fechado no Top Shot) deixa de mostrar o que mandar entre contas e os avisos de lesão desse dia.
