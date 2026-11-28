@@ -5419,17 +5419,32 @@ function renderGrupo() {
     tsNamesCard() + '<div class="foot" style="padding:0;border:0;grid-template-columns:1fr"><button class="btn" type="button" data-action="group-refresh">Refresh</button></div>';
 }
 // os utilizadores do Top Shot do grupo (contas principais e smurfs): tocar copia, para fazer trocas entre nós
+// o nome que o Top Shot dá a cada carteira (vem nas leituras dos lugares, de qualquer membro): é o que vale
+function tsByAddr() {
+  const by = {}, docs = [S.ranksMine, S.proRanksMine].concat(((S.group || {}).summaries || []).flatMap(x => x.share ? [x.share.ranks, x.share.proranks] : []))
+    .filter(r => r && Array.isArray(r.accs)).sort((p, q) => String(p.at || '').localeCompare(String(q.at || '')));
+  docs.forEach(r => r.accs.forEach(a => { if (a && a.a && a.user) by[addrKey(a.a)] = String(a.user); }));
+  return by;
+}
+// um nome para copiar: o do Top Shot pela carteira (✓), senão o do perfil; ⚠ se o perfil diz outra coisa
+function tsNameOf(nick, addr, by) {
+  const v = addr ? (by || tsByAddr())[addrKey(addr)] : null;
+  return { ts: v || nick || null, ok: !!v, bad: !!(v && nick && v.toLowerCase() !== String(nick).replace(/^@+/, '').trim().toLowerCase()), nick: nick || null };
+}
+// os utilizadores do Top Shot do grupo (contas principais e smurfs): tocar copia, para fazer trocas entre nós
 function tsNamesCard() {
-  const mem = new Set(S.group.members.map(m => m.user_id)), L = [];
+  const mem = new Set(S.group.members.map(m => m.user_id)), L = [], by = tsByAddr();
   S.group.profiles.filter(p => mem.has(p.user_id)).forEach(p => {
     const me = S.session && p.user_id === S.session.user.id;
-    if (p.topshot_username) L.push({ ts: p.topshot_username, who: me ? 'you' : p.display_name || '', me });
-    (Array.isArray(p.smurfs) ? p.smurfs : []).forEach(x => { if (x && x.id && x.topshot_username) L.push({ ts: x.topshot_username, who: 'smurf' + (me ? '' : p.display_name ? ' of ' + p.display_name : ''), me }); });
+    const n = tsNameOf(p.topshot_username, p.flow_address, by); if (n.ts) L.push(Object.assign(n, { who: me ? 'you' : p.display_name || '', me }));
+    (Array.isArray(p.smurfs) ? p.smurfs : []).forEach(x => { if (!x || !x.id) return; const m = tsNameOf(x.topshot_username, x.flow_address, by); if (m.ts) L.push(Object.assign(m, { who: 'smurf' + (me ? '' : p.display_name ? ' of ' + p.display_name : ''), me })); });
   });
   if (!L.length) return '';
   L.sort((a, b) => (a.me - b.me) || a.ts.localeCompare(b.ts));
+  const nOk = L.filter(x => x.ok).length;
   return '<div class="card"><div class="list-head"><h2>Top Shot names</h2><span class="small muted">tap to copy</span></div><div class="ts-names">' +
-    L.map(x => '<button class="ts-name" type="button" data-action="copy-ts" data-v="' + esc(x.ts) + '" aria-label="Copy ' + esc(x.ts) + '"><b translate="no">' + esc(x.ts) + '</b>' + (x.who ? '<small>' + esc(x.who) + '</small>' : '') + '<span class="ts-cp" aria-hidden="true">⧉</span></button>').join('') + '</div></div>';
+    L.map(x => '<button class="ts-name' + (x.bad ? ' bad' : '') + '" type="button" data-action="copy-ts" data-v="' + esc(x.ts) + '" aria-label="Copy ' + esc(x.ts) + '"><b translate="no">' + esc(x.ts) + '</b>' + (x.ok ? '<span class="ts-ok" title="Confirmed by Top Shot from the wallet">✓</span>' : '') + (x.who ? '<small>' + esc(x.who) + '</small>' : '') + (x.bad ? '<small class="ts-bad">⚠ profile says: ' + esc(x.nick) + '</small>' : '') + '<span class="ts-cp" aria-hidden="true">⧉</span></button>').join('') + '</div>' +
+    '<div class="small muted" style="padding:0 16px 12px">' + (nOk === L.length ? '✓ All confirmed by Top Shot from the wallet.' : '✓ = confirmed by Top Shot from the wallet. The others come from the profile: they get confirmed next time someone updates the places.') + '</div></div>';
 }
 // uma entrada por conta de cada membro (principal e smurfs): resultados da blockchain, depois os do próprio (resumo
 // publicado) e, nos dias que ainda não têm, o resultado pelas fichas da ESPN com o lineup partilhado (prov: por confirmar)
@@ -5490,7 +5505,7 @@ function friendSheet(uid, acc) {
     return '<li class="row"><div style="min-width:0"><div class="pn"><span class="nm">Day ' + (i + 1) + ' · ' + esc(objsText(d)) + '</span></div><div class="ps">' + dShort(d.date) + (c && c.points != null ? ' · ' + f0(+c.points) + ' scored' : '') + (lineup ? ' · ' + esc(lineup) : '') + '</div></div>' +
       (r ? '<span class="pchip ' + (r === 'win' ? 'p-good' : 'p-bad') + '">' + (r === 'win' ? 'W' : 'L') + '</span>' : '<span class="pchip p-done">—</span>') + '</li>';
   }).join('');
-  const ts = sm ? sm.topshot_username : p.topshot_username;
+  const ts = tsNameOf(sm ? sm.topshot_username : p.topshot_username, sm ? sm.flow_address : p.flow_address).ts;
   openSheet('<h3>' + esc(E.name || 'No name') + '</h3><div class="small muted">' + (sm ? 'Smurf of ' + esc(p.display_name || '?') + ' · ' : '') + (ts ? 'Top Shot: <b translate="no">' + esc(ts) + '</b> <button class="btn quiet small" type="button" data-action="copy-ts" data-v="' + esc(ts) + '">Copy</button>' : 'No Top Shot username in the profile') + '</div>' +
     '<ul class="list card">' + rows + '</ul>');
 }

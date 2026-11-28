@@ -1451,3 +1451,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .ts-name .ts-cp { color: var(--muted); font-size: 13px; }
 .ts-name:hover, .ts-name:focus-visible { border-color: var(--ball); }
 .ts-name:active { background: var(--ball-soft); }
+.ts-name .ts-ok { color: var(--good); font-size: 12px; font-weight: 700; }
+.ts-name.bad { border-color: var(--warn, #d9a400); }
+.ts-name .ts-bad { color: var(--warn, #b8860b); }

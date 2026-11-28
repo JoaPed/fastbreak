@@ -2487,7 +2487,7 @@ with sync_playwright() as pw:
     pg.clock.set_fixed_time('2026-10-22T08:30:00Z')
     import base64 as _b64
     ranks_k3 = {'v': 1, 'at': '2026-10-22T08:00:00Z', 'run': {'id': 'run-nba-classic-2026-10-20', 'name': 'CLASSIC - RUN 1'}, 'total': 2601, 'cut': {'50': 2, '250': 2},
-                'accs': [{'a': '00000000000000c2', 'found': True, 'rank': 12, 'wins': 2}, {'a': '00000000000000c1', 'found': True, 'rank': 574, 'wins': 1}],
+                'accs': [{'a': '00000000000000c2', 'found': True, 'rank': 12, 'wins': 2, 'user': 'rui_smurf'}, {'a': '00000000000000c1', 'found': True, 'rank': 574, 'wins': 1, 'user': 'rui_real'}],
                 'bands': [[1, 1, 200000, ''], [11, 30, 5000, ''], [151, 250, 200, '']], 'qual': 50,
                 'days': [{'id': 'c-d2', 'date': d2, 'final': True, 'total': 2343, 'accs': {'00000000000000c1': {'rank': 26, 'won': True}, '00000000000000c2': {'rank': 80, 'won': False}}, 'asked': ['00000000000000c1', '00000000000000c2']}], 'px': {'at': '2026-10-22T07:30:00Z', 'p': {**{'x%d' % i: [100, None, None] for i in range(60)}, **{p_['id']: [100, (700 + 10 * i_) if i_ % 2 else None, None] for i_, p_ in enumerate(Tk['nba_players'])}, 'curry': [250, 1890, None]}, 'u': {**{'x%d' % i: [100, 300, 900 if i % 3 else None, None] for i in range(30)}, **{p_['id']: [100, 600, 1500, None] for p_ in Tk['nba_players']}}, 'miss': ['brunson']}}
     pg.goto('https://site.test/#fbranks=' + _b64.urlsafe_b64encode(json.dumps(ranks_k3).encode()).decode().rstrip('=')); pg.wait_for_timeout(500)
@@ -2496,6 +2496,10 @@ with sync_playwright() as pw:
     pg.click('#t-grupo'); pg.wait_for_timeout(1500)
     rows_k3 = [x.replace('\n', ' | ') for x in pg.locator('#tab-grupo .gc tbody tr').all_inner_texts()]
     print('K3 lugares:', pg.locator('#tab-grupo').inner_text().replace('\n', ' | ')[:700])
+    # nomes para copiar: o que o Top Shot dá pela carteira manda (✓); se o perfil diz outro, avisa
+    nm_k3 = [x.replace('\n', ' ') for x in pg.locator('#tab-grupo .ts-names .ts-name').all_inner_texts()]
+    if nm_k3: pg.locator('#tab-grupo .card').filter(has_text='Nomes no Top Shot').screenshot(path=str(shots / 'nomes-confirmados.png'))
+    print('K3 nomes confirmados:', nm_k3, '· ok' if any('rui_real' in x and '✓' in x and 'no perfil: rui_ts' in x for x in nm_k3) and any('rui_smurf' in x and '✓' in x and 'perfil' not in x for x in nm_k3) and not any(x.startswith('rui_ts') for x in nm_k3) else '· ERRO')
     print('K3 classificação:', ' // '.join(r[:90] for r in rows_k3), '· células ganhas:', pg.locator('#tab-grupo .gc td.c.w').count())
     print('K3 o meu resumo:', store(pg, '(() => { const x = __FAKE_DB.tables.summaries.find(r => r.user_id === "u-eu"); return x ? { days: x.days, accs: x.share && x.share.accs && Object.fromEntries(Object.entries(x.share.accs).map(([k, v]) => [k, { days: v.days, lu: v.lu }])) } : null; })()'))
     pg.screenshot(path=str(shots / 'grupo-smurfs.png'), full_page=True)

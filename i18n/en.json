@@ -3563,5 +3563,10 @@
  "\" aria-label=\"Copiar ": "\" aria-label=\"Copy ",
  "Top Shot: <b translate=\"no\">": null,
  "\">Copiar</button>": "\">Copy</button>",
- "Copiado: ": "Copied: "
+ "Copiado: ": "Copied: ",
+ " bad": null,
+ "<span class=\"ts-ok\" title=\"Confirmado pelo Top Shot pela carteira\">✓</span>": "<span class=\"ts-ok\" title=\"Confirmed by Top Shot from the wallet\">✓</span>",
+ "<small class=\"ts-bad\">⚠ no perfil: ": "<small class=\"ts-bad\">⚠ profile says: ",
+ "✓ Todos confirmados pelo Top Shot pela carteira.": "✓ All confirmed by Top Shot from the wallet.",
+ "✓ = confirmado pelo Top Shot pela carteira. Os outros são os do perfil: confirmam-se da próxima vez que alguém atualizar os lugares.": "✓ = confirmed by Top Shot from the wallet. The others come from the profile: they get confirmed next time someone updates the places."
 }
