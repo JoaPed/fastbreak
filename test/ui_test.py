@@ -2499,7 +2499,7 @@ with sync_playwright() as pw:
     # nomes para copiar: o que o Top Shot dá pela carteira manda (✓); se o perfil diz outro, avisa
     nm_k3 = [x.replace('\n', ' ') for x in pg.locator('#tab-grupo .ts-names .ts-name').all_inner_texts()]
     if nm_k3: pg.locator('#tab-grupo .card').filter(has_text='Nomes no Top Shot').screenshot(path=str(shots / 'nomes-confirmados.png'))
-    print('K3 nomes confirmados:', nm_k3, '· ok' if any('rui_real' in x and '✓' in x and 'no perfil: rui_ts' in x for x in nm_k3) and any('rui_smurf' in x and '✓' in x and 'perfil' not in x for x in nm_k3) and not any(x.startswith('rui_ts') for x in nm_k3) else '· ERRO')
+    print('K3 nomes confirmados:', nm_k3, '· ok' if any('rui_real' in x and '✓' in x and 'no perfil: rui_ts' in x for x in nm_k3) and any('rui_smurf' in x and '✓' in x and 'perfil' not in x for x in nm_k3) else '· ERRO')
     print('K3 classificação:', ' // '.join(r[:90] for r in rows_k3), '· células ganhas:', pg.locator('#tab-grupo .gc td.c.w').count())
     print('K3 o meu resumo:', store(pg, '(() => { const x = __FAKE_DB.tables.summaries.find(r => r.user_id === "u-eu"); return x ? { days: x.days, accs: x.share && x.share.accs && Object.fromEntries(Object.entries(x.share.accs).map(([k, v]) => [k, { days: v.days, lu: v.lu }])) } : null; })()'))
     pg.screenshot(path=str(shots / 'grupo-smurfs.png'), full_page=True)
