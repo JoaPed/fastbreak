@@ -41,6 +41,13 @@ ok('jogo a jogo prende quem já jogou', rv.normal.days[0].live.locked.includes(s
 const rc = FB.planRun(run, roster, odds, { live: { [d1]: { active: true, lineup: sub, players: {} } } }, { now: Date.parse('2026-10-20T22:00:00Z') });
 const eligIds = rc.model.days[0].elig.map(i => rc.model.players[i].id);
 ok('jogos já começados fecham a porta a quem não está no lineup', !eligIds.includes('dwhite') && !eligIds.includes('pritchard'), eligIds);
+// banco: o titular fica de fora → o do banco entra no lugar dele (o Top Shot faz isso sozinho), não fica um lugar vazio
+const benchId = r.model.days[0].elig.map(i => r.model.players[i].id).find(x => !sub.includes(x));
+const rbn = FB.planRun(run, roster, odds, { live: { [d1]: { active: true, lineup: sub, bench: benchId, players: { [sub[1]]: { dnp: true } } } } }, { now: NOW });
+const lb = rbn.normal.days[0].live;
+ok('banco entra no lugar de quem fica de fora', lb.benchIn && lb.benchIn.out === sub[1] && lb.benchIn.in === benchId && lb.submitted.includes(benchId) && !lb.submitted.includes(sub[1]), lb);
+const rb0 = FB.planRun(run, roster, odds, { live: { [d1]: { active: true, lineup: sub, bench: benchId, players: {} } } }, { now: NOW });
+ok('banco não entra se todos jogam', !rb0.normal.days[0].live.benchIn && !rb0.normal.days[0].live.submitted.includes(benchId), rb0.normal.days[0].live);
 const r2 = FB.planRun(run, roster, odds, {}, { now: NOW });
 ok('resultado determinístico', JSON.stringify(r2.normal.days.map(d => d.lineup)) === JSON.stringify(r.normal.days.map(d => d.lineup)));
 const empty = FB.planRun(run, { players: {} }, odds, {}, { now: NOW });

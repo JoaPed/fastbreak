@@ -517,6 +517,20 @@
       const live = liveDoc && liveDoc.active ? liveDoc : null;
       const submitted = live ? (live.lineup || []).filter(id => pIndex.has(id)) : [];
       const lp = (live && live.players) || {};
+      // banco: se um titular do lineup submetido fica de fora, o Top Shot põe lá o do banco sozinho; o plano conta com
+      // ele no lugar do titular (benchIn), em vez de sugerir trocas como se o lugar ficasse vazio
+      let benchIn = null;
+      if (live && live.bench && pIndex.has(live.bench) && !submitted.includes(live.bench)) {
+        const outOf = id => {
+          const pi = pIndex.get(id), p = players[pi], e = lp[id] || {};
+          if (e.dnp) return true;
+          if (!teams.has(p.team)) return true;
+          const ir = injK && injK[pi] ? injuryOn(injuries[id], day.date, injK[pi][di], now) : null;
+          return (STATUS[ir ? worse(statusFor(p, oddsDay[id]), ir) : statusFor(p, oddsDay[id])] || STATUS.ok).play <= 0;
+        };
+        const bp = players[pIndex.get(live.bench)], o = submitted.find(outOf);
+        if (o && bp && teams.has(bp.team) && !outOf(live.bench)) { benchIn = { out: o, in: live.bench }; submitted[submitted.indexOf(o)] = live.bench; }
+      }
       const startedTeams = new Set();
       if (live) {
         teams.forEach(t => { const tt = tipTime(day, t); if (tt != null && now >= tt) startedTeams.add(t); });
@@ -591,7 +605,7 @@
         day, objs, T: objs.map(o => +o.target), size, mu, v, info, elig, eligSet, locks: lockIdx, kept, badLocks, teams, oddsDay, offset,
         pairs, pairIx, nv: K + pairs.length, // pares de objetivos e onde está a covariância de cada um em v e em V
         perPlayer: objs.some(o => o.each), // objetivo que cada jogador tem de cumprir sozinho (o plano trata-o como total)
-        live: live ? { submitted, startedTeams: [...startedTeams], liveLocks: liveLocks.map(i => players[i].id) } : null,
+        live: live ? { submitted, benchIn, startedTeams: [...startedTeams], liveLocks: liveLocks.map(i => players[i].id) } : null,
       };
     });
     const uses = players.map(p => Math.max(0, Math.floor(+p.uses || 0)));
@@ -916,6 +930,7 @@
           out: sub.filter(id => !ids.includes(id)),
           in: ids.filter(id => !sub.includes(id)),
           startedTeams: md.live.startedTeams,
+          benchIn: md.live.benchIn,
         };
       }
       return res;

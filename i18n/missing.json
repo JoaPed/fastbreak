@@ -1,27 +1,12 @@
 [
  {
   "file": "docs/app.js",
-  "text": " bad",
-  "line": "L.map(x => '<button class=\"ts-name' + (x.bad ? ' bad' : '') + '\" type=\"button\" data-action=\"copy-ts\" data-v=\"' + esc(x.ts) + '\" aria-label=\"Copiar ' + esc(x.ts)"
+  "text": "<span class=\"pill prov\">Entra do banco (",
+  "line": "return liveRow(r, md, nd, id, lvScale, (tr ? '<span class=\"pill prov\">Mandar de ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.benchIn && d.live.benchIn"
  },
  {
   "file": "docs/app.js",
-  "text": "<span class=\"ts-ok\" title=\"Confirmado pelo Top Shot pela carteira\">✓</span>",
-  "line": "L.map(x => '<button class=\"ts-name' + (x.bad ? ' bad' : '') + '\" type=\"button\" data-action=\"copy-ts\" data-v=\"' + esc(x.ts) + '\" aria-label=\"Copiar ' + esc(x.ts)"
- },
- {
-  "file": "docs/app.js",
-  "text": "<small class=\"ts-bad\">⚠ no perfil: ",
-  "line": "L.map(x => '<button class=\"ts-name' + (x.bad ? ' bad' : '') + '\" type=\"button\" data-action=\"copy-ts\" data-v=\"' + esc(x.ts) + '\" aria-label=\"Copiar ' + esc(x.ts)"
- },
- {
-  "file": "docs/app.js",
-  "text": "✓ Todos confirmados pelo Top Shot pela carteira.",
-  "line": "'<div class=\"small muted\" style=\"padding:0 16px 12px\">' + (nOk === L.length ? '✓ Todos confirmados pelo Top Shot pela carteira.' : '✓ = confirmado pelo Top Shot"
- },
- {
-  "file": "docs/app.js",
-  "text": "✓ = confirmado pelo Top Shot pela carteira. Os outros são os do perfil: confirmam-se na próxima leitura dos lugares (Top Shot → Ler lugares).",
-  "line": "'<div class=\"small muted\" style=\"padding:0 16px 12px\">' + (nOk === L.length ? '✓ Todos confirmados pelo Top Shot pela carteira.' : '✓ = confirmado pelo Top Shot"
+  "text": " fora)</span>",
+  "line": "return liveRow(r, md, nd, id, lvScale, (tr ? '<span class=\"pill prov\">Mandar de ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.benchIn && d.live.benchIn"
  }
 ]

@@ -3119,7 +3119,9 @@ function renderJornada(el) {
   // ao vivo: o plano sugere mudar quem ainda não jogou
   if (live && d.live && (d.live.out.length || d.live.in.length)) {
     const pSub = lineupP(md, d.live.submitted);
-    html.push('<div class="note sug"><div><b>Sugestão:</b> ' + [d.live.out.length ? 'tirar ' + d.live.out.map(id => esc(lastName(id))).join(', ') : '', d.live.in.length ? 'pôr ' + d.live.in.map(id => esc(lastName(id))).join(', ') : ''].filter(Boolean).join(' e ') +
+    // quem entrou do banco e sai na sugestão: no Top Shot tira-se o titular que ficou de fora (o do banco fica no banco)
+    const bIn = d.live.benchIn, outN = id => esc(lastName(bIn && id === bIn.in ? bIn.out : id));
+    html.push('<div class="note sug"><div><b>Sugestão:</b> ' + [d.live.out.length ? 'tirar ' + d.live.out.map(outN).join(', ') : '', d.live.in.length ? 'pôr ' + d.live.in.map(id => esc(lastName(id))).join(', ') : ''].filter(Boolean).join(' e ') +
       ' · hoje ' + pct(pSub) + ' → <b>' + pct(d.P) + '</b>' + (d.P + 0.15 < pSub ? ' (poupa usos para a run)' : '') + '</div><div class="btns"><button class="btn" type="button" data-action="opcoes">Sugestões</button><button class="btn primary" type="button" data-action="swap-done">Já mudei</button></div></div>');
   }
   html.push(liveGamesCard(r, md, nd, live && d.live ? d.live.submitted : d.lineup, live, true));
@@ -3153,7 +3155,7 @@ function renderJornada(el) {
   const lvOrder = id => { const x = liveLine(md, r.model.pIndex.get(id), 0); return x.st === 'jogo' || x.st === 'jogo?' ? 0 : x.st === 'fim' ? 1 : 2; };
   const rows = live ? d.lineup.slice().sort((a, b) => lvOrder(a) - lvOrder(b)).map(id => {
     const tr = S.multi && (S.profile || {}).collection ? S.multi.transfers.find(x => x.id === id && x.to === S.acc && x.before <= nd.date) : null;
-    return liveRow(r, md, nd, id, lvScale, (tr ? '<span class="pill prov">Mandar de ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.submitted.includes(id) ? '' : '<span class="pill prov">Novo</span>'));
+    return liveRow(r, md, nd, id, lvScale, (tr ? '<span class="pill prov">Mandar de ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.benchIn && d.live.benchIn.in === id ? '<span class="pill prov">Entra do banco (' + esc(lastName(d.live.benchIn.out)) + ' fora)</span>' : d.live.submitted.includes(id) ? '' : '<span class="pill prov">Novo</span>'));
   }).join('') : d.lineup.map(id => {
     const pi = r.model.pIndex.get(id), p = r.model.players[pi], info = md.info[pi][0];
     let ps;
