@@ -46,6 +46,9 @@ const benchId = r.model.days[0].elig.map(i => r.model.players[i].id).find(x => !
 const rbn = FB.planRun(run, roster, odds, { live: { [d1]: { active: true, lineup: sub, bench: benchId, players: { [sub[1]]: { dnp: true } } } } }, { now: NOW });
 const lb = rbn.normal.days[0].live;
 ok('banco entra no lugar de quem fica de fora', lb.benchIn && lb.benchIn.out === sub[1] && lb.benchIn.in === benchId && lb.submitted.includes(benchId) && !lb.submitted.includes(sub[1]), lb);
+ok('o do banco não fica preso (pode trocar-se o titular de fora por outro)', !lb.locked.includes(benchId), lb);
+const rbj = FB.planRun(run, roster, odds, { live: { [d1]: { active: true, lineup: sub, bench: benchId, players: { [sub[1]]: { dnp: true }, [benchId]: { state: 'jogo', q: 2, vals: { pts: 8 } } } } } }, { now: NOW });
+ok('o do banco já a jogar conta e pode sair', rbj.normal.days[0].live.benchIn && !rbj.normal.days[0].live.locked.includes(benchId) && rbj.model.days[0].elig.some(i => rbj.model.players[i].id === benchId), rbj.normal.days[0].live);
 const rb0 = FB.planRun(run, roster, odds, { live: { [d1]: { active: true, lineup: sub, bench: benchId, players: {} } } }, { now: NOW });
 ok('banco não entra se todos jogam', !rb0.normal.days[0].live.benchIn && !rb0.normal.days[0].live.submitted.includes(benchId), rb0.normal.days[0].live);
 const r2 = FB.planRun(run, roster, odds, {}, { now: NOW });

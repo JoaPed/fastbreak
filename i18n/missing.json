@@ -1,12 +1,12 @@
 [
  {
   "file": "docs/app.js",
-  "text": "<span class=\"pill prov\">Entra do banco (",
-  "line": "return liveRow(r, md, nd, id, lvScale, (tr ? '<span class=\"pill prov\">Mandar de ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.benchIn && d.live.benchIn"
+  "text": " (assim o ",
+  "line": "(bIn && d.live.out.includes(bIn.in) ? ' (assim o ' + esc(lastName(bIn.in)) + ' já não entra do banco)' : '') +"
  },
  {
   "file": "docs/app.js",
-  "text": " fora)</span>",
-  "line": "return liveRow(r, md, nd, id, lvScale, (tr ? '<span class=\"pill prov\">Mandar de ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.benchIn && d.live.benchIn"
+  "text": " já não entra do banco)",
+  "line": "(bIn && d.live.out.includes(bIn.in) ? ' (assim o ' + esc(lastName(bIn.in)) + ' já não entra do banco)' : '') +"
  }
 ]

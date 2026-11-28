@@ -3123,6 +3123,7 @@ function renderJornada(el) {
     // quem entrou do banco e sai na sugestão: no Top Shot tira-se o titular que ficou de fora (o do banco fica no banco)
     const bIn = d.live.benchIn, outN = id => esc(lastName(bIn && id === bIn.in ? bIn.out : id));
     html.push('<div class="note sug"><div><b>Suggestion:</b> ' + [d.live.out.length ? 'remove ' + d.live.out.map(outN).join(', ') : '', d.live.in.length ? 'add ' + d.live.in.map(id => esc(lastName(id))).join(', ') : ''].filter(Boolean).join(' and ') +
+      (bIn && d.live.out.includes(bIn.in) ? ' (then ' + esc(lastName(bIn.in)) + ' no longer comes in from the bench)' : '') +
       ' · today ' + pct(pSub) + ' → <b>' + pct(d.P) + '</b>' + (d.P + 0.15 < pSub ? ' (saves uses for the run)' : '') + '</div><div class="btns"><button class="btn" type="button" data-action="opcoes">Suggestions</button><button class="btn primary" type="button" data-action="swap-done">Done it</button></div></div>');
   }
   html.push(liveGamesCard(r, md, nd, live && d.live ? d.live.submitted : d.lineup, live, true));

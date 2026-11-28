@@ -3570,5 +3570,7 @@
  "✓ Todos confirmados pelo Top Shot pela carteira.": "✓ All confirmed by Top Shot from the wallet.",
  "✓ = confirmado pelo Top Shot pela carteira. Os outros são os do perfil: confirmam-se da próxima vez que alguém atualizar os lugares.": "✓ = confirmed by Top Shot from the wallet. The others come from the profile: they get confirmed next time someone updates the places.",
  "<span class=\"pill prov\">Entra do banco (": "<span class=\"pill prov\">In from the bench (",
- " fora)</span>": " out)</span>"
+ " fora)</span>": " out)</span>",
+ " (assim o ": " (then ",
+ " já não entra do banco)": " no longer comes in from the bench)"
 }
