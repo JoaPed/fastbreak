@@ -1465,3 +1465,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .note.so .so-p { font-size: 17px; }
 .note.so .sm-btn { min-height: 34px; padding: 4px 12px; font-size: 13px; }
 .note.so .so-keep { font-size: 12px; opacity: .7; min-width: 64px; text-align: center; }
+.note.so .so-s b { font-weight: 700; }
+.note.so .so-warn { color: var(--bad); }
+.note.so .so-row.blk { opacity: .7; }

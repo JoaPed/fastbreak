@@ -3663,16 +3663,31 @@ function swapOpts(md, d, nd, slotId) {
   if (slotId && !(bIn && slotId === bIn.in)) {
     // um titular que ainda não começou: fica ele, ou entra outro cujo jogo também ainda não começou
     const slot = sub.indexOf(slotId); if (slot < 0 || locked.has(slotId) || started.has(team(slotId))) return null;
-    const list = [...elig].filter(id => !sub.includes(id) && !started.has(team(id))).map(id => { const x = sub.slice(); x[slot] = id; return { id, P: lineupP(md, x) }; });
-    list.sort((a, b) => b.P - a.P);
+    const list = [...elig].filter(id => !sub.includes(id) && !started.has(team(id))).map(id => swapCand(md, nd, sub, slot, id)).filter(Boolean);
+    list.sort((a, b) => (!!a.blk - !!b.blk) || b.P - a.P);
     return { out: slotId, keep: { id: slotId, P: lineupP(md, sub) }, bench: null, list };
   }
   // de fora: está no lineup do Top Shot, não está preso (o jogo não começou) e o plano já não o pode usar (lesão)
   const out = bIn ? bIn.out : raw.find(id => !elig.has(id) && !locked.has(id)); if (!out) return null;
   const slot = bIn ? sub.indexOf(bIn.in) : sub.indexOf(out); if (slot < 0) return null;
-  const list = [...elig].filter(id => !sub.includes(id) && id !== out && !started.has(team(id))).map(id => { const x = sub.slice(); x[slot] = id; return { id, P: lineupP(md, x) }; });
-  list.sort((a, b) => b.P - a.P);
+  const list = [...elig].filter(id => !sub.includes(id) && id !== out && !started.has(team(id))).map(id => swapCand(md, nd, sub, slot, id)).filter(Boolean);
+  list.sort((a, b) => (!!a.blk - !!b.blk) || b.P - a.P);
   return { out, bench: bIn ? { id: bIn.in, P: lineupP(md, sub) } : null, pNone: bIn ? null : lineupP(md, sub), list };
+}
+// uma opção de troca: a vitória de hoje com ele, e o que custa na run (usos; dias em que o plano já o punha) e se a
+// carta está livre nesta conta (sem usos: fora; noutra conta que a joga hoje: aviso, no fim; noutra conta livre: mandar)
+function swapCand(md, nd, sub, slot, id) {
+  const r = S.result, pi = r.model.pIndex.get(id), left = r.model.uses[pi]; if (!(left > 0)) return null;
+  const tb = tierBlocked(id, S.acc, nd.date); if (tb && !tb.others.length) return null;
+  const fb = benchFrom(id, nd.date), blk = tb && tb.others.length ? tb.others : fb && fb.busy ? fb.busy : null;
+  const x = sub.slice(); x[slot] = id;
+  return { id, P: lineupP(md, x), left, later: benchLater(id, nd.date), blk, from: fb && fb.from ? fb.from : null };
+}
+// o que custa na run pôr hoje o `id` (1 uso): sobra para os dias em que o plano já o põe, ou tira-o de um deles
+function swapRunTxt(id, left, later) {
+  if (!isFinite(left)) return 'usos ilimitados';
+  const after = left - 1, lost = later.slice(Math.max(0, after)).map(d => 'dia ' + (S.days.findIndex(x => x.date === d.date) + 1));
+  return (after <= 0 ? 'gasta o último uso' : 'gasta 1 uso (fica' + (after === 1 ? ' 1' : 'm ' + after) + ')') + (lost.length ? ' · <b>sai do plano no ' + lost.join(', ') + '</b>' : later.length ? ' · ainda dá para o ' + later.map(d => 'dia ' + (S.days.findIndex(x => x.date === d.date) + 1)).join(', ') : '');
 }
 // o cartão das opções (n = quantas mostrar; o resto fica nas Sugestões)
 function swapOptsHtml(so, n) {
@@ -3683,11 +3698,12 @@ function swapOptsHtml(so, n) {
   const row = (cls, who, sub, P, btn) => '<li class="so-row' + cls + '">' + face(who, 'sm') + '<div class="so-w"><div class="so-n">' + esc(nameOf(who)) + '</div><div class="so-s">' + sub + '</div></div><b class="num so-p c-' + tone(P) + '">' + pct(P) + '</b>' + btn + '</li>';
   const items = so.list.slice(0, n).map((x, i) => {
     const p = r.model.players[r.model.pIndex.get(x.id)];
-    return row(i === 0 && x.P > base ? ' best' : '', x.id, esc(p.team + ' ' + opp(p.team, nd)) + ' · ' + vals(x.id) + ' previsto', x.P,
-      '<button class="btn sm-btn" type="button" data-action="swap-to" data-id="' + esc(x.id) + '" data-out="' + esc(so.out) + '">Troquei</button>');
+    const warn = x.blk ? '<span class="so-warn">⚠ a carta joga hoje na ' + x.blk.map(accLabel).map(esc).join(', ') + '</span>' : x.from ? '<span class="so-warn">⚠ a carta está na ' + esc(accLabel(x.from)) + ': manda-a antes do jogo</span>' : '';
+    return row(i === 0 && x.P > base && !x.blk ? ' best' : x.blk ? ' blk' : '', x.id, esc(p.team + ' ' + opp(p.team, nd)) + ' · <b>≈ ' + vals(x.id) + '</b><br>' + swapRunTxt(x.id, x.left, x.later) + (warn ? '<br>' + warn : ''), x.P,
+      x.blk ? '<span class="so-keep">—</span>' : '<button class="btn sm-btn" type="button" data-action="swap-to" data-id="' + esc(x.id) + '" data-out="' + esc(so.out) + '">Troquei</button>');
   }).join('');
-  const keep = so.keep ? row(so.keep.P >= best.P ? ' best' : '', so.keep.id, 'no lineup · ' + vals(so.keep.id) + ' previsto', so.keep.P, '<span class="so-keep">fica</span>') : '';
-  const bench = so.bench ? row(so.bench.P >= best.P ? ' best' : '', so.bench.id, 'do banco · ' + now(so.bench.id) + (so.list.length ? ' · deixa de entrar se trocares' : ''), so.bench.P, '<span class="so-keep">fica</span>') : '';
+  const keep = so.keep ? row(so.keep.P >= best.P ? ' best' : '', so.keep.id, 'no lineup · <b>≈ ' + vals(so.keep.id) + '</b>', so.keep.P, '<span class="so-keep">fica</span>') : '';
+  const bench = so.bench ? row(so.bench.P >= best.P ? ' best' : '', so.bench.id, 'do banco · <b>' + now(so.bench.id) + '</b> · ≈ ' + vals(so.bench.id) + ' no fim<br>' + (so.list.length ? 'gasta 1 uso se ficar; se trocares, não entra nem gasta' : 'gasta 1 uso'), so.bench.P, '<span class="so-keep">fica</span>') : '';
   return '<div class="note sug so"><div><b>' + (so.keep ? 'Trocar o ' + esc(lastName(so.out)) : 'Lugar do ' + esc(lastName(so.out)) + ' (fora)') + '</b> <span class="small">· quem ainda não jogou pode entrar</span></div>' +
     '<ul class="so-list">' + keep + bench + items + '</ul>' + (so.list.length ? '' : '<div class="small" style="padding-top:6px">Não há ninguém no plantel com o jogo ainda por começar.</div>') +
     (so.list.length > n ? '<div class="btns"><button class="btn" type="button" data-action="opcoes">Ver todas (' + so.list.length + ')</button></div>' : '') + '</div>';
