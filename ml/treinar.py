@@ -1,11 +1,17 @@
-"""Treina um modelo por estatística e compara-o com o motor atual nos jogos mais recentes (que o modelo não viu).
+"""Treina um modelo por estatística e compara-o com o motor atual em jogos que o modelo não viu.
 
 Uso: python3 ml/treinar.py   (precisa do ml/tabela.csv.gz: corre antes python3 ml/tabela.py)
-Escreve o resumo no ecrã e acrescenta-o a ml/RESULTADOS.md.
+Escreve o resumo no ecrã e acrescenta-o a ml/RESULTADOS.md (com --sem-guardar, só no ecrã).
 
-O modelo: árvores de decisão em conjunto (gradient boosting do scikit-learn), com perda Poisson (contagens ≥ 0).
-Recebe as colunas de colunas.py e também o que o motor atual previa (assim só tem de aprender as correções).
+Como se mede ("de mês a mês", walk-forward): para cada mês de teste, o modelo treina só com os jogos de ANTES desse
+mês e prevê os jogos desse mês. Assim testa-se em muitas épocas e nunca se usa o futuro para prever o passado.
+
+O modelo: árvores de decisão em conjunto (gradient boosting, HistGradientBoostingRegressor do scikit-learn), com perda
+Poisson (contagens ≥ 0). Recebe as colunas de colunas.py e também o que o motor atual previa (só tem de aprender as
+correções às médias).
 """
+import gzip
+import json
 import sys
 from datetime import date
 
@@ -17,9 +23,9 @@ from sklearn.metrics import mean_poisson_deviance
 import colunas
 from dados import AQUI, STATS
 
-# os jogos a partir daqui ficam de fora do treino e servem só para medir (as últimas ~3 semanas)
-TESTE_DESDE = pd.Timestamp('2026-11-08')
 ENTRADAS = colunas.NOMES + ['motor']
+# precisa de pelo menos isto de jogos antes do mês de teste para treinar (≈ uma época)
+MIN_TREINO = 150_000
 
 
 def modelo():
@@ -29,49 +35,54 @@ def modelo():
                                          min_samples_leaf=400, l2_regularization=5.0, random_state=1)
 
 
+def dev(y, p):
+    return mean_poisson_deviance(y, np.clip(p, 0.05, None))
+
+
+def tabela_melhorias(x, por):
+    """Melhoria média do desvio (modelo vs motor) por grupo (época, antecedência…), igual peso a cada estatística."""
+    out = []
+    for k, g in x.groupby(por):
+        r = [1 - dev(y.real, y.ml) / dev(y.real, y.motor) for _, y in g.groupby('stat')]
+        out.append((k, len(g) // 12, np.mean(r) * 100))
+    return out
+
+
 def main():
     t = pd.read_csv(AQUI / 'tabela.csv.gz', parse_dates=['data'])
     t = t[t.real.notna() & t.motor.notna()]
-    treino, teste = t[t.data < TESTE_DESDE], t[t.data >= TESTE_DESDE].copy()
-    teste['ml'] = np.nan
-    imp = {}
-    for s in STATS:
-        a, b = treino[treino.stat == s], teste.stat == s
-        m = modelo().fit(a[ENTRADAS], a.real)
-        teste.loc[b, 'ml'] = m.predict(teste.loc[b, ENTRADAS])
-    # medidas: erro médio absoluto (quanto falha, em unidades da estatística) e desvio de Poisson (como o MAE, mas
-    # justo para contagens; é o que o modelo minimiza). Melhoria = quanto o modelo novo erra menos que o motor.
-    linhas = []
-    for s in STATS:
-        x = teste[teste.stat == s]
-        mae_m, mae_n = (x.real - x.motor).abs().mean(), (x.real - x.ml).abs().mean()
-        dev_m = mean_poisson_deviance(x.real, x.motor.clip(lower=0.05))
-        dev_n = mean_poisson_deviance(x.real, x.ml.clip(lower=0.05))
-        linhas.append((s, len(x) // len(set(x.h)), mae_m, mae_n, dev_m, dev_n))
-    por_h = []
-    for h, x in teste.groupby('h'):
-        dm = np.mean([mean_poisson_deviance(y.real, y.motor.clip(lower=.05)) / y.real.mean() for _, y in x.groupby('stat')])
-        dn = np.mean([mean_poisson_deviance(y.real, y.ml.clip(lower=.05)) / y.real.mean() for _, y in x.groupby('stat')])
-        por_h.append((h, dm, dn))
-    out = ['## ' + str(date.today()) + ' · treino até ' + str((TESTE_DESDE - pd.Timedelta(days=1)).date()) + ', teste desde ' + str(TESTE_DESDE.date()),
+    t['mes'] = t.data.dt.to_period('M')
+    prev = []
+    for mes in sorted(t.mes.unique()):
+        treino, teste = t[t.data < mes.start_time], t[t.mes == mes].copy()
+        if len(treino) < MIN_TREINO or not len(teste):
+            continue
+        for s in STATS:
+            a, b = treino[treino.stat == s], teste.stat == s
+            teste.loc[b, 'ml'] = modelo().fit(a[ENTRADAS], a.real).predict(teste.loc[b, ENTRADAS])
+        prev.append(teste)
+        print('  mês', mes, '·', len(teste) // 12, 'previsões', flush=True)
+    P = pd.concat(prev)
+    out = ['## ' + str(date.today()) + ' · de mês a mês, ' + str(P.mes.min()) + ' a ' + str(P.mes.max()) + ' (' + str(P.data.nunique()) + ' dias de jogos)',
            '', 'Colunas: ' + ', '.join(ENTRADAS), '',
-           '| Estatística | Jogos no teste | Erro médio motor | Erro médio modelo | Desvio motor | Desvio modelo | Melhoria |',
+           '| Estatística | Previsões | Erro médio motor | Erro médio modelo | Desvio motor | Desvio modelo | Melhoria |',
            '|---|---|---|---|---|---|---|']
-    for s, n, mm, mn, dm, dn in linhas:
-        out.append(f'| {s} | {n} | {mm:.3f} | {mn:.3f} | {dm:.4f} | {dn:.4f} | {(1 - dn / dm) * 100:+.1f}% |')
-    out += ['', '| Antecedência | Melhoria média (desvio) |', '|---|---|']
-    for h, dm, dn in por_h:
-        out.append(f'| {h} dia(s) | {(1 - dn / dm) * 100:+.1f}% |')
+    for s in STATS:
+        x = P[P.stat == s]
+        dm, dn = dev(x.real, x.motor), dev(x.real, x.ml)
+        out.append(f'| {s} | {len(x)} | {(x.real - x.motor).abs().mean():.3f} | {(x.real - x.ml).abs().mean():.3f} | {dm:.4f} | {dn:.4f} | {(1 - dn / dm) * 100:+.1f}% |')
+    out += ['', '| Época | Previsões por estatística | Melhoria média |', '|---|---|---|']
+    out += [f'| {e - 1}-{str(e)[2:]} | {n} | {m:+.1f}% |' for e, n, m in tabela_melhorias(P, 'epoca')]
+    out += ['', '| Antecedência | Previsões por estatística | Melhoria média |', '|---|---|---|']
+    out += [f'| {h} dia(s) | {n} | {m:+.1f}% |' for h, n, m in tabela_melhorias(P, 'h')]
     txt = '\n'.join(out) + '\n'
     print(txt)
     if '--sem-guardar' not in sys.argv:
         with open(AQUI / 'RESULTADOS.md', 'a') as f:
             f.write('\n' + txt)
-    teste.to_csv(AQUI / 'previsoes-teste.csv.gz', index=False)
     # para o teste de decisão (node ml/decisao.cjs): {data|jogador|estatística|h: [motor, modelo]}
-    import gzip, json
     ids = [p[0] for p in json.load(gzip.open(AQUI / 'dados.json.gz'))['players']]
-    out = {f'{r.data.date()}|{ids[r.p]}|{r.stat}|{r.h}': [round(r.motor, 3), round(r.ml, 3)] for r in teste.itertuples()}
+    out = {f'{r.data.date()}|{ids[r.p]}|{r.stat}|{r.h}': [round(r.motor, 3), round(r.ml, 3)] for r in P.itertuples()}
     json.dump(out, open(AQUI / 'previsoes-teste.json', 'w'))
 
 

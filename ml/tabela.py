@@ -13,8 +13,7 @@ from dados import AQUI, STATS, calendario, carregar
 
 # com quantos dias de antecedência se prevê (1 = véspera, 7 = meio da run, 13 = início da run)
 ANTECEDENCIAS = [1, 7, 13]
-# jogos que entram na tabela (antes disto da época passada não há médias que cheguem)
-DESDE = pd.Timestamp('2025-12-01')
+# entram os jogos de todas as épocas menos a 1.ª (que só serve de "época passada" para a seguinte)
 
 # o motor atual (docs/core.js + scripts/lib.mjs), só com médias: época passada a pesar PRIOR_K jogos, forma pelos pesos
 # de cada estatística e o adversário com a parte medida. É a referência que o modelo novo tem de bater.
@@ -67,9 +66,21 @@ def concedido(jogos):
 
 
 def montar():
+    """Faz a tabela em paralelo (um bocado de jogadores por processador)."""
+    from multiprocessing import Pool, cpu_count
+    jogos, _ = carregar()
+    ps = sorted(jogos.p.unique())
+    partes = [ps[i::cpu_count()] for i in range(cpu_count())]
+    with Pool(cpu_count()) as pool:
+        return pd.concat(pool.map(_montar_parte, partes), ignore_index=True)
+
+
+def _montar_parte(ps):
     jogos, _ = carregar()
     cal = calendario(jogos)
     conc = concedido(jogos)
+    primeira = jogos.season.min()
+    jogos = jogos[jogos.p.isin(set(ps))]
     cache_adv, cache_liga = {}, {}
 
     def adv_de(team, corte):
@@ -95,7 +106,7 @@ def montar():
         seas = g['season'].to_numpy()
         datas = g['date']
         for i, jogo in g.iterrows():
-            if jogo.date < DESDE:
+            if jogo.season == primeira:
                 continue
             for h in ANTECEDENCIAS:
                 corte = jogo.date - pd.Timedelta(days=h)
