@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-29
+- **João** — Partilhar ao vivo: a imagem já não mostra o banco nem os cadeados.
 - **João** — Ao vivo: o botão de partilhar faz a imagem de como estamos (feito, barra, vitória agora, quem já jogou e quem entrou do banco).
 
 ## 2026-11-28
