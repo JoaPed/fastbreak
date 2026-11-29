@@ -3,14 +3,19 @@ name: Dados para medir o motor
 # "dados-motor" (fora do site), para testar as estimativas do motor contra o que aconteceu. Não gasta créditos das odds.
 on:
   workflow_dispatch:
+    inputs:
+      epocas:
+        description: 'Quantas épocas de jogos (2 = a passada e esta; até 8)'
+        default: '2'
 permissions: { contents: write }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      EPOCAS: ${{ github.event.inputs.epocas || '2' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

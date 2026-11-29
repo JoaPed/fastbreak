@@ -46,7 +46,9 @@ console.log('Jogadores com ficha na ESPN:', list.length, 'de', cat.length);
 
 const rows = [], pIdx = new Map(list.map((p, i) => [p.id, i]));
 let fails = 0, done = 0;
-for (const year of [curYear - 1, curYear]) {
+// quantas épocas (EPOCAS, por defeito 2: a passada e esta); mais épocas = mais jogos para treinar o modelo (ml/)
+const NS = Math.max(2, Math.min(8, +(process.env.EPOCAS || 2)));
+for (let year = curYear - NS + 1; year <= curYear; year++) {
   await pool(list, 6, async p => {
     try {
       const { json } = await fetchJson(ESPN_GAMELOG(year, p.espn), {}, 3);
