@@ -579,14 +579,16 @@
           const state = e.state === 'fim' ? 'fim' : e.state === 'jogo' ? 'jogo' : 'jogo?';
           const vals = e.vals || {};
           const knownK = objs.map(o => statValue(vals, o.stat, p.avg));
+          // o do banco que entrou pode sair (trocando o titular de fora): o que já fez vai na média dele, não no total fixo
+          const own = benchIn && benchIn.in === p.id;
           objs.forEach((o, k) => {
             const known = knownK[k];
-            if (state === 'fim') { offset[k] += known; mu[pi][k] = 0; v[pi][k] = 0; }
-            else if (state === 'jogo') { const r = QREM[e.q] != null ? QREM[e.q] : 0.5; offset[k] += known; mu[pi][k] *= r; v[pi][k] *= r; }
+            if (state === 'fim') { if (own) mu[pi][k] = known; else { offset[k] += known; mu[pi][k] = 0; } v[pi][k] = 0; }
+            else if (state === 'jogo') { const r = QREM[e.q] != null ? QREM[e.q] : 0.5; if (own) mu[pi][k] = known + mu[pi][k] * r; else { offset[k] += known; mu[pi][k] *= r; } v[pi][k] *= r; }
           });
           // as covariâncias entre objetivos acompanham o que falta jogar
           if (state === 'fim') v[pi].fill(0, K); else if (state === 'jogo') { const r = QREM[e.q] != null ? QREM[e.q] : 0.5; for (let q = K; q < v[pi].length; q++) v[pi][q] *= r; }
-          info[pi] = dists.map((x, k) => Object.assign({}, x, { liveState: state, known: state === 'jogo?' ? 0 : knownK[k], q: e.q || null, clk: e.clk || null, muLeft: mu[pi][k] }));
+          info[pi] = dists.map((x, k) => Object.assign({}, x, { liveState: state, known: state === 'jogo?' ? 0 : knownK[k], q: e.q || null, clk: e.clk || null, muLeft: own && state !== 'jogo?' ? mu[pi][k] - knownK[k] : mu[pi][k] }));
           // o do banco que entrou não fica preso: se se trocar o titular que está de fora por outro, ele deixa de entrar
           elig.push(pi); if (!(benchIn && benchIn.in === p.id)) liveLocks.push(pi);
           return;

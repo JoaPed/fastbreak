@@ -3149,17 +3149,15 @@ function renderJornada(el) {
   if (isCur) html.push(todoCard(r, v, d, md, nd, live, tips));
   if (isCur && !live) html.push(dobraCard(nd.date) + picksCard());
   // ao vivo: o plano sugere mudar quem ainda não jogou
-  if (live && d.live && (d.live.out.length || d.live.in.length)) {
+  if (live && d.live && (d.live.out.length || d.live.in.length || swapOpts(md, d, nd))) {
     const pSub = lineupP(md, d.live.submitted);
     // quem entrou do banco e sai na sugestão: no Top Shot tira-se o titular que ficou de fora (o do banco fica no banco)
     const bIn = d.live.benchIn, outN = id => esc(lastName(bIn && id === bIn.in ? bIn.out : id));
-    // o do banco está a entrar e a sugestão é trocar o titular de fora por alguém que ainda não jogou: as duas opções lado a lado
-    if (bIn && d.live.out.includes(bIn.in)) {
-      const ins = d.live.in.map(id => esc(lastName(id))).join(', '), outs = d.live.out.map(outN).join(', ');
-      html.push('<div class="note sug"><div><b>Banco ou troca?</b><div class="bvt"><span>Fica assim: entra o ' + esc(lastName(bIn.in)) + ' do banco pelo ' + esc(lastName(bIn.out)) + '</span><b class="num">' + pct(pSub) + '</b></div>' +
-        '<div class="bvt best"><span>Trocar ' + outs + ' por ' + ins + ' (o ' + esc(lastName(bIn.in)) + ' deixa de entrar)</span><b class="num">' + pct(d.P) + '</b></div></div>' +
-        '<div class="btns"><button class="btn" type="button" data-action="opcoes">Sugestões</button><button class="btn primary" type="button" data-action="swap-done">Já troquei</button></div></div>');
-    } else
+    // um titular está de fora (com ou sem banco): as melhores opções com quem ainda não jogou, lado a lado com o banco
+    const so = swapOpts(md, d, nd);
+    if (so && so.list.length && so.list[0].id) {
+      html.push(swapOptsHtml(so, 3));
+    } else if (d.live.out.length || d.live.in.length)
     html.push('<div class="note sug"><div><b>Sugestão:</b> ' + [d.live.out.length ? 'tirar ' + d.live.out.map(outN).join(', ') : '', d.live.in.length ? 'pôr ' + d.live.in.map(id => esc(lastName(id))).join(', ') : ''].filter(Boolean).join(' e ') +
       (bIn && d.live.out.includes(bIn.in) ? ' (assim o ' + esc(lastName(bIn.in)) + ' já não entra do banco)' : '') +
       ' · hoje ' + pct(pSub) + ' → <b>' + pct(d.P) + '</b>' + (d.P + 0.15 < pSub ? ' (poupa usos para a run)' : '') + '</div><div class="btns"><button class="btn" type="button" data-action="opcoes">Sugestões</button><button class="btn primary" type="button" data-action="swap-done">Já mudei</button></div></div>');
@@ -3638,13 +3636,44 @@ function chainLineupToday(date, acc) {
   const ids = rows[0].lineup.map(n => byName.get(norm(n))).filter(Boolean);
   return ids.length ? ids : null;
 }
+// ao vivo, um titular de fora (o lugar livre): fica o do banco (se houver) ou entra alguém cujo jogo ainda não começou;
+// a vitória de hoje de cada opção, da melhor para a pior. null se ninguém do lineup está de fora.
+function swapOpts(md, d, nd) {
+  const r = S.result; if (!d || !d.live || !md || !md.objs.length) return null;
+  const lv = liveDoc(nd.date) || {}, raw = (lv.lineup || []).filter(id => r.model.pIndex.has(id)), bIn = d.live.benchIn;
+  const elig = new Set(md.elig.map(pi => r.model.players[pi].id)), locked = new Set(d.live.locked || []);
+  // de fora: está no lineup do Top Shot, não está preso (o jogo não começou) e o plano já não o pode usar (lesão)
+  const out = bIn ? bIn.out : raw.find(id => !elig.has(id) && !locked.has(id)); if (!out) return null;
+  const sub = d.live.submitted.slice(), slot = bIn ? sub.indexOf(bIn.in) : sub.indexOf(out); if (slot < 0) return null;
+  const started = new Set(d.live.startedTeams || []), team = id => (r.model.players[r.model.pIndex.get(id)] || {}).team;
+  const list = [...elig].filter(id => !sub.includes(id) && id !== out && !started.has(team(id))).map(id => { const x = sub.slice(); x[slot] = id; return { id, P: lineupP(md, x) }; });
+  list.sort((a, b) => b.P - a.P);
+  return { out, bench: bIn ? { id: bIn.in, P: lineupP(md, sub) } : null, pNone: bIn ? null : lineupP(md, sub), list };
+}
+// o cartão das opções (n = quantas mostrar; o resto fica nas Sugestões)
+function swapOptsHtml(so, n) {
+  const r = S.result, md = r.model.days[0], nd = nextDay(), base = so.bench ? so.bench.P : so.pNone, best = so.list[0];
+  const vals = id => { const pi = r.model.pIndex.get(id); return pi == null ? '' : objVals(md, pi, true).map(x => (Math.abs(x.v) >= 10 ? f0(x.v) : f1(x.v)) + ' ' + esc(statShort(x.o.stat))).join(' · '); };
+  // o que já fez (quem está a jogar)
+  const now = id => { const pi = r.model.pIndex.get(id); return pi == null ? '' : md.objs.map((o, k) => f0(((md.info[pi] || [])[k] || {}).known || 0) + ' ' + esc(statShort(o.stat))).join(' · ') + ' até agora'; };
+  const row = (cls, who, sub, P, btn) => '<li class="so-row' + cls + '">' + face(who, 'sm') + '<div class="so-w"><div class="so-n">' + esc(nameOf(who)) + '</div><div class="so-s">' + sub + '</div></div><b class="num so-p c-' + tone(P) + '">' + pct(P) + '</b>' + btn + '</li>';
+  const items = so.list.slice(0, n).map((x, i) => {
+    const p = r.model.players[r.model.pIndex.get(x.id)];
+    return row(i === 0 && x.P > base ? ' best' : '', x.id, esc(p.team + ' ' + opp(p.team, nd)) + ' · ' + vals(x.id) + ' previsto', x.P,
+      '<button class="btn sm-btn" type="button" data-action="swap-to" data-id="' + esc(x.id) + '" data-out="' + esc(so.out) + '">Troquei</button>');
+  }).join('');
+  const bench = so.bench ? row(so.bench.P >= best.P ? ' best' : '', so.bench.id, 'do banco · ' + now(so.bench.id) + (so.list.length ? ' · deixa de entrar se trocares' : ''), so.bench.P, '<span class="so-keep">fica</span>') : '';
+  return '<div class="note sug so"><div><b>Lugar do ' + esc(lastName(so.out)) + ' (fora)</b> <span class="small">· quem ainda não jogou pode entrar</span></div>' +
+    '<ul class="so-list">' + bench + items + '</ul>' +
+    (so.list.length > n ? '<div class="btns"><button class="btn" type="button" data-action="opcoes">Ver todas (' + so.list.length + ')</button></div>' : '') + '</div>';
+}
 // topo das opções durante os jogos: feito até agora, vitória se ficar tudo como está, cada jogador do lineup submetido
 function liveHead(nd) {
   const r = S.result, v = view(), d0 = v.days[0], md = r.model.days[0];
   if (!d0 || d0.date !== nd.date) return { html: '<div class="note info">' + 'Este dia já fechou.' + '</div>', closed: true };
   const lv = liveDoc(nd.date) || {}, sub = (lv.lineup || []).filter(id => r.model.pIndex.has(id));
   const started = new Set(((d0.live || {}).locked) || []), rem = sub.filter(id => !started.has(id));
-  const eligIds = md.elig.map(pi => r.model.players[pi].id), pSub = lineupP(md, sub);
+  const eligIds = md.elig.map(pi => r.model.players[pi].id), pSub = lineupP(md, (d0.live && d0.live.submitted) || sub);
   const done = d0.totals.map(t => f0(t.known) + '<small> de ' + t.target + (d0.totals.length > 1 ? ' ' + esc(statShort(t.stat)) : '') + '</small>').join(' · ');
   const rows = sub.map(id => {
     const pi = r.model.pIndex.get(id), info = (md.info[pi] || [])[0] || {}, st = info.liveState;
@@ -3654,7 +3683,8 @@ function liveHead(nd) {
     return '<li class="row"><span class="who">' + face(id, 'sm') + '<div style="min-width:0"><div class="pn">' + (started.has(id) ? icoLock : '') + '<span class="nm">' + esc(nameOf(id)) + '</span></div><div class="ps">' + ps + '</div></div></span>' + pvHtml(objVals(md, pi, true)) + '</li>';
   }).join('');
   const chips = '<div class="chips" role="group" aria-label="Lineup submetido">' + eligIds.map(id => '<button type="button" data-action="op-pick" data-id="' + esc(id) + '" aria-pressed="' + sub.includes(id) + '">' + (started.has(id) ? icoLock : '') + esc(lastName(id)) + '</button>').join('') + '</div>';
-  const html = '<div class="kv" style="grid-template-columns:1fr 1fr"><div><div class="label">Feito até agora</div><div class="v num">' + done + '</div></div><div><div class="label">Vitória hoje assim</div><div class="v num c-' + tone(pSub) + '">' + pct(pSub) + '</div></div></div>' +
+  const so0 = swapOpts(md, d0, nd);
+  const html = (so0 && so0.list.length ? swapOptsHtml(so0, 99) : '') + '<div class="kv" style="grid-template-columns:1fr 1fr"><div><div class="label">Feito até agora</div><div class="v num">' + done + '</div></div><div><div class="label">Vitória hoje assim</div><div class="v num c-' + tone(pSub) + '">' + pct(pSub) + '</div></div></div>' +
     (rows ? '<ul class="list card">' + rows + '</ul>' : '') +
     '<div class="stack" style="gap:8px"><div class="label">Lineup submetido <span class="muted" style="font-weight:400">· toca para corrigir</span></div>' + chips + '</div>' +
     (rem.length ? '' : '<div class="note info">Todos os teus jogadores já começaram: hoje já não há nada a mudar.</div>');
@@ -7907,6 +7937,7 @@ document.addEventListener('click', async e => {
     case 'past-lu-all': if (S.luEdit) { S.luEdit.all = true; luEditSheet(); } break;
     case 'undo-result': undoResult(date); closeSheet(); break;
     case 'swap-done': swapDone(); break;
+    case 'swap-to': { const nd = nextDay(), lv = liveDoc(nd.date) || {}, o = b.dataset.out, id = b.dataset.id; const lu = (lv.lineup || []).map(x => x === o ? id : x); if (!lu.includes(id)) break; planPatch({ live: { [nd.date]: { lineup: lu } } }); if (document.querySelector('#sheetPanel .so')) closeSheet(); toast('Lineup atualizado: entra o ' + lastName(id) + ' pelo ' + lastName(o) + '.'); break; }
     case 'live-state': liveSet(id, { state: b.dataset.state }); playerSheet(id, nd.date, S.sheetBack); break;
     case 'live-q': liveSet(id, { q: +b.dataset.q }); playerSheet(id, nd.date, S.sheetBack); break;
     case 'live-val': {
