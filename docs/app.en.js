@@ -6865,6 +6865,8 @@ async function walletSheet() {
   Object.entries(sets).forEach(([k, x]) => { const a = tierAuto(x.name, x.meta, x.counts), xs = x.counts.slice().sort((p, q) => p - q);
     sets[k] = Object.assign({ n: x.n, auto: a.tier, how: a.how }, xs.length ? { med: xs[(xs.length - 1) >> 1] } : {}, prevSets[k] && prevSets[k].tier ? { tier: prevSets[k].tier } : {}); });
   const find = catalogIndex();
+  // nomes das lendas do Historic: uma lenda que ainda está no catálogo da NBA (jogou há pouco) também conta como lenda
+  const hLeg = new Set(); ((groupHist() || {}).days || []).forEach(d => (d.players || d.lines || []).forEach(x => hLeg.add(norm(x[1]))));
   const by = new Map(), outside = new Map(), accTot = {}, lg = {};
   reads.forEach(({ a, w }) => {
     accTot[a.id] = { moments: w.total + w.extra.length, listed: w.listedAll };
@@ -6874,7 +6876,7 @@ async function walletSheet() {
       const name = r[0]; if (!name) return;
       const p = find(name);
       // lendas (e quem não é desta época): os sets de cada conta, para o desconto de colecionador do Historic
-      if (!p || norm(p.name) !== norm(name)) { const L = lg[norm(name)] || (lg[norm(name)] = { n: name, c: {} }), ks = L.c[a.id] || (L.c[a.id] = []); if (!ks.includes(setKey(r))) ks.push(setKey(r)); }
+      if (!p || norm(p.name) !== norm(name) || hLeg.has(norm(name))) { const L = lg[norm(name)] || (lg[norm(name)] = { n: name, c: {} }), ks = L.c[a.id] || (L.c[a.id] = []); if (!ks.includes(setKey(r))) ks.push(setKey(r)); }
       if (!p) { outside.set(norm(name), name); return; }
       const e = by.get(p.id) || { p, n: 0, sale: 0, owners: {}, sets: {}, bySet: {}, ids: [] };
       const fid = String(r[3]), sub = /\/\s*(\d+)/.exec(r[7] || ''), mint = sub ? +sub[1] : +(((editions[String(r[4])] || {})[String(r[5])]) || 0);
