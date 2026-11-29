@@ -37,8 +37,9 @@ const hs = Headers.prototype.set, ha = Headers.prototype.append;
 Headers.prototype.set = function (n, v) { grab(n, v); return hs.apply(this, arguments); };
 Headers.prototype.append = function (n, v) { grab(n, v); return ha.apply(this, arguments); };
 const wait = ms => new Promise(f => setTimeout(f, ms));
-// faz fn(item, i) com n pedidos de cada vez (antes era um a um: com várias contas e 13 dias eram centenas de pedidos seguidos)
-const pool = async (items, fn, n = 6) => { const q = items.map((x, i) => [x, i]); await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let t; (t = q.shift());) await fn(t[0], t[1]); })); };
+// faz fn(item, i) com n pedidos de cada vez (antes era um a um: com várias contas e 13 dias eram centenas de pedidos
+// seguidos); 3 de cada vez para não pedir mais depressa do que a própria página do Top Shot
+const pool = async (items, fn, n = 3) => { const q = items.map((x, i) => [x, i]); await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let t; (t = q.shift());) await fn(t[0], t[1]); })); };
 if (!needTok) setTimeout(() => go(), 2500); // se a página der a sessão antes disto, começa com ela
 const APIP = 'https://api.production.atlas.dapperlabs.com/public/atlas.v1.';
 const call = async (m, body, tries = 0, pub = !S.tok) => {
@@ -555,7 +556,7 @@ async function readRanks(out, withLu) {
         dd.push(d);
         for (const a of job.accs) work.push([c, d, lbc, a]);
       }
-      // cada conta em cada dia (o lugar e, com lineups, o lineup que levou): 6 pedidos de cada vez
+      // cada conta em cada dia (o lugar e, com lineups, o lineup que levou): 3 pedidos de cada vez
       let k = 0;
       await pool(work, async ([c, d, lbc, a]) => {
           try {
