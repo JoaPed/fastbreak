@@ -88,3 +88,5 @@ Um pack é uma **distribution** (`DistributionService`). Tudo com `product:'nba'
 - Circulação de cada edição (`SearchEditions`/`GetEdition`): `maxMintSize`, `numMinted`, `numOwned`, `numBurned`, `numLocked`,
   `numHiddenInPacks`, `effectiveSupply` (e da própria conta: userOwnedCount, userLockedCount, userListedCount).
 - A API pública com estes nomes ainda não foi testada (a página usou a privada).
+
+- 29 nov (sv 32, userscript v40): o leitor dos lugares (Classic e Pro) faz os `GetSubjectRank` / `GetContestStandings` 6 de cada vez (antes um a um: contas × dias × 2 pedidos seguidos era o que o tornava lento). O `call` já repete com espera se o Top Shot responder 429/503.

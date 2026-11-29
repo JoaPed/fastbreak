@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      39
+// @version      40
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -37,6 +37,8 @@ const hs = Headers.prototype.set, ha = Headers.prototype.append;
 Headers.prototype.set = function (n, v) { grab(n, v); return hs.apply(this, arguments); };
 Headers.prototype.append = function (n, v) { grab(n, v); return ha.apply(this, arguments); };
 const wait = ms => new Promise(f => setTimeout(f, ms));
+// faz fn(item, i) com n pedidos de cada vez (antes era um a um: com várias contas e 13 dias eram centenas de pedidos seguidos)
+const pool = async (items, fn, n = 6) => { const q = items.map((x, i) => [x, i]); await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { for (let t; (t = q.shift());) await fn(t[0], t[1]); })); };
 if (!needTok) setTimeout(() => go(), 2500); // se a página der a sessão antes disto, começa com ela
 const APIP = 'https://api.production.atlas.dapperlabs.com/public/atlas.v1.';
 const call = async (m, body, tries = 0, pub = !S.tok) => {
@@ -332,7 +334,7 @@ async function go() {
   // Sem job.do (links antigos): tudo
   const want = new Set(Array.isArray(job.do) && job.do.length ? job.do : ['ranks', 'picks', 'px', 'ed']);
   try {
-    const out = { v: 1, sv: 31, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
+    const out = { v: 1, sv: 32, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
     // trocas entre contas (A fazer do site): só depois de tocares em "Enviar"; manda cada Moment para a conta indicada
     if (want.has('tr') && Array.isArray(job.tr) && job.tr.length) { out.tr = await sendMoments(job.tr); if (!out.tr) { started = false; return; } }
     // lu = os lineups que cada conta levou em cada dia (vai também pelos lugares, que dão o marcador de cada um)
@@ -482,23 +484,27 @@ async function readProRanks() {
   if (!run) return null;
   const ak = a => String(a.a).replace(/^0x/, '').toLowerCase(), lb = run.leaderboardId || ('run:' + run.id);
   const out = { at: new Date().toISOString(), run: { id: run.id, name: run.name || null, ends: run.endsAt || null }, bands: ((run.reward || {}).bands || []).map(b => [+b.rankLow, +b.rankHigh, +b.amount, b.label || '']), qual: run.reward && run.reward.qualifier ? +run.reward.qualifier.rankHigh : null, accs: [], days: [] };
-  for (const a of accs) {
+  const accOut = [];
+  await pool(accs, async (a, i) => {
     try { const r = await call('LeaderboardService/GetSubjectRank', { leaderboardId: lb, subjectId: ak(a) }), e = r.entry || {}; if (r.totalCount) out.total = +r.totalCount;
-      out.accs.push({ a: a.a, found: !!r.found, rank: r.found ? +e.rank : null, wins: r.found ? +(e.displayScore != null ? e.displayScore : e.score) : 0 }); } catch (err) { out.accs.push({ a: a.a, err: String(err.message || err).slice(0, 60) }); }
-  }
+      accOut[i] = ({ a: a.a, found: !!r.found, rank: r.found ? +e.rank : null, wins: r.found ? +(e.displayScore != null ? e.displayScore : e.score) : 0 }); } catch (err) { accOut[i] = ({ a: a.a, err: String(err.message || err).slice(0, 60) }); }
+  });
+  out.accs.push(...accOut);
   let cs = [], page = null;
   for (let i = 0; i < 6; i++) { const res = await call('GameEngineService/SearchContests', Object.assign({ product: 'nba', runId: run.id }, page ? { pageToken: page } : {})); cs = cs.concat(res.contests || []); page = res.nextPageToken || null; if (!page) break; }
   cs = cs.filter(c => c.locksAt && Date.parse(c.locksAt) <= Date.now()).sort((a, b) => String(a.locksAt).localeCompare(String(b.locksAt)));
-  let k = 0;
+  let k = 0; const dd = [], work = [];
   for (const c of cs) {
-    say('A ler a classificação do Pro… dia ' + (++k) + ' de ' + cs.length);
     const d = { id: c.id, date: (String(c.id).match(/(\d{4}-\d{2}-\d{2})$/) || [])[1] || null, final: /FINAL/.test(c.status || ''), bands: ((c.reward || {}).bands || []).map(b => [+b.rankLow, +b.rankHigh, +b.amount, b.label || '']), accs: {}, no: [] };
-    for (const a of accs) {
+    dd.push(d); accs.forEach(a => work.push([c, d, a]));
+  }
+  await pool(work, async ([c, d, a]) => {
       try { const r = await call('LeaderboardService/GetSubjectRank', { leaderboardId: c.leaderboardId || ('contest:' + c.id), subjectId: ak(a) }); if (r.totalCount) d.total = +r.totalCount;
         if (r.found) { const e = r.entry || {}; d.accs[ak(a)] = { rank: +e.rank, score: +e.score, won: +e.score >= 1e6, ds: e.displayScore != null ? +e.displayScore : null }; } else d.no.push(ak(a)); } catch (err) {}
-    }
-    out.days.push(d);
-  }
+      say('A ler a classificação do Pro… dia ' + Math.ceil(++k / accs.length) + ' de ' + cs.length);
+  });
+  dd.forEach(d => d.no.sort((x, y) => accs.findIndex(a => ak(a) === x) - accs.findIndex(a => ak(a) === y)));
+  out.days.push(...dd);
   return out;
 }
 async function readRanks(out, withLu) {
@@ -518,33 +524,40 @@ async function readRanks(out, withLu) {
     const run = mine || (known && !cls.some(r => r.id === known) ? { id: known, name: null, leaderboardId: 'run:' + known } : null) || cls.find(r => r.id === known) || cls[0] || null;
     if (!run) throw new Error('não encontrei a run Classic da NBA');
     const lb = run.leaderboardId || ('run:' + run.id); Object.assign(out, { run: { id: run.id, name: run.name, ends: run.endsAt }, bands: ((run.reward || {}).bands || []).map(b => [+b.rankLow, +b.rankHigh, +b.amount, b.label || '']), qual: run.reward && run.reward.qualifier ? +run.reward.qualifier.rankHigh : null, miles: ((run.reward || {}).milestones || []).map(m => [+m.threshold || 0, m.label || '']).filter(m => m[0] > 0), accs: [], cut: {} });
-    let n = 0;
-    for (const a of job.accs) {
-      say('A ler os lugares… ' + (++n) + ' de ' + job.accs.length);
+    let n = 0; const accOut = [];
+    await pool(job.accs, async (a, i) => {
       try {
         const r = await call('LeaderboardService/GetSubjectRank', { leaderboardId: lb, subjectId: String(a.a).replace(/^0x/, '').toLowerCase() });
         const e = r.entry || {};
         if (r.totalCount) out.total = +r.totalCount;
-        out.accs.push({ a: a.a, found: !!r.found, rank: r.found ? +e.rank : null, wins: r.found ? +(e.displayScore != null ? e.displayScore : e.score) : 0, tb: r.found ? +e.tiebreakerScore : null, user: (e.user || {}).username || null });
-      } catch (err) { out.accs.push({ a: a.a, err: String(err.message || err).slice(0, 80) }); }
-    }
+        accOut[i] = { a: a.a, found: !!r.found, rank: r.found ? +e.rank : null, wins: r.found ? +(e.displayScore != null ? e.displayScore : e.score) : 0, tb: r.found ? +e.tiebreakerScore : null, user: (e.user || {}).username || null };
+      } catch (err) { accOut[i] = { a: a.a, err: String(err.message || err).slice(0, 80) }; }
+      say('A ler os lugares… ' + (++n) + ' de ' + job.accs.length);
+    });
+    out.accs.push(...accOut);
     // cada dia da run (os que já fecharam e o de hoje, se já começou): lugar de cada conta nesse dia e se ganhou.
     // Os dias que o site já tem fechados (job.known) não se voltam a pedir.
     // nomes dos jogadores (id da NBA → nome), para o site ligar os lineups aos seus jogadores
     const idName = {};
-    if (withLu) try { Object.entries(await tsPlayers()).forEach(([n, id]) => { if (!idName[id]) idName[id] = n; }); } catch (err) {}
+    // (os nomes e a lista dos dias pedem-se ao mesmo tempo)
+    const namesP = withLu ? tsPlayers().then(m => Object.entries(m).forEach(([n, id]) => { if (!idName[id]) idName[id] = n; })).catch(() => {}) : null;
     try {
-      const cs = ((await call('GameEngineService/SearchContests', { product: 'nba', runId: run.id })).contests || [])
+      const csP = call('GameEngineService/SearchContests', { product: 'nba', runId: run.id });
+      if (namesP) await namesP;
+      const cs = ((await csP).contests || [])
         .filter(c => c.locksAt && Date.parse(c.locksAt) <= Date.now() && !(job.known || []).includes(c.id))
         .sort((a, b) => String(a.locksAt).localeCompare(String(b.locksAt)));
       out.days = [];
-      let k = 0;
+      const dd = [], work = [];
       for (const c of cs) {
-        k++;
         const d = { luv: withLu ? 1 : undefined, id: c.id, date: (String(c.id).match(/(\d{4}-\d{2}-\d{2})$/) || [])[1] || null, name: c.name, final: /FINAL/.test(c.status || ''), objs: (c.objectives || []).map(o => [o.statAbbreviation || o.statKey, +o.target]), accs: {}, asked: job.accs.map(a => String(a.a).replace(/^0x/, '').toLowerCase()), bands: ((c.reward || {}).bands || []).map(b => [+b.rankLow, +b.rankHigh, +b.amount, b.label || '']) };
         const lbc = c.leaderboardId || ('contest:' + c.id);
-        for (const a of job.accs) {
-          say((withLu ? 'A ler os lineups… ' : 'A ler os dias… ') + k + ' de ' + cs.length);
+        dd.push(d);
+        for (const a of job.accs) work.push([c, d, lbc, a]);
+      }
+      // cada conta em cada dia (o lugar e, com lineups, o lineup que levou): 6 pedidos de cada vez
+      let k = 0;
+      await pool(work, async ([c, d, lbc, a]) => {
           try {
             const r = await call('LeaderboardService/GetSubjectRank', { leaderboardId: lbc, subjectId: String(a.a).replace(/^0x/, '').toLowerCase() });
             if (r.totalCount) d.total = +r.totalCount;
@@ -562,9 +575,12 @@ async function readRanks(out, withLu) {
               } catch (err) {}
             }
           } catch (err) {}
-        }
-        out.days.push(d);
-      }
+          say((withLu ? 'A ler os lineups… ' : 'A ler os dias… ') + Math.ceil(++k / Math.max(1, job.accs.length)) + ' de ' + cs.length);
+      });
+      // a ordem das contas que não estão num dia fica a das contas do grupo (os pedidos acabam por ordens diferentes)
+      const ord = job.accs.map(a => String(a.a).replace(/^0x/, '').toLowerCase());
+      dd.forEach(d => { if (d.no) d.no.sort((x, y) => ord.indexOf(x) - ord.indexOf(y)); });
+      out.days.push(...dd);
     } catch (err) { out.daysErr = String(err.message || err).slice(0, 80); }
     // vitórias de quem está nos lugares que contam (corte do top 50 e do último lugar pago), se a API deixar saltar
     const lastPaid = out.bands.length ? Math.max(...out.bands.map(b => b[1])) : 250;
