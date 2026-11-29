@@ -2680,11 +2680,13 @@ function hWalletDisc(acc) {
   Object.entries(col.lg || {}).forEach(([k, L]) => ((L && L.c && L.c[acc]) || []).forEach(sk => { const t = setTier(col, sk), v = H_TIER_PCT[t] || 5; if (!out[k] || v > out[k].pct) out[k] = { pct: v, tier: t }; }));
   return out;
 }
-// descontos de uma conta para as lendas de um dia ({id: %}): os da carteira dessa conta; a carta marcada à mão numa
-// lenda vale para todas as contas (se for maior)
+// descontos de uma conta para as lendas de um dia ({id: %}): os da carteira dessa conta e a carta marcada à mão nessa
+// conta (S.hdisc['conta|lenda']). As marcas antigas (só 'lenda', de quando valiam para todas) ficam só na conta principal:
+// uma carta que uma conta não tem não pode baixar o custo dela
+const hManual = (acc, id) => +S.hdisc[acc + '|' + id] || (acc === (accounts()[0] || {}).id ? +S.hdisc[id] || 0 : 0);
 function hDiscs(acc, rows) {
   const w = hWalletDisc(acc), d = {};
-  rows.forEach(x => { const v = Math.max((w[norm(x.name)] || {}).pct || 0, +S.hdisc[x.id] || 0); if (v) d[x.id] = v; });
+  rows.forEach(x => { const v = Math.max((w[norm(x.name)] || {}).pct || 0, hManual(acc, x.id)); if (v) d[x.id] = v; });
   return d;
 }
 // arquivo do Historic no site (docs/data/historic, guardado pela tarefa "Arquivo do Historic"): os dias jogados de
@@ -3051,10 +3053,10 @@ function hCardSheet(day, id) {
   const C = S.histMemo, x = C && C.M.rows.find(r => r.id === id); if (!x) return;
   const accs = accounts(), wl = accs.map(a => ({ a, w: hWalletDisc(a.id)[norm(x.name)] })).filter(z => z.w);
   const wTxt = wl.length ? '<div class="note info h-wal">Na carteira: ' + wl.map(z => '<b>' + esc(z.w.tier) + '</b>' + (accs.length > 1 ? ' na ' + esc(accLabel(z.a.id)) : '') + ' (−' + z.w.pct + '%)').join(' · ') + '</div>' : '';
-  const cur = +S.hdisc[id] || 0, sl = S.hsel[day] || { fix: [], ban: [] }, fixed = sl.fix.includes(id), banned = sl.ban.includes(id);
+  const cur = hManual(S.acc, id), sl = S.hsel[day] || { fix: [], ban: [] }, fixed = sl.fix.includes(id), banned = sl.ban.includes(id);
   openSheet('<div class="h-sheet-top">' + hFace(x, 'lg') + '<h3>' + esc(x.name) + '</h3></div>' + (hRip(x) ? '<div class="note info">🕊️ Descansa em paz (' + hRip(x) + '). Na simulação continua a fazer 36 minutos por jogo, sem se queixar das pernas.</div>' : '') + '<div class="small muted">' + esc(hTeam(x.team)) + ' · ' + x.rp + ' RP · ' + (x.n ? 'média ' + f1(x.avg) + ' pts em ' + plural(x.n, 'jogo', 'jogos') + ' (' + x.hist.map(f0).join(', ') + ')' : 'ainda sem jogos') + ' · esperado hoje ' + f1(x.exp) + '</div>' +
     wTxt + '<div class="label" style="margin-top:6px">' + (wl.length ? 'Outra carta (à mão)' : 'A tua melhor carta dele') + '</div><div class="chips" role="group" aria-label="A tua melhor carta">' + H_DISC.map(([v, l]) => '<button type="button" data-action="h-disc" data-id="' + esc(id) + '" data-v="' + v + '" aria-pressed="' + (cur === v) + '">' + l + (v ? ' · −' + v + '%' : '') + '</button>').join('') + '</div>' +
-    '<div class="small muted">Com uma carta dele custa menos Roster Points. As cartas vêm da carteira de cada conta (Jogadores → Coleção → Ler carteira); a marcada aqui vale para todas as contas.</div>' +
+    '<div class="small muted">Com uma carta dele custa menos Roster Points. As cartas vêm da carteira de cada conta (Jogadores → Coleção → Ler carteira); a marcada aqui vale só para ' + (accounts().length > 1 ? 'a ' + esc(accLabel(S.acc)) : 'esta conta') + '.</div>' +
     '<div class="btns"><button class="btn" type="button" data-action="h-fix" data-id="' + esc(id) + '" data-day="' + esc(day) + '" data-close="1">' + (fixed ? 'Soltar' : 'Fixar na equipa') + '</button><button class="btn" type="button" data-action="h-ban" data-id="' + esc(id) + '" data-day="' + esc(day) + '" data-close="1">' + (banned ? 'Repor neste dia' : 'Tirar deste dia') + '</button></div>');
 }
 function renderHoje() {
@@ -7874,7 +7876,7 @@ document.addEventListener('click', async e => {
     case 'h-ban': if (b.dataset.close) closeSheet(); hBan(b.dataset.day, id); break;
     case 'h-reset': S.hsel[b.dataset.day] = { fix: [], ban: [] }; hSave(); renderHoje(); break;
     case 'h-card': hCardSheet(b.dataset.day, id); break;
-    case 'h-disc': { const v = +b.dataset.v || 0; if (v) S.hdisc[id] = v; else delete S.hdisc[id]; hSave(); closeSheet(); renderHoje(); toast(v ? 'Carta guardada: custa menos ' + v + '%.' : 'Sem carta.'); break; }
+    case 'h-disc': { const v = +b.dataset.v || 0, k = S.acc + '|' + id; if (S.acc === (accounts()[0] || {}).id) delete S.hdisc[id]; if (v) S.hdisc[k] = v; else delete S.hdisc[k]; hSave(); closeSheet(); renderHoje(); toast(v ? 'Carta guardada: custa menos ' + v + '%.' : 'Sem carta.'); break; }
     case 'prio': S.mine.plan.prio = b.dataset.v; saveMine(); schedule(); renderAjustes(); toast('Prioridade guardada: o plano foi refeito.'); break;
     case 'hold-undo': holdUndoSheet(b.dataset.acc, b.dataset.date, b.dataset.i); break;
     case 'hold-undo-ok': holdUndoOk(b.dataset.acc, b.dataset.date, b.dataset.i); break;

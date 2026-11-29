@@ -1729,7 +1729,9 @@ with sync_playwright() as pw:
         if d_['id'].endswith('-d10'):
             for p_ in d_['players']:
                 if p_[1] == 'Clyde Drexler': p_[3] = 70; p_[4] = 1
-    pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(H3)) + "); localStorage.setItem('fb-jmode', 'historic'); } catch (e) {}")
+    # uma carta marcada à mão (antiga, de quando valia para todas as contas) só baixa o custo na conta principal
+    d10 = [d_ for d_ in H3['days'] if d_['id'].endswith('-d10')][0]; mk3 = [p_ for p_ in d10['players'] if p_[1] != 'Clyde Drexler'][0]
+    pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(H3)) + "); localStorage.setItem('fb-jmode', 'historic'); localStorage.setItem('fb-hdisc', " + json.dumps(json.dumps({mk3[0]: 10})) + "); } catch (e) {}")
     pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
@@ -1748,6 +1750,11 @@ with sync_playwright() as pw:
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(600)
     dx1 = pg.locator('#hList li[data-n^="clyde drexler"] .ps').first.inner_text(); tm1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
     print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if '87 RP' in dx0 and '−' not in dx0 and '70 RP −20%' in dx1 else '· ERRO')
+    nm3 = re.sub(r'[^a-z ]', '', mk3[1].lower())
+    mk1 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
+    pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)
+    mk0 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
+    print('O3 carta à mão só na conta dela:', mk3[1], mk0, '|', mk1, '· ok' if '−10%' in mk0 and '−10%' not in mk1 and mk1 != '?' else '· ERRO')
     pg.close()
     # C2: compras contam com o dia de hoje (antes dos jogos o lineup de hoje guardado não prende quem se compra agora)
     dbc = seeded(); Tc = dbc['tables']; Tc['runs'][0]['fictitious'] = False

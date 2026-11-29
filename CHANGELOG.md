@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-29
+- **João** — Historic: a carta marcada à mão numa lenda passa a valer só para a conta em que a marcas (antes baixava o custo em todas as contas, mesmo nas que não têm a carta).
 - **João** — Leitor do Top Shot: os lugares, os dias e os lineups (Classic e Pro) leem-se 3 de cada vez, em vez de um a um, por isso a leitura demora muito menos. Atualiza o userscript (versão 40).
 - **João** — Partilhar ao vivo: a imagem já não mostra o banco nem os cadeados.
 - **João** — Ao vivo: o placar mostra o lineup que está no Top Shot (com quem entrou do banco); quando alguém fica de fora, um cartão compara o banco com as melhores trocas de quem ainda não jogou (pontos previstos, usos e dias da run que se perdem). Tocar num jogador que ainda pode sair abre as trocas; «Troquei» passa a seguir o lineup novo.
