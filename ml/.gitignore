@@ -1,0 +1,7 @@
+# dados e resultados grandes: geram-se com os scripts (ver README.md)
+dados.json.gz
+tabela.csv.gz
+previsoes-teste.csv.gz
+previsoes-teste.json
+res_*.json
+__pycache__/

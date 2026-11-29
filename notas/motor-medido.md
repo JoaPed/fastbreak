@@ -97,3 +97,5 @@ gastos (o normal em rosters curtos) não conseguia **mudar** um jogador para um 
 - Casas: até aqui só se guardava o consenso. Desde 29 nov a tarefa das odds guarda a linha de cada casa em
   `odds_books` (`booksFromEvent` / `booksFromSGO` em `scripts/lib.mjs`); a "Dados para medir o motor" já a exporta
   (`books`). Medir com ~3 semanas: para cada casa, erro da média implícita contra o que saiu e Brier do "mais".
+
+- 29 nov: experiência de machine learning em `ml/` (README, colunas, resultados). Primeiro resultado: ~2% menos erro e ~+1% de dias ganhos nos dias sem odds (20 dias de teste, ainda pouco); probabilidades por calibrar. Não está no site.
