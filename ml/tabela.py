@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 import colunas
-from dados import AQUI, STATS, calendario, carregar
+from dados import AQUI, STATS, calendario, carregar, equipas
 
 # com quantos dias de antecedência se prevê (1 = véspera, 7 = meio da run, 13 = início da run)
 ANTECEDENCIAS = [1, 7, 13]
@@ -79,6 +79,7 @@ def _montar_parte(ps):
     jogos, _ = carregar()
     cal = calendario(jogos)
     conc = concedido(jogos)
+    eq = equipas(jogos)
     primeira = jogos.season.min()
     jogos = jogos[jogos.p.isin(set(ps))]
     cache_adv, cache_liga = {}, {}
@@ -114,7 +115,7 @@ def _montar_parte(ps):
                 ep0 = int(np.searchsorted(seas[:n], jogo.season, side='left'))            # 1.º jogo desta época
                 pa0 = int(np.searchsorted(seas[:n], jogo.season - 1, side='left'))
                 ctx = SimpleNamespace(jogo=jogo, antes=Fatia(arr, 0, n), epoca=Fatia(arr, ep0, n), passada=Fatia(arr, pa0, ep0),
-                                      corte=corte, cal=cal, adv=adv_de(jogo.opp, corte), liga=liga_de(corte), h=h)
+                                      corte=corte, cal=cal, adv=adv_de(jogo.opp, corte), liga=liga_de(corte), h=h, eq=eq)
                 if n == 0:
                     continue
                 for s in STATS:

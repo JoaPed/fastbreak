@@ -48,21 +48,35 @@ def tabela_melhorias(x, por):
     return out
 
 
-def main():
+def ler():
     t = pd.read_csv(AQUI / 'tabela.csv.gz', parse_dates=['data'])
     t = t[t.real.notna() & t.motor.notna()]
     t['mes'] = t.data.dt.to_period('M')
+    return t
+
+
+def prever(t, entradas=ENTRADAS, freq='M', desde=None, falar=True):
+    """De período a período (freq 'M' = mês, 'Q' = trimestre): treina com o que veio antes e prevê esse período."""
+    per = t.data.dt.to_period(freq)
     prev = []
-    for mes in sorted(t.mes.unique()):
-        treino, teste = t[t.data < mes.start_time], t[t.mes == mes].copy()
+    for q in sorted(per.unique()):
+        if desde is not None and q.end_time < pd.Timestamp(desde):
+            continue
+        treino, teste = t[t.data < q.start_time], t[per == q].copy()
         if len(treino) < MIN_TREINO or not len(teste):
             continue
         for s in STATS:
             a, b = treino[treino.stat == s], teste.stat == s
-            teste.loc[b, 'ml'] = modelo().fit(a[ENTRADAS], a.real).predict(teste.loc[b, ENTRADAS])
+            teste.loc[b, 'ml'] = modelo().fit(a[entradas], a.real).predict(teste.loc[b, entradas])
         prev.append(teste)
-        print('  mês', mes, '·', len(teste) // 12, 'previsões', flush=True)
-    P = pd.concat(prev)
+        if falar:
+            print('  ', q, '·', len(teste) // 12, 'previsões', flush=True)
+    return pd.concat(prev)
+
+
+def main():
+    t = ler()
+    P = prever(t)
     out = ['## ' + str(date.today()) + ' · de mês a mês, ' + str(P.mes.min()) + ' a ' + str(P.mes.max()) + ' (' + str(P.data.nunique()) + ' dias de jogos)',
            '', 'Colunas: ' + ', '.join(ENTRADAS), '',
            '| Estatística | Previsões | Erro médio motor | Erro médio modelo | Desvio motor | Desvio modelo | Melhoria |',
