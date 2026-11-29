@@ -3603,5 +3603,8 @@
  "</h3><p class=\"small muted\">Trocaste no Top Shot? Toca em «Troquei».</p>": "</h3><p class=\"small muted\">Swapped on Top Shot? Tap “Swapped”.</p>",
  "\">Ver a ficha do ": "\">See the card of ",
  "Lineup atualizado: entra o ": "Lineup updated: in comes ",
- " pelo ": " for "
+ " pelo ": " for ",
+ "<div class=\"small muted\">Com uma carta dele custa menos Roster Points. As cartas vêm da carteira de cada conta (Jogadores → Coleção → Ler carteira); a marcada aqui vale só para ": "<div class=\"small muted\">With a card of him he costs fewer Roster Points. Cards come from each account's wallet (Players → Collection → Read wallet); the one marked here only counts for ",
+ "a ": "",
+ "esta conta": "this account"
 }
