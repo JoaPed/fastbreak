@@ -84,3 +84,16 @@ gastos (o normal em rosters curtos) não conseguia **mudar** um jogador para um 
 - O modelo das partes (a produção de quem falta reparte-se) ficava preso a +60% e não apanhava casos como o Precious Achiuwa (4 ressaltos de média, 12 sem o Sabonis).
 - Agora, quando há jogos medidos sem esse colega (`avg.sem[colega]`, da ESPN), conta o que o jogador fez nesses jogos (`splitRatio`), puxado para o modelo das partes com poucos jogos (peso n/(n+3)); limite 0,6–3,5.
 - O suplente usa o mesmo (`FB.mateBoost`): no cenário "falta o titular", os colegas de equipa dele sobem.
+
+## Definições medidas nas runs jogadas (29 nov 2026)
+- Dados de 29 nov: 33 129 jogos, 46 dias de odds, 39 dias de runs (runs 1–3 Classic), 408 lineups do grupo.
+- Método: 37 dias reais (objetivos reais), 250 planteis ao acaso de 15 por dia entre os 60 melhores com linha; cada
+  variante escolhe o melhor lineup pela sua probabilidade; conta-se se cumpriu. Diferença por dia ± erro.
+- Odds vs médias (alvos reais): só odds 36,0% · odds 75% 35,4% · 50% 35,5% · 25% 34,9% · só médias 33,1%
+  (−2,9% ± 1,0). O mesmo com alvos 0,97 e 0,9 × top 5 e com todos os jogadores. Misturar não ajuda.
+- Forma (0 / 0,5 / 1 / 1,5): com odds não muda nada (±0,1%). Só com médias, o normal fica igual ou melhor.
+- Jogos seguidos: sem efeito mensurável (±0,1%).
+- Calibração: com odds diz 33% e ganha 36%; só com médias diz 37% e ganha 33%.
+- Casas: até aqui só se guardava o consenso. Desde 29 nov a tarefa das odds guarda a linha de cada casa em
+  `odds_books` (`booksFromEvent` / `booksFromSGO` em `scripts/lib.mjs`); a "Dados para medir o motor" já a exporta
+  (`books`). Medir com ~3 semanas: para cada casa, erro da média implícita contra o que saiu e Brier do "mais".

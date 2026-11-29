@@ -6,7 +6,7 @@
 // Uso: node scripts/sync-odds.mjs [AAAA-MM-DD ...]   (por defeito: hoje e amanhã, hora de Nova Iorque)
 //      node scripts/sync-odds.mjs --pre   (de hora a hora à noite: só lê hoje, uma vez, quando faltam ≤ 2 h para o
 //      1.º jogo; é a única leitura que avisa o grupo no Telegram)
-import { supa, must, etDate, addDays, marketsForStat, consensusFromEvent, consensusFromSGO, sgoName, norm, espnTeam, fetchJson, parseEspnBox, MARKET_STAT, matchPlayers, getState, setState, oddsReadyText } from './lib.mjs';
+import { supa, must, etDate, addDays, marketsForStat, consensusFromEvent, consensusFromSGO, booksFromEvent, booksFromSGO, sgoName, norm, espnTeam, fetchJson, parseEspnBox, MARKET_STAT, matchPlayers, getState, setState, oddsReadyText } from './lib.mjs';
 import { sgoLegs, pickDouble, settleDouble, espnScores } from './dobra.mjs';
 
 const KEY = process.env.ODDS_API_KEY, SGO = (process.env.SGO_API_KEY || '').trim(), ONLY_SGO = process.env.ODDS_ONLY_SGO === '1';
@@ -58,6 +58,24 @@ async function save(date, players, source) {
   return Object.keys(merged).length;
 }
 
+// a linha de cada casa vai para odds_books (o site não a lê; serve para medir qual casa acerta mais). Se a tabela
+// ainda não existir no Supabase, avisa uma vez e segue (as odds do site não dependem disto).
+let booksOff = false;
+async function saveBooks(date, byNameBk) {
+  if (booksOff) return;
+  try {
+    const { players } = matchPlayers(byNameBk, catalog);
+    if (!Object.keys(players).length) return;
+    const prev = await must(sb.from('odds_books').select('players').eq('date', date).maybeSingle());
+    const merged = Object.assign({}, (prev && prev.players) || {});
+    for (const [id, stats] of Object.entries(players)) {
+      const cur = merged[id] = Object.assign({}, merged[id] || {});
+      for (const [st, bks] of Object.entries(stats)) cur[st] = Object.assign({}, cur[st] || {}, bks);
+    }
+    await must(sb.from('odds_books').upsert({ date, players: merged, updated_at: new Date().toISOString() }));
+  } catch (e) { booksOff = true; console.log('::warning title=Odds por casa::não guardadas (' + String(e.message || e).slice(0, 160) + '). Corre o supabase/schema.sql no Supabase.'); }
+}
+
 // ---------- 1.º SportsGameOdds ----------
 const sgoDay = {}; // jogos por começar de cada data (para a dobradinha)
 if (SGO) {
@@ -79,12 +97,14 @@ if (SGO) {
     const todays = evs.filter(e => { const t = e.status && e.status.startsAt; return t && etDate(t) === date && Date.parse(t) > now; });
     sgoDay[date] = todays;
     objs += evs.length;
-    const byName = {};
+    const byName = {}, byBk = {};
     for (const ev of todays) {
       Object.values(ev.odds || {}).forEach(o => { if (o && o.betTypeID === 'ou' && !['home', 'away', 'all'].includes(o.statEntityID)) seen.add(o.statID); });
       const c = consensusFromSGO(ev);
       for (const [who, stats] of Object.entries(c)) for (const [k, v] of Object.entries(stats)) if (want.has(k)) (byName[who] = byName[who] || {})[k] = v;
+      for (const [who, stats] of Object.entries(booksFromSGO(ev))) for (const [k, v] of Object.entries(stats)) if (want.has(k)) (byBk[who] = byBk[who] || {})[k] = v;
     }
+    await saveBooks(date, byBk);
     const { players, unmatched } = matchPlayers(byName, catalog), n = Object.keys(players).length;
     if (unmatched.length) console.log('  sem correspondência no catálogo:', unmatched.slice(0, 20).join(', '), unmatched.length > 20 ? '…' : '');
     console.log(date, '· SportsGameOdds:', todays.length, 'jogos por começar ·', n, 'jogadores com linhas');
@@ -155,7 +175,7 @@ for (const date of events.length ? rest : []) {
   const todays = events.filter(e => etDate(e.commence_time) === date && Date.parse(e.commence_time) > now);
   console.log(date, '·', todays.length, 'jogos por começar · mercados', markets);
   if (!todays.length) { console.log('::notice title=Odds ' + date + '::nenhum jogo por começar'); continue; }
-  const byName = {}; let books = new Set();
+  const byName = {}, byBk = {}; let books = new Set();
   for (const ev of todays) {
     const res = await fetch(API + '/events/' + ev.id + '/odds?apiKey=' + KEY + '&regions=us&oddsFormat=american&markets=' + markets);
     used = res.headers.get('x-requests-used') || used; remaining = res.headers.get('x-requests-remaining') || remaining;
@@ -164,10 +184,12 @@ for (const date of events.length ? rest : []) {
     (js.bookmakers || []).forEach(b => books.add(b.key));
     const c = consensusFromEvent(js);
     for (const [who, stats] of Object.entries(c)) byName[who] = Object.assign(byName[who] || {}, stats);
+    for (const [who, stats] of Object.entries(booksFromEvent(js))) byBk[who] = Object.assign(byBk[who] || {}, stats);
     console.log('  ', ev.away_team, '@', ev.home_team, '→', Object.keys(c).length, 'jogadores');
   }
   const { players, unmatched } = matchPlayers(byName, catalog);
   if (unmatched.length) console.log('  sem correspondência no catálogo:', unmatched.slice(0, 20).join(', '), unmatched.length > 20 ? '…' : '');
+  await saveBooks(date, byBk);
   const tot = await save(date, players, 'The Odds API · ' + books.size + ' casas');
   console.log('  guardado:', Object.keys(players).length, 'jogadores');
   if (date === today) todayPlayers = Object.keys(players).length;

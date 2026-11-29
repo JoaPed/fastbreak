@@ -72,6 +72,13 @@ create table if not exists public.odds_days (
   updated_at timestamptz not null default now()
 );
 
+-- A linha de cada casa de apostas por dia (só para medir qual acerta mais; o site não lê isto)
+create table if not exists public.odds_books (
+  date date primary key,
+  players jsonb not null default '{}'::jsonb,      -- {personId: {pts: {casa: [linha, pMais]}, ...}}
+  updated_at timestamptz not null default now()
+);
+
 -- Espelho do contrato FastBreakV1 (Flow)
 create table if not exists public.chain_runs (
   id text primary key, name text, run_start bigint, run_end bigint, status int,
@@ -372,6 +379,7 @@ alter table public.run_days enable row level security;
 alter table public.nba_players enable row level security;
 alter table public.nba_teams enable row level security;
 alter table public.odds_days enable row level security;
+alter table public.odds_books enable row level security; -- sem regras: só as tarefas automáticas (chave secreta)
 alter table public.chain_runs enable row level security;
 alter table public.chain_games enable row level security;
 alter table public.chain_results enable row level security;

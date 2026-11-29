@@ -62,6 +62,9 @@ console.log('Exemplo dos campos de um jogo na ESPN:', sampleMeta ? Object.keys(s
 // odds guardadas (todas as datas) e os dias das runs a sério
 const odds = {};
 for (const r of await must(sb.from('odds_days').select('date,players'))) odds[r.date] = r.players || {};
+// a linha de cada casa (desde 29 nov 2026; vazio se a tabela ainda não existir)
+const books = {};
+try { for (const r of await must(sb.from('odds_books').select('date,players'))) books[r.date] = r.players || {}; } catch (e) { console.log('Odds por casa: ainda não há (' + String(e.message || e).slice(0, 80) + ')'); }
 const runs = (await must(sb.from('runs').select('id,name,mode,start_date,end_date,prizes').eq('fictitious', false)));
 const real = new Set(runs.map(r => r.id));
 const days = (await must(sb.from('run_days').select('run_id,date,objectives,games'))).filter(r => real.has(r.run_id)).map(r => ({ run: r.run_id, date: r.date, objectives: r.objectives || [], games: r.games || [] }));
@@ -74,9 +77,9 @@ for (const r of await must(sb.from('user_runs').select('run_id,plan'))) {
     if (e && e.done && (e.result === 'win' || e.result === 'loss') && (e.lineup || []).length >= 3) played.push({ run: r.run_id, date, lineup: e.lineup.map(String), win: e.result === 'win' ? 1 : 0 });
   }
 }
-console.log('Dias com odds:', Object.keys(odds).length, '· dias de runs:', days.length, '· lineups jogados:', played.length);
+console.log('Dias com odds:', Object.keys(odds).length, '· com odds por casa:', Object.keys(books).length, '· dias de runs:', days.length, '· lineups jogados:', played.length);
 
 fs.mkdirSync(DEST, { recursive: true });
-const out = { v: 1, at: now.toISOString(), curYear, keys: ['p', 'season', 'date', 'eid', 'team', 'opp', 'home', 'win', 'diff'].concat(KEYS), players: list.map(p => [p.id, p.name, p.team]), games: rows, odds, runs, days, played };
+const out = { v: 1, at: now.toISOString(), curYear, keys: ['p', 'season', 'date', 'eid', 'team', 'opp', 'home', 'win', 'diff'].concat(KEYS), players: list.map(p => [p.id, p.name, p.team]), games: rows, odds, books, runs, days, played };
 fs.writeFileSync(DEST + '/dados.json.gz', zlib.gzipSync(JSON.stringify(out)));
 console.log('Escrito:', DEST + '/dados.json.gz', Math.round(fs.statSync(DEST + '/dados.json.gz').size / 1024) + ' KB');

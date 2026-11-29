@@ -1,5 +1,5 @@
 // Tarefas automáticas: leitura do calendário, box scores, odds e respostas da blockchain (com exemplos no formato real).
-import { parseSchedule, finalGameIds, addBoxscore, addEspnSeason, addEspnCurrent, addEspnRoster, parseEspnScoreboard, parseEspnBox, addSplits, splitsOf, teamOf, playerKey, espnTeam, blendedAverages, consensusFromEvent, consensusFromSGO, matchPlayers, decodeCadence, mapStat, objectivesFromStats, etDate, minutes, norm, parseEspnCoreStats, addEspnCore, marketsForStat, addBoxForm, formOf, teamRows, GAME_KEYS, parseEspnInjuries, injuryStatus, buildAlerts, alertText, parseEspnGamelog, histFromGames } from '../scripts/lib.mjs';
+import { booksFromEvent, booksFromSGO, parseSchedule, finalGameIds, addBoxscore, addEspnSeason, addEspnCurrent, addEspnRoster, parseEspnScoreboard, parseEspnBox, addSplits, splitsOf, teamOf, playerKey, espnTeam, blendedAverages, consensusFromEvent, consensusFromSGO, matchPlayers, decodeCadence, mapStat, objectivesFromStats, etDate, minutes, norm, parseEspnCoreStats, addEspnCore, marketsForStat, addBoxForm, formOf, teamRows, GAME_KEYS, parseEspnInjuries, injuryStatus, buildAlerts, alertText, parseEspnGamelog, histFromGames } from '../scripts/lib.mjs';
 let fails = 0;
 const ok = (label, cond, info) => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FALHA') + ' ' + label + (cond ? '' : ' → ' + JSON.stringify(info))); };
 
@@ -154,6 +154,8 @@ const c = consensusFromEvent(ev);
 ok('linha de consenso = a mais comum', c['nikola jokic'].pts.line === 28.5 && c['nikola jokic'].pts.books === 2, c['nikola jokic']);
 ok('preço de consenso favorece o mais', c['nikola jokic'].pts.over < c['nikola jokic'].pts.under, c['nikola jokic']);
 const m = matchPlayers(c, [{ id: 'nikola-jokic', name: 'Nikola Jokić' }, { id: 'shai-gilgeous-alexander', name: 'Shai Gilgeous-Alexander' }]);
+const bk = booksFromEvent(ev);
+ok('odds por casa: cada casa com a sua linha e o mais sem margem', bk['nikola jokic'].pts.fanduel[0] === 28.5 && bk['nikola jokic'].pts.betmgm[0] === 29.5 && Math.abs(bk['nikola jokic'].pts.draftkings[1] - 0.522) < 0.002 && Object.keys(bk['nikola jokic'].pts).length === 3, bk['nikola jokic']);
 ok('nomes com e sem acentos ligam ao catálogo', m.players['nikola-jokic'] && m.players['shai-gilgeous-alexander'] && !m.unmatched.length, m);
 { // SportsGameOdds: over com fairOdds (sem margem); só jogo inteiro, só mais/menos, só jogadores
   const sg = { players: { NIKOLA_JOKIC_1_NBA: { name: 'Nikola Jokić' } }, odds: {
@@ -164,6 +166,10 @@ ok('nomes com e sem acentos ligam ao catálogo', m.players['nikola-jokic'] && m.
     'points-NIKOLA_JOKIC_1_NBA-1q-ou-over': { statID: 'points', statEntityID: 'NIKOLA_JOKIC_1_NBA', periodID: '1q', betTypeID: 'ou', sideID: 'over', fairOdds: '+100', bookOverUnder: '7.5' },
     'points-all-game-ou-over': { statID: 'points', statEntityID: 'all', periodID: 'game', betTypeID: 'ou', sideID: 'over', fairOdds: '-110', bookOverUnder: '228.5' } } };
   const g = consensusFromSGO(sg);
+  const gb = booksFromSGO({ players: sg.players, odds: {
+    'points-NIKOLA_JOKIC_1_NBA-game-ou-over': { oddID: 'points-NIKOLA_JOKIC_1_NBA-game-ou-over', statID: 'points', statEntityID: 'NIKOLA_JOKIC_1_NBA', periodID: 'game', betTypeID: 'ou', sideID: 'over', bookOverUnder: '28.5', byBookmaker: { fanduel: { odds: '-120', overUnder: '28.5', available: true }, draftkings: { odds: '-110', overUnder: '29.5', available: true }, bet365: { odds: '-110', available: false } } },
+    'points-NIKOLA_JOKIC_1_NBA-game-ou-under': { oddID: 'points-NIKOLA_JOKIC_1_NBA-game-ou-under', statID: 'points', statEntityID: 'NIKOLA_JOKIC_1_NBA', periodID: 'game', betTypeID: 'ou', sideID: 'under', bookOverUnder: '28.5', byBookmaker: { fanduel: { odds: '+100', overUnder: '28.5', available: true }, draftkings: { odds: '-110', overUnder: '29.5', available: true } } } } });
+  ok('SportsGameOdds: odds por casa (o par mais/menos de cada casa; as indisponíveis ficam de fora)', gb['nikola jokic'] && gb['nikola jokic'].pts.fanduel[0] === 28.5 && Math.abs(gb['nikola jokic'].pts.fanduel[1] - 0.522) < 0.002 && gb['nikola jokic'].pts.draftkings[0] === 29.5 && gb['nikola jokic'].pts.draftkings[1] === 0.5 && !gb['nikola jokic'].pts.bet365, gb);
   ok('SportsGameOdds: linha e preço do jogador (jogo inteiro)', g['nikola jokic'] && g['nikola jokic'].pts.line === 28.5 && g['nikola jokic'].pts.over === -150 && g['nikola jokic'].pts.books === 2, g);
   ok('SportsGameOdds: sem fairOdds usa o par das casas; nome tirado do id', g['shai gilgeous alexander'] && g['shai gilgeous alexander'].reb.line === 5.5 && Math.abs(g['shai gilgeous alexander'].reb.over) === 100, g);
   ok('SportsGameOdds: ignora períodos e totais do jogo', Object.keys(g).length === 2 && !g.all, g);

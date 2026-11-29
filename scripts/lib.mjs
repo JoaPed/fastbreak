@@ -371,6 +371,46 @@ export function consensusFromEvent(ev) {
   }
   return out;
 }
+// A linha de cada casa (para medir depois qual acerta mais; não entra no site): {nome: {stat: {casa: [linha, pMais]}}}.
+// pMais sem a margem da casa (par mais/menos). Com várias linhas na mesma casa (alternativas), fica a mais perto de 50%.
+export function booksFromEvent(ev) {
+  const out = {};
+  for (const bk of (ev && ev.bookmakers) || []) {
+    for (const mk of bk.markets || []) {
+      const stat = MARKET_STAT[mk.key]; if (!stat) continue;
+      const pairs = {};
+      for (const o of mk.outcomes || []) {
+        const who = norm(o.description); if (!who || o.point == null) continue;
+        const side = /over/i.test(o.name) ? 'over' : /under/i.test(o.name) ? 'under' : null; if (!side) continue;
+        (pairs[who + '|' + o.point] = pairs[who + '|' + o.point] || { who, line: +o.point })[side] = +o.price;
+      }
+      for (const p of Object.values(pairs)) {
+        const a = implied(p.over), b = implied(p.under); if (a == null || b == null) continue;
+        const po = Math.round(a / (a + b) * 1000) / 1000, slot = ((out[p.who] = out[p.who] || {})[stat] = (out[p.who] || {})[stat] || {});
+        if (!slot[bk.key] || Math.abs(po - 0.5) < Math.abs(slot[bk.key][1] - 0.5)) slot[bk.key] = [p.line, po];
+      }
+    }
+  }
+  return out;
+}
+// o mesmo para a SportsGameOdds (event.odds[oddID].byBookmaker = {casa: {odds, overUnder, available}})
+export function booksFromSGO(ev) {
+  const out = {}, odds = (ev && ev.odds) || {};
+  for (const o of Object.values(odds)) {
+    if (!o || o.betTypeID !== 'ou' || o.periodID !== 'game' || o.sideID !== 'over' || !o.byBookmaker) continue;
+    const stat = SGO_STAT[o.statID], pid = o.statEntityID || o.playerID;
+    if (!stat || !pid || ['home', 'away', 'all'].includes(pid)) continue;
+    const u = odds[String(o.oddID || '').replace(/-over$/, '-under')], ub = (u && u.byBookmaker) || {};
+    for (const [bk, x] of Object.entries(o.byBookmaker)) {
+      if (!x || x.available === false) continue;
+      const y = ub[bk], line = +(x.overUnder ?? o.bookOverUnder), a = implied(x.odds), b = y && y.available !== false ? implied(y.odds) : null;
+      if (!isFinite(line) || a == null || b == null || (y.overUnder != null && +y.overUnder !== line)) continue;
+      const who = sgoName(ev, pid);
+      (((out[who] = out[who] || {})[stat] = (out[who] || {})[stat] || {}))[bk] = [line, Math.round(a / (a + b) * 1000) / 1000];
+    }
+  }
+  return out;
+}
 // SportsGameOdds (1 jogo = 1 "objeto", com todas as estatísticas e casas): event.odds[oddID], oddID =
 // {statID}-{jogador}-{período}-{tipo}-{lado}, p. ex. points-LEBRON_JAMES_1_NBA-game-ou-over. Linha = bookOverUnder
 // (ou fairOverUnder); probabilidade = fairOdds do over (já sem margem) ou, sem ela, o par over/under das casas.
