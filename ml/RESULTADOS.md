@@ -48,3 +48,54 @@ Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_
 
 **Próximos passos:** voltar a medir com mais semanas de jogos; acertar a escala (calibração); testar as colunas das
 ideias (colegas lesionados, linhas do jogo).
+
+## 2026-11-29 · de mês a mês, 2023-12 a 2026-11 (503 dias de jogos)
+
+Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_10, minutos_5, minutos_epoca, por_minuto_epoca, dias_sem_jogar, casa, jogou_ontem, adversario_jogou_ontem, jogos_ultimos_7_dias, adversario_concede, adversario_ritmo, antecedencia, motor
+
+| Estatística | Previsões | Erro médio motor | Erro médio modelo | Desvio motor | Desvio modelo | Melhoria |
+|---|---|---|---|---|---|---|
+| pts | 219900 | 4.759 | 4.756 | 4.0891 | 3.9187 | +4.2% |
+| reb | 219900 | 1.957 | 1.957 | 1.7237 | 1.6647 | +3.4% |
+| ast | 219900 | 1.379 | 1.387 | 1.4826 | 1.4425 | +2.7% |
+| fg3 | 219900 | 0.904 | 0.916 | 1.2278 | 1.2094 | +1.5% |
+| fg3a | 219900 | 1.545 | 1.552 | 1.3543 | 1.3207 | +2.5% |
+| fgm | 219900 | 1.827 | 1.825 | 1.6382 | 1.5721 | +4.0% |
+| fga | 219900 | 2.912 | 2.900 | 1.9906 | 1.8951 | +4.8% |
+| ftm | 219900 | 1.348 | 1.359 | 1.9777 | 1.9405 | +1.9% |
+| fta | 219900 | 1.630 | 1.642 | 2.3081 | 2.2597 | +2.1% |
+| stl | 219900 | 0.718 | 0.723 | 1.1723 | 1.1518 | +1.7% |
+| blk | 219900 | 0.527 | 0.541 | 0.9570 | 0.9515 | +0.6% |
+| tov | 219900 | 0.910 | 0.910 | 1.2157 | 1.1855 | +2.5% |
+
+| Época | Previsões por estatística | Melhoria média |
+|---|---|---|
+| 2023-24 | 50247 | +0.9% |
+| 2024-25 | 72033 | +2.8% |
+| 2025-26 | 79177 | +3.2% |
+| 2026-27 | 18443 | +4.3% |
+
+| Antecedência | Previsões por estatística | Melhoria média |
+|---|---|---|
+| 1 dia(s) | 73780 | +2.2% |
+| 7 dia(s) | 73297 | +2.7% |
+| 13 dia(s) | 72823 | +3.1% |
+
+### Dias ganhos (node ml/decisao.cjs) · 37 dias das runs desde 20 out · 300 plantéis por dia · previsões de mês a mês
+
+| Quem escolhe o lineup | Alvos reais | Alvos 0,97 × top 5 |
+|---|---|---|
+| Motor atual (só médias) | 29,8% (dizia 34,2%) | 38,9% (dizia 42,3%) |
+| Modelo novo, 1 dia antes | 30,7% (+0,9% ± 0,4) · dizia 31,1% | 39,7% (+0,8% ± 0,5) |
+| Modelo novo, 7 dias antes | 30,5% (+0,7% ± 0,4) · dizia 30,0% | 39,8% (+0,9% ± 0,5) |
+| Modelo novo, 13 dias antes | 30,4% (+0,6% ± 0,4) · dizia 28,6% | 39,8% (+0,9% ± 0,6) |
+
+**Leitura (29 nov, 5 épocas):**
+- Com 97 744 jogos (5 épocas, ESPN) e teste de mês a mês desde dez 2023, o modelo erra menos que o motor em **todas** as
+  12 estatísticas (desvio −0,6% a −4,8%) e em **todas** as épocas testadas; melhora com mais dados (2023-24 +0,9%,
+  2024-25 +2,8%, 2025-26 +3,2%, 2026-27 +4,3%) e mais quanto maior a antecedência (1 dia +2,2%, 13 dias +3,1%).
+- O erro médio absoluto quase não muda: o ganho está em acertar melhor os casos pequenos e grandes (o desvio de Poisson).
+- Nos dias das nossas runs escolhe lineups que ganham +0,6% a +0,9% mais vezes (≈ 2 vezes o ±).
+- As probabilidades ficaram **mais certas** que as do motor: com 7 dias, diz 30,0% e ganha 30,5% (o motor diz 34%
+  e ganha 30%, por cima).
+- A ESPN só dá os jogos de quem está hoje no catálogo: os retirados faltam nas épocas antigas.
