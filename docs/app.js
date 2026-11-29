@@ -224,7 +224,7 @@ async function loadGameOdds(date) {
   const G = S.gOdds[date]; if (G && (G.busy || Date.now() - G.at < 30 * 60e3)) return;
   S.gOdds[date] = Object.assign(G || { m: {} }, { busy: true });
   try {
-    const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + date.replace(/-/g, ''), { cache: 'no-store' });
+    const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + date.replace(/-/g, '') + '&_=' + Date.now(), { cache: 'no-store' });
     const js = res.ok ? await res.json() : { events: [] }, m = {};
     (js.events || []).forEach(ev => { const c = (ev.competitions || [])[0] || {}, cs = c.competitors || [], side = h => teamFix(((cs.find(x => x.homeAway === h) || {}).team || {}).abbreviation); const o = espnOdds(c); if (o) m[side('away') + '@' + side('home')] = o; });
     S.gOdds[date] = { at: Date.now(), m };
