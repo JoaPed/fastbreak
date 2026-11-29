@@ -917,7 +917,8 @@
         date: md.day.date, idx: md.day.idx,
         lineup: ids, lineupIdx: lineup,
         P: winProb(md, S, V),
-        totals: md.objs.map((o, k) => ({ stat: o.stat, each: !!o.each, target: md.T[k], mu: S[k], sd: Math.sqrt(V[k]), known: md.offset[k] })),
+        // feito: o total fixo e, se ficar no lineup, o que o do banco que entrou já fez (não está no total fixo)
+        totals: md.objs.map((o, k) => ({ stat: o.stat, each: !!o.each, target: md.T[k], mu: S[k], sd: Math.sqrt(V[k]), known: md.offset[k] + lineup.reduce((t, p) => t + (md.live && md.live.benchIn && model.players[p].id === md.live.benchIn.in ? ((md.info[p] || [])[k] || {}).known || 0 : 0), 0) })),
         ceiling: ceilingOf(md, S, V),
         eligible: md.elig.length,
         noObjective: !md.objs.length,
