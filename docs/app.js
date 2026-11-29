@@ -3685,9 +3685,13 @@ function swapCand(md, nd, sub, slot, id) {
 }
 // o que custa na run pôr hoje o `id` (1 uso): sobra para os dias em que o plano já o põe, ou tira-o de um deles
 function swapRunTxt(id, left, later) {
-  if (!isFinite(left)) return 'usos ilimitados';
-  const after = left - 1, lost = later.slice(Math.max(0, after)).map(d => 'dia ' + (S.days.findIndex(x => x.date === d.date) + 1));
-  return (after <= 0 ? 'gasta o último uso' : 'gasta 1 uso (fica' + (after === 1 ? ' 1' : 'm ' + after) + ')') + (lost.length ? ' · <b>sai do plano no ' + lost.join(', ') + '</b>' : later.length ? ' · ainda dá para o ' + later.map(d => 'dia ' + (S.days.findIndex(x => x.date === d.date) + 1)).join(', ') : '');
+  // os dias em que o plano já o punha (com a vitória prevista de cada um) e qual deles perde se gastar o uso hoje
+  const dn = d => 'dia ' + (S.days.findIndex(x => x.date === d.date) + 1) + ' (' + pct(d.P) + ')';
+  const plan = later.length ? 'no plano: ' + later.map(dn).join(', ') : 'o plano não o usa mais nesta run';
+  if (!isFinite(left)) return 'usos ilimitados · ' + plan;
+  const after = left - 1, lost = later.slice(Math.max(0, after));
+  return (after <= 0 ? 'gasta o último uso' : 'gasta 1 uso (fica' + (after === 1 ? ' 1' : 'm ' + after) + ')') + '<br>' + plan +
+    (lost.length ? '<br><b>perde ' + lost.map(dn).join(', ') + '</b>' : later.length ? ' · chegam os usos' : '');
 }
 // o cartão das opções (n = quantas mostrar; o resto fica nas Sugestões)
 function swapOptsHtml(so, n) {
@@ -3703,7 +3707,7 @@ function swapOptsHtml(so, n) {
       x.blk ? '<span class="so-keep">—</span>' : '<button class="btn sm-btn" type="button" data-action="swap-to" data-id="' + esc(x.id) + '" data-out="' + esc(so.out) + '">Troquei</button>');
   }).join('');
   const keep = so.keep ? row(so.keep.P >= best.P ? ' best' : '', so.keep.id, 'no lineup · <b>≈ ' + vals(so.keep.id) + '</b>', so.keep.P, '<span class="so-keep">fica</span>') : '';
-  const bench = so.bench ? row(so.bench.P >= best.P ? ' best' : '', so.bench.id, 'do banco · <b>' + now(so.bench.id) + '</b> · ≈ ' + vals(so.bench.id) + ' no fim<br>' + (so.list.length ? 'gasta 1 uso se ficar; se trocares, não entra nem gasta' : 'gasta 1 uso'), so.bench.P, '<span class="so-keep">fica</span>') : '';
+  const bench = so.bench ? row(so.bench.P >= best.P ? ' best' : '', so.bench.id, 'do banco · <b>' + now(so.bench.id) + '</b> · ≈ ' + vals(so.bench.id) + ' no fim<br>' + swapRunTxt(so.bench.id, r.model.uses[r.model.pIndex.get(so.bench.id)], benchLater(so.bench.id, nd.date)).replace(/^gasta/, 'se ficar, gasta') + (so.list.length ? '<br>se trocares, não entra nem gasta' : ''), so.bench.P, '<span class="so-keep">fica</span>') : '';
   return '<div class="note sug so"><div><b>' + (so.keep ? 'Trocar o ' + esc(lastName(so.out)) : 'Lugar do ' + esc(lastName(so.out)) + ' (fora)') + '</b> <span class="small">· quem ainda não jogou pode entrar</span></div>' +
     '<ul class="so-list">' + keep + bench + items + '</ul>' + (so.list.length ? '' : '<div class="small" style="padding-top:6px">Não há ninguém no plantel com o jogo ainda por começar.</div>') +
     (so.list.length > n ? '<div class="btns"><button class="btn" type="button" data-action="opcoes">Ver todas (' + so.list.length + ')</button></div>' : '') + '</div>';
