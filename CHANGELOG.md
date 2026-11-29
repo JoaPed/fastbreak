@@ -4,7 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-29
-- **João** — Historic: a carta marcada à mão numa lenda passa a valer só para a conta em que a marcas (antes baixava o custo em todas as contas, mesmo nas que não têm a carta). Ao ler a carteira, as lendas que ainda estão na lista da NBA (ex.: quem jogou na época passada) também contam para o desconto de cada conta.
+- **João** — Historic: o desconto das lendas sai só da carteira de cada conta (Coleção → Ler carteira) — quem não tem a carta paga o preço cheio; já não se marcam cartas à mão. Ao ler a carteira, as lendas que ainda estão na lista da NBA (ex.: quem jogou na época passada) também contam.
 - **João** — Odds: a tarefa das odds passa a guardar também a linha de cada casa de apostas (numa tabela à parte, sem gastar créditos), para daqui a umas semanas medirmos qual casa acerta mais. É preciso correr o `supabase/schema.sql` no Supabase.
 - **João** — Leitor do Top Shot: os lugares, os dias e os lineups (Classic e Pro) leem-se 3 de cada vez, em vez de um a um, por isso a leitura demora muito menos. Atualiza o userscript (versão 40).
 - **João** — Partilhar ao vivo: a imagem já não mostra o banco nem os cadeados.

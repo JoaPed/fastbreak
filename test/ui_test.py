@@ -1729,7 +1729,7 @@ with sync_playwright() as pw:
         if d_['id'].endswith('-d10'):
             for p_ in d_['players']:
                 if p_[1] == 'Clyde Drexler': p_[3] = 70; p_[4] = 1
-    # uma carta marcada à mão (antiga, de quando valia para todas as contas) só baixa o custo na conta principal
+    # cartas marcadas à mão já não contam (só as da carteira de cada conta): uma marca antiga guardada fica sem efeito
     d10 = [d_ for d_ in H3['days'] if d_['id'].endswith('-d10')][0]; mk3 = [p_ for p_ in d10['players'] if p_[1] != 'Clyde Drexler'][0]
     pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(H3)) + "); localStorage.setItem('fb-jmode', 'historic'); localStorage.setItem('fb-hdisc', " + json.dumps(json.dumps({mk3[0]: 10})) + "); } catch (e) {}")
     pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
@@ -1754,7 +1754,11 @@ with sync_playwright() as pw:
     mk1 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)
     mk0 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
-    print('O3 carta à mão só na conta dela:', mk3[1], mk0, '|', mk1, '· ok' if '−10%' in mk0 and '−10%' not in mk1 and mk1 != '?' else '· ERRO')
+    print('O3 cartas à mão já não contam:', mk3[1], mk0, '|', mk1, '· ok' if '−10%' not in mk0 and '−10%' not in mk1 and mk0 != '?' and mk1 != '?' else '· ERRO')
+    pg.locator('#hList li[data-n^="clyde drexler"]').first.click(); pg.wait_for_timeout(500)
+    shx = pg.locator('#sheetPanel').inner_text()
+    print('O3 ficha sem marcar à mão:', shx[:160].replace('\n', ' | '), '· ok' if pg.locator('#sheetPanel [data-action="h-disc"]').count() == 0 and 'Na carteira' in shx else '· ERRO')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.close()
     # C2: compras contam com o dia de hoje (antes dos jogos o lineup de hoje guardado não prende quem se compra agora)
     dbc = seeded(); Tc = dbc['tables']; Tc['runs'][0]['fictitious'] = False

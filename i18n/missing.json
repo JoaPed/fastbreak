@@ -1,1 +1,12 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "<div class=\"small muted\">Sem carta dele nas carteiras lidas.</div>",
+  "line": "(wTxt || '<div class=\"small muted\">Sem carta dele nas carteiras lidas.</div>') + '<div class=\"small muted\">Com uma carta dele custa menos Roster Points, só na c"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "<div class=\"small muted\">Com uma carta dele custa menos Roster Points, só na conta que a tem. As cartas vêm da carteira de cada conta (Jogadores → Coleção → Ler carteira).</div>",
+  "line": "(wTxt || '<div class=\"small muted\">Sem carta dele nas carteiras lidas.</div>') + '<div class=\"small muted\">Com uma carta dele custa menos Roster Points, só na c"
+ }
+]
