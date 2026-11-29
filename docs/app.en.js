@@ -2081,8 +2081,7 @@ async function shareLineup(date) {
   // o suplente vai também (linha mais apagada, no fim)
   // ao vivo: a imagem é como estamos agora (o lineup que está no Top Shot, com quem entrou do banco, o feito e o que falta)
   const LV = !!(d.live && md.live), sub = LV ? d.live.submitted.slice() : d.lineup, bIn = LV ? d.live.benchIn : null;
-  const lvB = LV ? (((curPlan().live || {})[date]) || {}).bench : null;
-  const bnO = LV ? null : benchOf(md, day, d.lineup), bnId = LV ? (!bIn && lvB && !sub.includes(lvB) && r.model.pIndex.has(lvB) ? lvB : null) : bnO && bnO.id, rowsIds = sub.concat(bnId ? [bnId] : []);
+  const bnO = LV ? null : benchOf(md, day, d.lineup), bnId = LV ? null : bnO && bnO.id /* ao vivo não há banco na imagem: ou já entrou (está nos 5) ou já não conta */, rowsIds = sub.concat(bnId ? [bnId] : []);
   const lvIdx = sub.map(id => r.model.pIndex.get(id)).filter(i => i != null);
   // totais do lineup que está a jogar: feito, final previsto e a vitória
   const lvT = LV ? md.objs.map((o, k) => { let kn = 0, fin = 0; lvIdx.forEach(pi => { const x = (md.info[pi] || [])[k] || {}, st = x.liveState; kn += st === 'fim' || st === 'jogo' ? x.known || 0 : 0; fin += st === 'fim' ? x.known || 0 : st === 'jogo' ? (x.known || 0) + (x.muLeft || 0) : x.mu || 0; }); return { stat: o.stat, target: +o.target, known: kn, fin }; }) : null;
@@ -2169,7 +2168,7 @@ async function shareLineup(date) {
     g.restore(); g.lineWidth = 5; g.strokeStyle = '#0b0f16'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
     const tx = PAD + 66 + 64 + 34, maxW = W - PAD - 220 - tx;
     g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(600, Math.round(44 * k1 + (isB ? 4 : 0)));
-    let nm = (locks.has(id) ? '🔒 ' : '') + p.name; while (g.measureText(nm).width > maxW && nm.length > 4) nm = nm.slice(0, -2) + '…';
+    let nm = (locks.has(id) && !LV ? '🔒 ' : '') + p.name; // ao vivo o cadeado não diz nada (o estado do jogo já diz) while (g.measureText(nm).width > maxW && nm.length > 4) nm = nm.slice(0, -2) + '…';
     g.fillText(nm, tx, cy - (isB ? 2 : 4));
     g.fillStyle = C.mut; g.font = font(400, isB ? 28 : 32);
     // ao vivo: o estado do jogo (terminado, quarto, hora) em vez do adversário; quem entrou do banco diz por quem
