@@ -1,12 +1,52 @@
 [
  {
   "file": "docs/app.js",
-  "text": " (assim o ",
-  "line": "(bIn && d.live.out.includes(bIn.in) ? ' (assim o ' + esc(lastName(bIn.in)) + ' já não entra do banco)' : '') +"
+  "text": "\nAo vivo: ",
+  "line": "(LV ? '\\nAo vivo: ' + lvT.map(t => (lvT.length > 1 ? statShort(t.stat) + ' ' : '') + f0(t.known) + '/' + t.target).join(' · ') + ' · ' + pct(P0) + ' de vitória\\"
  },
  {
   "file": "docs/app.js",
-  "text": " já não entra do banco)",
-  "line": "(bIn && d.live.out.includes(bIn.in) ? ' (assim o ' + esc(lastName(bIn.in)) + ' já não entra do banco)' : '') +"
+  "text": "rgba(134,166,255,.75)",
+  "line": "g.fillStyle = 'rgba(134,166,255,.75)'; g.fillRect(PAD + kw, by0, fw, bh);"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Ao vivo · ",
+  "line": "g.font = font(400, 30); g.fillStyle = C.mut; g.fillText(LV ? 'Ao vivo · ' + hm(new Date().toISOString()) + ' · final ≈ ' + lvT.map(t => (lvT.length > 1 ? statSh"
+ },
+ {
+  "file": "docs/app.js",
+  "text": " · final ≈ ",
+  "line": "g.font = font(400, 30); g.fillStyle = C.mut; g.fillText(LV ? 'Ao vivo · ' + hm(new Date().toISOString()) + ' · final ≈ ' + lvT.map(t => (lvT.length > 1 ? statSh"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "do banco (",
+  "line": "const sub2 = !LV ? p.team + ' ' + opp(p.team, day) : (bIn && bIn.in === id ? 'do banco (' + lastName(bIn.out) + ' fora) · ' : '') + (lst === 'fim' ? 'Terminado'"
+ },
+ {
+  "file": "docs/app.js",
+  "text": " fora) · ",
+  "line": "const sub2 = !LV ? p.team + ' ' + opp(p.team, day) : (bIn && bIn.in === id ? 'do banco (' + lastName(bIn.out) + ' fora) · ' : '') + (lst === 'fim' ? 'Terminado'"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "a jogar",
+  "line": "const sub2 = !LV ? p.team + ' ' + opp(p.team, day) : (bIn && bIn.in === id ? 'do banco (' + lastName(bIn.out) + ' fora) · ' : '') + (lst === 'fim' ? 'Terminado'"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "a jogar",
+  "line": "const sub2 = !LV ? p.team + ' ' + opp(p.team, day) : (bIn && bIn.in === id ? 'do banco (' + lastName(bIn.out) + ' fora) · ' : '') + (lst === 'fim' ? 'Terminado'"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Partilhar como estamos",
+  "line": "openSheet('<h3>' + (LV ? 'Partilhar como estamos' : 'Partilhar o lineup') + '</h3><img class=\"share-img\" src=\"' + url + '\" alt=\"Lineup do dia ' + (day.idx + 1) "
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Partilhar o lineup",
+  "line": "openSheet('<h3>' + (LV ? 'Partilhar como estamos' : 'Partilhar o lineup') + '</h3><img class=\"share-img\" src=\"' + url + '\" alt=\"Lineup do dia ' + (day.idx + 1) "
  }
 ]

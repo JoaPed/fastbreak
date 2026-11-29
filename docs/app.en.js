@@ -2076,20 +2076,28 @@ async function shareLineup(date) {
   const day = md.day, objLine = (day.objectives || []).filter(x => x && x.stat).map(x => x.target + ' ' + statShort(x.stat)).join(' + ');
   // texto que vai com a imagem (e fica copiado): dia e objetivo, o previsto com a vitória e os 5
   // o suplente vai também (linha mais apagada, no fim)
-  const bnO = benchOf(md, day, d.lineup), bnId = bnO && bnO.id, rowsIds = d.lineup.concat(bnId ? [bnId] : []);
+  // ao vivo: a imagem é como estamos agora (o lineup que está no Top Shot, com quem entrou do banco, o feito e o que falta)
+  const LV = !!(d.live && md.live), sub = LV ? d.live.submitted.slice() : d.lineup, bIn = LV ? d.live.benchIn : null;
+  const lvB = LV ? (((curPlan().live || {})[date]) || {}).bench : null;
+  const bnO = LV ? null : benchOf(md, day, d.lineup), bnId = LV ? (!bIn && lvB && !sub.includes(lvB) && r.model.pIndex.has(lvB) ? lvB : null) : bnO && bnO.id, rowsIds = sub.concat(bnId ? [bnId] : []);
+  const lvIdx = sub.map(id => r.model.pIndex.get(id)).filter(i => i != null);
+  // totais do lineup que está a jogar: feito, final previsto e a vitória
+  const lvT = LV ? md.objs.map((o, k) => { let kn = 0, fin = 0; lvIdx.forEach(pi => { const x = (md.info[pi] || [])[k] || {}, st = x.liveState; kn += st === 'fim' || st === 'jogo' ? x.known || 0 : 0; fin += st === 'fim' ? x.known || 0 : st === 'jogo' ? (x.known || 0) + (x.muLeft || 0) : x.mu || 0; }); return { stat: o.stat, target: +o.target, known: kn, fin }; }) : null;
+  const P0 = LV ? lineupP(md, sub) : d.P;
   const prevTxt = d.totals.length === 1 ? f1(d.totals[0].mu) : d.totals.map(t => statShort(t.stat) + ' ' + f1(t.mu)).join(' · ');
   const text = 'Fast Break · Day ' + (day.idx + 1) + ' (' + dWeek(date) + ' ' + dShort(date) + ')' + (objLine ? ' · ' + objLine : '') +
-    '\nProjected ' + prevTxt + ' · ' + pct(d.P) + ' to win\n' + d.lineup.map(id => lastName(id)).join(', ') + (bnId ? '\nBench: ' + lastName(bnId) : '');
+    (LV ? '\nLive: ' + lvT.map(t => (lvT.length > 1 ? statShort(t.stat) + ' ' : '') + f0(t.known) + '/' + t.target).join(' · ') + ' · ' + pct(P0) + ' to win\n' + sub.map(id => lastName(id)).join(', ')
+      : '\nProjected ' + prevTxt + ' · ' + pct(d.P) + ' to win\n' + d.lineup.map(id => lastName(id)).join(', ')) + (bnId ? '\nBench: ' + lastName(bnId) : '');
   toast('Preparing the image…');
   // como o cartão do lineup: quadro escuro com a meia quadra, objetivo e totais previstos, o anel da vitória com a bola,
   // e os 5 com a cara, o jogo e o previsto de cada um
   // o suplente vai por baixo de um separador "BANCO", numa linha mais baixa
-  const W = 1080, PAD = 56, HEAD = 300, RH = 172, SEP = 64, RBH = 132, FOOT = 36, nL = d.lineup.length, H = HEAD + RH * nL + (bnId ? SEP + RBH : 0) + FOOT;
+  const W = 1080, PAD = 56, HEAD = 300, RH = 172, SEP = 64, RBH = 132, FOOT = 36, nL = sub.length, H = HEAD + RH * nL + (bnId ? SEP + RBH : 0) + FOOT;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), font = (w, px) => w + ' ' + px + 'px "IBM Plex Sans", system-ui, sans-serif', dfont = (w, px) => w + ' ' + px + 'px "Big Shoulders Display", "Arial Narrow", sans-serif';
   try { await Promise.all([document.fonts.load(dfont(800, 60)), document.fonts.load(font(600, 40)), document.fonts.load(font(400, 30))]); } catch (e) {}
   const C = { bg: '#141C2A', bg2: '#1B2638', ink: '#F5F7FB', mut: '#9EABBE', line: 'rgba(255,255,255,.10)', gold: '#F5C451', good: '#5AD69B', warn: '#F5C451', bad: '#FF8F84', fill: '#86A6FF', ball: '#FF8A45' };
-  const tc = { good: C.good, warn: C.warn, bad: C.bad, mute: C.mut }[dTone(d.P)] || C.warn;
+  const tc = { good: C.good, warn: C.warn, bad: C.bad, mute: C.mut }[dTone(P0)] || C.warn;
   // fundo: degradê e meia quadra a traço fino, como no site
   const bgG = g.createLinearGradient(0, 0, 0, H); bgG.addColorStop(0, C.bg2); bgG.addColorStop(1, C.bg); g.fillStyle = bgG; g.fillRect(0, 0, W, H);
   g.save(); g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 4; const cy0 = H - FOOT + 10;
@@ -2099,19 +2107,35 @@ async function shareLineup(date) {
   const tips = (day.games || []).map(x => x[2]).filter(Boolean).sort();
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.fillStyle = C.gold; g.font = dfont(800, 64); g.fillText('Day ' + (day.idx + 1) + (objLine ? ' · ' + objLine : ''), PAD, 104);
-  g.font = font(500, 34); g.fillStyle = C.mut; g.fillText('Projected ', PAD, 168); let x0 = PAD + g.measureText('Projected ').width;
-  d.totals.forEach((t, k) => {
+  if (LV) {
+    // ao vivo: o feito em grande, o que falta e o final previsto; uma barra por objetivo (feito + o que falta prever)
+    let x1 = PAD;
+    lvT.forEach((t, k) => {
+      const parts = [[(k ? '   ' : '') + (lvT.length > 1 ? statShort(t.stat) + ' ' : ''), C.mut, 500, 34], [f0(t.known), C.ink, 800, 44], ['/' + t.target, C.mut, 500, 34]];
+      parts.forEach(([txt, col, w, px]) => { g.font = (px === 44 ? dfont : font)(w, px); g.fillStyle = col; g.fillText(txt, x1, 168); x1 += g.measureText(txt).width; });
+    });
+    const bw = W - PAD - 270 - PAD, bh = lvT.length > 1 ? 10 : 16;
+    lvT.forEach((t, k) => {
+      const by0 = 238 + k * (bh + 10), max = Math.max(t.target * 1.2, t.fin, 1), kw = Math.min(1, t.known / max) * bw, fw = Math.max(0, Math.min(1, t.fin / max) * bw - kw);
+      g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(PAD, by0, bw, bh);
+      g.fillStyle = C.ink; g.fillRect(PAD, by0, kw, bh);
+      g.fillStyle = 'rgba(134,166,255,.75)'; g.fillRect(PAD + kw, by0, fw, bh);
+      g.fillStyle = C.gold; g.fillRect(PAD + Math.min(1, t.target / max) * bw - 2, by0 - 6, 4, bh + 12);
+    });
+  } else { g.font = font(500, 34); g.fillStyle = C.mut; g.fillText('Projected ', PAD, 168); }
+  let x0 = PAD + g.measureText('Projected ').width;
+  (LV ? [] : d.totals).forEach((t, k) => {
     const parts = [[(k ? '   ' : '') + statShort(t.stat) + ' ', C.mut, 500], [f1(t.mu), C.ink, 700], ['/' + t.target + ' · ', C.mut, 500], [pct(FB.probAtLeast(t.mu, t.sd * t.sd, t.target)), C.ink, 700]];
     parts.forEach(([txt, col, w]) => { g.font = font(w, 34); g.fillStyle = col; g.fillText(txt, x0, 168); x0 += g.measureText(txt).width; });
   });
-  g.font = font(400, 30); g.fillStyle = C.mut; g.fillText(dWeek(date) + ' ' + dShort(date) + (tips.length ? ' · 1st game ' + hm(tips[0]) : ''), PAD, 222);
+  g.font = font(400, 30); g.fillStyle = C.mut; g.fillText(LV ? 'Live · ' + hm(new Date().toISOString()) + ' · final ≈ ' + lvT.map(t => (lvT.length > 1 ? statShort(t.stat) + ' ' : '') + f0(t.fin)).join(' · ') : dWeek(date) + ' ' + dShort(date) + (tips.length ? ' · 1st game ' + hm(tips[0]) : ''), PAD, LV ? 214 : 222);
   // anel da vitória com a percentagem e a bola na ponta
-  const rcx = W - PAD - 110, rcy = 140, RR = 96, P = Math.max(0, Math.min(1, d.P || 0));
+  const rcx = W - PAD - 110, rcy = 140, RR = 96, P = Math.max(0, Math.min(1, P0 || 0));
   g.fillStyle = '#0b0f16'; g.beginPath(); g.arc(rcx, rcy, RR + 14, 0, Math.PI * 2); g.fill();
   g.strokeStyle = 'rgba(255,138,69,.45)'; g.lineWidth = 3; g.stroke();
   g.lineWidth = 14; g.strokeStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.arc(rcx, rcy, RR, 0, Math.PI * 2); g.stroke();
   g.save(); g.shadowColor = tc; g.shadowBlur = 16; g.strokeStyle = tc; g.lineCap = 'round'; g.beginPath(); g.arc(rcx, rcy, RR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(P, 0.004)); g.stroke(); g.restore();
-  g.textAlign = 'center'; g.fillStyle = tc; let fs = 78; g.font = dfont(800, fs); while (g.measureText(pct(d.P)).width > (RR - 24) * 2 && fs > 40) { fs -= 4; g.font = dfont(800, fs); } g.fillText(pct(d.P), rcx, rcy + fs * 0.25);
+  g.textAlign = 'center'; g.fillStyle = tc; let fs = 78; g.font = dfont(800, fs); while (g.measureText(pct(P0)).width > (RR - 24) * 2 && fs > 40) { fs -= 4; g.font = dfont(800, fs); } g.fillText(pct(P0), rcx, rcy + fs * 0.25);
   g.fillStyle = C.mut; g.font = font(600, 22); g.fillText('WIN', rcx, rcy + 54);
   const ba = -Math.PI / 2 + Math.PI * 2 * P, bx = rcx + RR * Math.cos(ba), by = rcy + RR * Math.sin(ba), br = 22;
   g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8; g.fillStyle = '#E8742F'; g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill(); g.restore();
@@ -2145,10 +2169,18 @@ async function shareLineup(date) {
     let nm = (locks.has(id) ? '🔒 ' : '') + p.name; while (g.measureText(nm).width > maxW && nm.length > 4) nm = nm.slice(0, -2) + '…';
     g.fillText(nm, tx, cy - (isB ? 2 : 4));
     g.fillStyle = C.mut; g.font = font(400, isB ? 28 : 32);
-    g.fillText(p.team + ' ' + opp(p.team, day), tx, cy + (isB ? 36 : 44));
-    const vals = objVals(md, pi, false), fv = x => (Math.abs(x.v) >= 10 ? f0(x.v) : f1(x.v));
+    // ao vivo: o estado do jogo (terminado, quarto, hora) em vez do adversário; quem entrou do banco diz por quem
+    const lx = LV ? (md.info[pi] || [])[0] || {} : {}, lst = lx.liveState;
+    const sub2 = !LV ? p.team + ' ' + opp(p.team, day) : (bIn && bIn.in === id ? 'from the bench (' + lastName(bIn.out) + ' out) · ' : '') + (lst === 'fim' ? 'Finished' : lst === 'jogo' ? (lx.q ? 'Q' + lx.q : 'playing') + (lx.clk ? ' ' + lx.clk : '') : lst === 'jogo?' ? 'playing' : p.team + ' ' + opp(p.team, day));
+    if (LV && bIn && bIn.in === id) g.fillStyle = C.gold;
+    let s2 = sub2; while (g.measureText(s2).width > maxW + 120 && s2.length > 4) s2 = s2.slice(0, -2) + '…';
+    g.fillText(s2, tx, cy + (isB ? 36 : 44));
+    // ao vivo: quem já jogou mostra o que fez (em grande); quem não começou, o previsto (mais apagado)
+    const vals = LV && (lst === 'fim' || lst === 'jogo' || lst === 'jogo?') ? md.objs.map((o, k) => ({ o, v: ((md.info[pi] || [])[k] || {}).known || 0 })) : objVals(md, pi, false), fv = x => (Math.abs(x.v) >= 10 || (LV && lst) ? f0(x.v) : f1(x.v));
+    const dim = LV && !lst;
     g.textAlign = 'right'; const n = vals.length, big = Math.round((n > 1 ? 56 : 78) * (isB ? 0.78 : 1)), step = n > 1 ? Math.round(64 * k1) : 0, top = cy + (n > 1 ? -step / 2 + 20 : 26 * k1);
-    vals.forEach((x, k) => { const yy = top + k * step; g.font = font(600, 26); g.fillStyle = C.mut; const lab = statShort(x.o.stat); g.fillText(lab, W - PAD, yy); const lw = g.measureText(lab).width + 12; g.font = dfont(800, big); g.fillStyle = C.ink; g.fillText(fv(x), W - PAD - lw, yy); });
+    vals.forEach((x, k) => { const yy = top + k * step; g.font = font(600, 26); g.fillStyle = C.mut; const lab = statShort(x.o.stat); g.fillText(lab, W - PAD, yy); const lw = g.measureText(lab).width + 12; g.font = dfont(800, big); g.fillStyle = dim ? C.mut : C.ink; g.fillText(fv(x), W - PAD - lw, yy); });
+    if (dim) { g.font = font(500, 22); g.fillStyle = C.mut; g.textAlign = 'right'; g.fillText('forecast', W - PAD, top + (n > 1 ? n * step - 30 : 34)); }
   });
   g.globalAlpha = 1;
   const blob = await new Promise(ok => { try { cv.toBlob(ok, 'image/png'); } catch (e) { ok(null); } });
@@ -2156,7 +2188,7 @@ async function shareLineup(date) {
   // a partilha precisa de um toque "fresco" (o iPhone recusa depois de esperar pelas fotos): mostra a imagem e o botão
   const file = new File([blob], 'lineup-dia-' + (day.idx + 1) + '.png', { type: 'image/png' }), url = URL.createObjectURL(blob);
   S.shareDoc = { file, text, url };
-  openSheet('<h3>Share the lineup</h3><img class="share-img" src="' + url + '" alt="Lineup for day ' + (day.idx + 1) + '">' +
+  openSheet('<h3>' + (LV ? 'Share where we are' : 'Share the lineup') + '</h3><img class="share-img" src="' + url + '" alt="Lineup for day ' + (day.idx + 1) + '">' +
     '<button class="btn primary" type="button" data-action="share-go">' + icoShare + ' Share</button>');
 }
 async function shareGo() {

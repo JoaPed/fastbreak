@@ -3,6 +3,9 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-11-29
+- **João** — Ao vivo: o botão de partilhar faz a imagem de como estamos (feito, barra, vitória agora, quem já jogou e quem entrou do banco).
+
 ## 2026-11-28
 - **João** — Ao vivo: se um titular fica de fora, o plano conta com o suplente do banco no lugar dele (como o Top Shot faz) e só sugere trocar o titular de fora por alguém que ainda não jogou se valer mais do que o suplente (que assim deixa de entrar).
 - **João** — Grupo → Nomes no Top Shot: o nome copiado é o que o Top Shot dá à carteira (✓ confirmado); se o perfil disser outro, aparece ⚠.

@@ -1182,6 +1182,22 @@ with sync_playwright() as pw:
         T['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': uses.get(pid, 2), 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': plan, 'updated_at': '2026-10-21T08:00:00Z'}]
         T['chain_results'] = []; T['injuries'] = []
         return db
+    # K0: ao vivo com um titular de fora (Wembanyama) e o KAT no banco a jogar: entra no lugar dele e conta na barra;
+    # sem sugestão de troca; partilhar faz a imagem de como estamos
+    db0 = k_db({'live': {d1: {'active': True, 'lineup': lu1, 'bench': 'kat', 'players': {'cade': {'state': 'fim', 'vals': {'pts': 22}}, 'maxey': {'state': 'jogo', 'q': 2, 'vals': {'pts': 9}}, 'brunson': {'state': 'jogo', 'q': 2, 'vals': {'pts': 7}}, 'kat': {'state': 'jogo', 'q': 2, 'vals': {'pts': 8}}}}}}, {})
+    db0['tables']['injuries'] = [{'id': 'wemby', 'name': 'Victor Wembanyama', 'team': 'SAS', 'status': 'out', 'label': 'Out', 'detail': 'Ankle', 'comment': None, 'return_date': None, 'updated_at': '2026-10-20T20:00:00Z'}]
+    pg = new_page(b, db0)
+    pg.route('https://site.api.espn.com/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{}'))
+    pg.clock.set_fixed_time('2026-10-20T23:55:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(4000)
+    h0 = pg.locator('#tab-hoje .hero').first.inner_text().replace('\n', ' | ')
+    sug0 = pg.locator('#tab-hoje .note.sug').count()
+    print('K0 banco ao vivo:', h0[:260], '· sugestão:', sug0, '· ok' if 'Entra do banco (Wembanyama fora)' in h0 and h0.startswith('Hoje') and '46 | / 120' in h0 and sug0 == 0 else '· ERRO')
+    pg.click('#tab-hoje button[data-action="lu-share"]'); pg.wait_for_timeout(3000)
+    t0 = pg.locator('#sheetPanel h3').inner_text() if pg.locator('#sheetPanel h3').count() else ''
+    print('K0 partilhar ao vivo:', t0, '· ok' if t0 == 'Partilhar como estamos' and pg.locator('#sheetPanel img.share-img').count() == 1 else '· ERRO')
+    pg.close()
     # K1 (o caso do utilizador): dia 1 registado à mão como derrota; o ao vivo só leu o 1.º jogo (Cade) e o Maxey a meio;
     # os outros jogos acabaram com a app fechada. Ao abrir de manhã, lê as fichas que faltam e completa o dia.
     pl1 = {'sga': [[29.5], 7, 'o', 0, 1], 'brunson': [[26.0], 6.8, 'o', 0, 1], 'wemby': [[26.1], 7, 'o', 0, 1], 'cade': [[24.0], 6.5, 'o', 0, 1], 'maxey': [[26.4], 7, 'o', 0, 1], 'kat': [[20.0], 6, 'a', 0, 1], 'lebron': [[21.0], 6, 'a', 1, 1]}
