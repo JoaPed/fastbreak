@@ -3153,6 +3153,13 @@ function renderJornada(el) {
     const pSub = lineupP(md, d.live.submitted);
     // quem entrou do banco e sai na sugestão: no Top Shot tira-se o titular que ficou de fora (o do banco fica no banco)
     const bIn = d.live.benchIn, outN = id => esc(lastName(bIn && id === bIn.in ? bIn.out : id));
+    // o do banco está a entrar e a sugestão é trocar o titular de fora por alguém que ainda não jogou: as duas opções lado a lado
+    if (bIn && d.live.out.includes(bIn.in)) {
+      const ins = d.live.in.map(id => esc(lastName(id))).join(', '), outs = d.live.out.map(outN).join(', ');
+      html.push('<div class="note sug"><div><b>Banco ou troca?</b><div class="bvt"><span>Fica assim: entra o ' + esc(lastName(bIn.in)) + ' do banco pelo ' + esc(lastName(bIn.out)) + '</span><b class="num">' + pct(pSub) + '</b></div>' +
+        '<div class="bvt best"><span>Trocar ' + outs + ' por ' + ins + ' (o ' + esc(lastName(bIn.in)) + ' deixa de entrar)</span><b class="num">' + pct(d.P) + '</b></div></div>' +
+        '<div class="btns"><button class="btn" type="button" data-action="opcoes">Sugestões</button><button class="btn primary" type="button" data-action="swap-done">Já troquei</button></div></div>');
+    } else
     html.push('<div class="note sug"><div><b>Sugestão:</b> ' + [d.live.out.length ? 'tirar ' + d.live.out.map(outN).join(', ') : '', d.live.in.length ? 'pôr ' + d.live.in.map(id => esc(lastName(id))).join(', ') : ''].filter(Boolean).join(' e ') +
       (bIn && d.live.out.includes(bIn.in) ? ' (assim o ' + esc(lastName(bIn.in)) + ' já não entra do banco)' : '') +
       ' · hoje ' + pct(pSub) + ' → <b>' + pct(d.P) + '</b>' + (d.P + 0.15 < pSub ? ' (poupa usos para a run)' : '') + '</div><div class="btns"><button class="btn" type="button" data-action="opcoes">Sugestões</button><button class="btn primary" type="button" data-action="swap-done">Já mudei</button></div></div>');

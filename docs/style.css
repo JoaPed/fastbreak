@@ -1454,3 +1454,9 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .ts-name .ts-ok { color: var(--good); font-size: 12px; font-weight: 700; }
 .ts-name.bad { border-color: var(--warn, #d9a400); }
 .ts-name .ts-bad { color: var(--warn, #b8860b); }
+
+/* ao vivo: banco ou troca (as duas opções, com a vitória de cada uma) */
+.note.sug .bvt { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0 0; }
+.note.sug .bvt + .bvt { border-top: 1px dashed currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent); margin-top: 6px; }
+.note.sug .bvt > b { font-size: 18px; white-space: nowrap; }
+.note.sug .bvt.best > b { color: var(--good); }
