@@ -3684,32 +3684,30 @@ function swapCand(md, nd, sub, slot, id) {
   return { id, P: lineupP(md, x), left, later: benchLater(id, nd.date), blk, from: fb && fb.from ? fb.from : null };
 }
 // o que custa na run pôr hoje o `id` (1 uso): sobra para os dias em que o plano já o põe, ou tira-o de um deles
-function swapRunTxt(id, left, later) {
-  // os dias em que o plano já o punha (com a vitória prevista de cada um) e qual deles perde se gastar o uso hoje
-  const dn = d => 'dia ' + (S.days.findIndex(x => x.date === d.date) + 1) + ' (' + pct(d.P) + ')';
-  const plan = later.length ? 'no plano: ' + later.map(dn).join(', ') : 'o plano não o usa mais nesta run';
-  if (!isFinite(left)) return 'usos ilimitados · ' + plan;
-  const after = left - 1, lost = later.slice(Math.max(0, after));
-  return (after <= 0 ? 'gasta o último uso' : 'gasta 1 uso (fica' + (after === 1 ? ' 1' : 'm ' + after) + ')') + '<br>' + plan +
-    (lost.length ? '<br><b>perde ' + lost.map(dn).join(', ') + '</b>' : later.length ? ' · chegam os usos' : '');
+// o que custa na run, em pouco espaço: usos antes → depois e os dias em que o plano o punha (riscado o que perde)
+function swapRunHtml(id, left, later) {
+  const dn = d => S.days.findIndex(x => x.date === d.date) + 1;
+  const dc = (d, lost) => '<span class="dc' + (lost ? ' lost' : '') + '" title="Dia ' + dn(d) + ': ' + pct(d.P) + ' previsto">D' + dn(d) + ' <i>' + pct(d.P) + '</i></span>';
+  if (!isFinite(left)) return '<div class="so-run"><span class="uses">usos ∞</span>' + later.map(d => dc(d, false)).join('') + '</div>';
+  const after = left - 1;
+  return '<div class="so-run"><span class="uses">usos ' + left + '→' + Math.max(0, after) + '</span>' + (later.length ? later.map((d, i) => dc(d, i >= after)).join('') : '<span class="dc none">sem mais dias</span>') + '</div>';
 }
 // o cartão das opções (n = quantas mostrar; o resto fica nas Sugestões)
 function swapOptsHtml(so, n) {
   const r = S.result, md = r.model.days[0], nd = nextDay(), base = so.keep ? so.keep.P : so.bench ? so.bench.P : so.pNone, best = so.list[0] || { P: 0 };
-  const vals = id => { const pi = r.model.pIndex.get(id); return pi == null ? '' : objVals(md, pi, true).map(x => (Math.abs(x.v) >= 10 ? f0(x.v) : f1(x.v)) + ' ' + esc(statShort(x.o.stat))).join(' · '); };
-  // o que já fez (quem está a jogar)
-  const now = id => { const pi = r.model.pIndex.get(id); return pi == null ? '' : md.objs.map((o, k) => f0(((md.info[pi] || [])[k] || {}).known || 0) + ' ' + esc(statShort(o.stat))).join(' · ') + ' até agora'; };
-  const row = (cls, who, sub, P, btn) => '<li class="so-row' + cls + '">' + face(who, 'sm') + '<div class="so-w"><div class="so-n">' + esc(nameOf(who)) + '</div><div class="so-s">' + sub + '</div></div><b class="num so-p c-' + tone(P) + '">' + pct(P) + '</b>' + btn + '</li>';
+  const v1 = (id, live) => { const pi = r.model.pIndex.get(id); return pi == null ? '' : objVals(md, pi, live).map(x => (Math.abs(x.v) >= 10 ? f0(x.v) : f1(x.v)) + ' ' + esc(statShort(x.o.stat))).join(' · '); };
+  const kn = id => { const pi = r.model.pIndex.get(id); return pi == null ? '' : md.objs.map((o, k) => f0(((md.info[pi] || [])[k] || {}).known || 0)).join(' · '); };
+  const row = (cls, who, sub, run, P, btn) => '<li class="so-row' + cls + '">' + face(who, 'sm') + '<div class="so-w"><div class="so-n">' + esc(lastName(who)) + '</div><div class="so-s">' + sub + '</div>' + run + '</div><b class="num so-p c-' + tone(P) + '">' + pct(P) + '</b>' + btn + '</li>';
   const items = so.list.slice(0, n).map((x, i) => {
-    const p = r.model.players[r.model.pIndex.get(x.id)];
-    const warn = x.blk ? '<span class="so-warn">⚠ a carta joga hoje na ' + x.blk.map(accLabel).map(esc).join(', ') + '</span>' : x.from ? '<span class="so-warn">⚠ a carta está na ' + esc(accLabel(x.from)) + ': manda-a antes do jogo</span>' : '';
-    return row(i === 0 && x.P > base && !x.blk ? ' best' : x.blk ? ' blk' : '', x.id, esc(p.team + ' ' + opp(p.team, nd)) + ' · <b>≈ ' + vals(x.id) + '</b><br>' + swapRunTxt(x.id, x.left, x.later) + (warn ? '<br>' + warn : ''), x.P,
+    const p = r.model.players[r.model.pIndex.get(x.id)], g = FB.gameOf(nd, p.team), tip = g && g[2] ? hm(g[2]) : '';
+    const warn = x.blk ? '<div class="so-warn">⚠ joga hoje na ' + x.blk.map(accLabel).map(esc).join(', ') + '</div>' : x.from ? '<div class="so-warn">⚠ está na ' + esc(accLabel(x.from)) + ': manda antes do jogo</div>' : '';
+    return row(i === 0 && x.P > base && !x.blk ? ' best' : x.blk ? ' blk' : '', x.id, esc(p.team) + (tip ? ' ' + tip : '') + ' · <b>≈' + v1(x.id, false) + '</b>', swapRunHtml(x.id, x.left, x.later) + warn, x.P,
       x.blk ? '<span class="so-keep">—</span>' : '<button class="btn sm-btn" type="button" data-action="swap-to" data-id="' + esc(x.id) + '" data-out="' + esc(so.out) + '">Troquei</button>');
   }).join('');
-  const keep = so.keep ? row(so.keep.P >= best.P ? ' best' : '', so.keep.id, 'no lineup · <b>≈ ' + vals(so.keep.id) + '</b>', so.keep.P, '<span class="so-keep">fica</span>') : '';
-  const bench = so.bench ? row(so.bench.P >= best.P ? ' best' : '', so.bench.id, 'do banco · <b>' + now(so.bench.id) + '</b> · ≈ ' + vals(so.bench.id) + ' no fim<br>' + swapRunTxt(so.bench.id, r.model.uses[r.model.pIndex.get(so.bench.id)], benchLater(so.bench.id, nd.date)).replace(/^gasta/, 'se ficar, gasta') + (so.list.length ? '<br>se trocares, não entra nem gasta' : ''), so.bench.P, '<span class="so-keep">fica</span>') : '';
-  return '<div class="note sug so"><div><b>' + (so.keep ? 'Trocar o ' + esc(lastName(so.out)) : 'Lugar do ' + esc(lastName(so.out)) + ' (fora)') + '</b> <span class="small">· quem ainda não jogou pode entrar</span></div>' +
-    '<ul class="so-list">' + keep + bench + items + '</ul>' + (so.list.length ? '' : '<div class="small" style="padding-top:6px">Não há ninguém no plantel com o jogo ainda por começar.</div>') +
+  const keep = so.keep ? row(so.keep.P >= best.P ? ' best' : '', so.keep.id, '<b>≈' + v1(so.keep.id, false) + '</b>', '', so.keep.P, '<span class="so-keep">fica</span>') : '';
+  const bench = so.bench ? row(so.bench.P >= best.P ? ' best' : '', so.bench.id, '<span class="so-tag">banco</span> ' + kn(so.bench.id) + ' → <b>≈' + v1(so.bench.id, true) + '</b>', swapRunHtml(so.bench.id, r.model.uses[r.model.pIndex.get(so.bench.id)], benchLater(so.bench.id, nd.date)), so.bench.P, '<span class="so-keep">fica</span>') : '';
+  return '<div class="note sug so"><div class="so-h"><b>' + (so.keep ? 'Trocar o ' + esc(lastName(so.out)) : 'Lugar do ' + esc(lastName(so.out)) + ' (fora)') + '</b>' + (so.bench && so.list.length ? '<span class="small">trocar = o ' + esc(lastName(so.bench.id)) + ' não entra</span>' : '') + '</div>' +
+    '<ul class="so-list">' + keep + bench + items + '</ul>' + (so.list.length ? '' : '<div class="small" style="padding-top:6px">Ninguém do plantel com o jogo por começar.</div>') +
     (so.list.length > n ? '<div class="btns"><button class="btn" type="button" data-action="opcoes">Ver todas (' + so.list.length + ')</button></div>' : '') + '</div>';
 }
 // topo das opções durante os jogos: feito até agora, vitória se ficar tudo como está, cada jogador do lineup submetido
@@ -7983,7 +7981,7 @@ document.addEventListener('click', async e => {
     case 'undo-result': undoResult(date); closeSheet(); break;
     case 'swap-done': swapDone(); break;
     case 'lv-swap': { const nd = nextDay(), d0 = view().days[0], so = swapOpts(S.result.model.days[0], d0, nd, id); if (!so) { playerSheet(id, date); break; }
-      openSheet('<h3>' + esc(nameOf(id)) + '</h3><p class="small muted">' + (so.keep ? 'Ainda dá para o trocar no Top Shot por quem ainda não jogou.' : 'Está a entrar do banco pelo ' + esc(lastName(so.out)) + ' (fora). Se trocares o ' + esc(lastName(so.out)) + ' no Top Shot por quem ainda não jogou, o ' + esc(lastName(id)) + ' deixa de entrar.') + ' Toca em «Troquei» depois de trocares lá.</p>' + swapOptsHtml(so, 8) +
+      openSheet('<h3>' + esc(nameOf(id)) + '</h3><p class="small muted">Trocaste no Top Shot? Toca em «Troquei».</p>' + swapOptsHtml(so, 8) +
         '<button class="btn" type="button" data-action="player" data-id="' + esc(id) + '" data-date="' + nd.date + '">Ver a ficha do ' + esc(lastName(id)) + '</button>'); break; }
     case 'swap-to': { const nd = nextDay(), lv = liveDoc(nd.date) || {}, o = b.dataset.out, id = b.dataset.id; const lu = (lv.lineup || []).map(x => x === o ? id : x); if (!lu.includes(id)) break; planPatch({ live: { [nd.date]: { lineup: lu } } }); if (document.querySelector('#sheetPanel .so')) closeSheet(); toast('Lineup atualizado: entra o ' + lastName(id) + ' pelo ' + lastName(o) + '.'); break; }
     case 'live-state': liveSet(id, { state: b.dataset.state }); playerSheet(id, nd.date, S.sheetBack); break;
