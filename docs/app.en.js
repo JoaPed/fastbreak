@@ -6919,10 +6919,21 @@ async function walletSheet() {
     : '<div class="note info"><b>' + plural(lkN, 'locked Moment', 'locked Moments') + '</b> (can’t be sent between accounts or sold):' + Object.entries(lkBy).map(([a, o]) => '<div>' + (groupMode() ? '<b>' + esc(accLabel(a)) + '</b>: ' : '') + Object.entries(o).sort((x, y) => y[1] - x[1] || String(nameOf(x[0])).localeCompare(String(nameOf(y[0])))).map(([pid, n]) => esc(nameOf(pid)) + (n > 1 ? ' ×' + n : '')).join(', ') + '</div>').join('') + '</div>';
   const hNames = new Set(); ((groupHist() || {}).days || []).forEach(d => (d.players || d.lines || []).forEach(x => hNames.add(norm(x[1]))));
   const nLg = Object.keys(lg).filter(k => hNames.has(k)).length;
+  // custo de cada lenda do Historic em cada conta com o que se acabou de ler (RP sem desconto → com a carta da conta)
+  const hDays = histBaseRp(((groupHist() || {}).days) || []);
+  const baseOf = k => { for (let i = hDays.length - 1; i >= 0; i--) { const d = hDays[i], r = (d.players || []).find(x => norm(x[1]) === k); if (r) return +r[3] || 0;
+    const l = (d.lines || []).find(x => norm(x[1]) === k), q = l && (d.rp || []).find(x => x[0] === l[0]); if (q) return +q[1] || 0; } return 0; };
+  const lgCost = Object.entries(lg).filter(([k]) => hNames.has(k)).map(([k, L]) => {
+    const base = baseOf(k), per = reads.map(({ a }) => { let pc = 0, tier = ''; (L.c[a.id] || []).forEach(sk => { const t = setTier({ sets }, sk), v = H_TIER_PCT[t] || 5; if (v > pc) { pc = v; tier = t; } }); return { a, pc, tier }; });
+    return { n: L.n, base, per };
+  }).sort((x, y) => y.base - x.base);
+  const lgHtml = lgCost.length ? '<div class="note info"><b>Historic legends: cost on each account</b>' + lgCost.map(x => '<div>' + esc(x.n) + (x.base ? ' · ' + x.base + ' RP' : '') + ': ' +
+    x.per.filter(z => z.pc).map(z => (groupMode() ? esc(accLabel(z.a.id)) + ' ' : '') + '<b>' + (x.base ? (x.base - Math.round(x.base * z.pc / 100)) + ' RP' : '−' + z.pc + '%') + '</b> <span class="muted">' + esc(z.tier) + (x.base ? ' −' + z.pc + '%' : '') + '</span>').join(' · ') +
+    (groupMode() && x.per.some(z => !z.pc) ? ' · <span class="muted">' + x.per.filter(z => !z.pc).map(z => esc(accLabel(z.a.id))).join(', ') + ' no card' + (x.base ? ' (' + x.base + ' RP)' : '') + '</span>' : '') + '</div>').join('') + '</div>' : '';
   openSheet('<h3>Your collection</h3><div class="small muted">' + tot + ' · ' + found.length + ' NBA players this season' + (nLg ? ' · ' + plural(nLg, 'Historic legend', 'Historic legends') + ' with a card (discount)' : '') + '</div>' +
     (failed.length ? '<div class="note">Couldn\'t read: ' + esc(failed.join(' · ')) + '</div>' : '') +
     (dupAddr.length ? '<div class="note">' + esc(dupAddr.join(', ')) + ' has the same Flow address as another account: I only read that wallet once. Check the addresses in Settings → Profile.</div>' : '') +
-    (diff.length ? '<div class="note info">' + diff.join('') + '</div>' : prevItems ? '<div class="small muted">No new Moments since the last read.</div>' : '') + lkHtml +
+    (diff.length ? '<div class="note info">' + diff.join('') + '</div>' : prevItems ? '<div class="small muted">No new Moments since the last read.</div>' : '') + lkHtml + lgHtml +
     '<div class="small muted">Tiers: ' + TIERS.slice().reverse().filter(t => tierCount[t]).map(t => '<b>' + t + '</b> ' + tierCount[t]).join(' · ') + '</div>' +
     (ups.length ? '<div class="small">Uses that change: ' + ups.slice(0, 12).map(u => esc(u.e.p.name) + ' ' + u.cur + ' → <b>' + u.to + '</b>').join(' · ') + (ups.length > 12 ? ' and another ' + (ups.length - 12) : '') + '.</div>' : '') +
     // só o que muda (a lista toda fica em Jogadores → Coleção)

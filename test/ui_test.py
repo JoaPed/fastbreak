@@ -1760,6 +1760,29 @@ with sync_playwright() as pw:
     print('O3 ficha sem marcar à mão:', shx[:160].replace('\n', ' | '), '· ok' if pg.locator('#sheetPanel [data-action="h-disc"]').count() == 0 and 'Na carteira' in shx else '· ERRO')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.close()
+    # O3b: ao ler a carteira, o custo de cada lenda em cada conta (a principal tem Michael Jordan; a smurf não)
+    H3b = json.loads(HISTJ); jn = None
+    for d_ in H3b['days']:
+        for p_ in d_.get('players', []) + d_.get('lines', []):
+            if jn is None and p_[1] != 'Clyde Drexler': jn = p_[1]
+            if p_[1] == jn: p_[1] = 'Michael Jordan'
+    dbo3b = seeded(); To3b = dbo3b['tables']; To3b['runs'][0]['fictitious'] = False
+    To3b['members'].append({'user_id': 'u-eu', 'role': 'admin'}); To3b['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco', 'flow_address': '0xe7fb03955ade55fa', 'smurfs': [{'id': 's1', 'topshot_username': 'terose', 'flow_address': '0x0000000000000a01'}]})
+    To3b['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
+    To3b['chain_results'] = []; To3b['injuries'] = []
+    pg = new_page(b, dbo3b)
+    pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(H3b)) + "); } catch (e) {}")
+    pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#t-plantel'); pg.wait_for_timeout(600)
+    pg.click('#tab-plantel button[data-action="sub"][data-sub="colecao"]'); pg.wait_for_timeout(300)
+    pg.click('#plSub button[data-action="wallet-sheet"]'); pg.wait_for_timeout(3500)
+    lgc = pg.locator('#sheetPanel .note').filter(has_text='Lendas do Historic')
+    lgt = lgc.inner_text().replace('\n', ' | ') if lgc.count() else ''
+    print('O3b custo das lendas ao ler a carteira:', lgt[:240], '· ok' if 'Michael Jordan' in lgt and 'RP' in lgt and 'terose sem carta' in lgt.lower() else '· ERRO')
+    pg.close()
     # C2: compras contam com o dia de hoje (antes dos jogos o lineup de hoje guardado não prende quem se compra agora)
     dbc = seeded(); Tc = dbc['tables']; Tc['runs'][0]['fictitious'] = False
     Tc['members'].append({'user_id': 'u-eu', 'role': 'member'})

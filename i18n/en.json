@@ -3608,5 +3608,8 @@
  "a ": "",
  "esta conta": "this account",
  "<div class=\"small muted\">Sem carta dele nas carteiras lidas.</div>": "<div class=\"small muted\">No card of him in the wallets read.</div>",
- "<div class=\"small muted\">Com uma carta dele custa menos Roster Points, só na conta que a tem. As cartas vêm da carteira de cada conta (Jogadores → Coleção → Ler carteira).</div>": "<div class=\"small muted\">With a card of him he costs fewer Roster Points, only on the account that has it. Cards come from each account's wallet (Players → Collection → Read wallet).</div>"
+ "<div class=\"small muted\">Com uma carta dele custa menos Roster Points, só na conta que a tem. As cartas vêm da carteira de cada conta (Jogadores → Coleção → Ler carteira).</div>": "<div class=\"small muted\">With a card of him he costs fewer Roster Points, only on the account that has it. Cards come from each account's wallet (Players → Collection → Read wallet).</div>",
+ "<div class=\"note info\"><b>Lendas do Historic: custo em cada conta</b>": "<div class=\"note info\"><b>Historic legends: cost on each account</b>",
+ " sem carta": " no card",
+ " RP)": null
 }
