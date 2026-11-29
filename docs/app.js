@@ -157,8 +157,10 @@ function didPlay(id, date) {
 const ESPN_ABBR = { GS: 'GSW', NY: 'NYK', SA: 'SAS', NO: 'NOP', UTAH: 'UTA', WSH: 'WAS', PHO: 'PHX', BRK: 'BKN', CHO: 'CHA' };
 const espnAbbr = a => { const x = String(a || '').toUpperCase(); return ESPN_ABBR[x] || x; };
 // placar da ESPN de um dia (do browser): [{id, away, home, as, hs, state, detail, period}]
+// &_=: endereço novo em cada leitura (senão a cache da ESPN devolve o placar de há minutos, ex.: ao intervalo); e desiste
+// ao fim de 15 s (um pedido pendurado deixava o placar sem atualizar até se reabrir a app)
 async function espnBoard(date) {
-  const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + date.replace(/-/g, ''), { cache: 'no-store' });
+  const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + date.replace(/-/g, '') + '&_=' + Date.now(), { cache: 'no-store', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(15e3) : undefined });
   if (!res.ok) throw new Error('ESPN ' + res.status);
   return ((await res.json()).events || []).map(ev => {
     const c = (ev.competitions || [])[0] || {}, st = ev.status || c.status || {}, cs = c.competitors || [];

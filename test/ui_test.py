@@ -1271,6 +1271,9 @@ with sync_playwright() as pw:
     print('K2 aviso:', pg.locator('#toast').inner_text())
     print('K2 dia 2 fechado sozinho:', store(pg, '__FAKE_DB.tables.user_runs[0].plan.played["%s"]' % d2), '· usos:', store(pg, 'Object.fromEntries(%s.map(id => [id, __FAKE_DB.tables.user_runs[0].roster[id].uses]))' % json.dumps(lu2)))
     print('K2 pedidos à ESPN:', len([c for c in calls if 'summary' in c]), 'fichas ·', len([c for c in calls if 'scoreboard' in c]), 'placares')
+    # cada leitura do placar com endereço novo (&_=), para a cache da ESPN não devolver o placar de há minutos
+    sb_ = [c for c in calls if 'scoreboard' in c]
+    print('K2 placar sem cache:', len(sb_), 'leituras', '· ok' if sb_ and all('&_=' in c for c in sb_) else '· ERRO')
     pg.wait_for_timeout(700)
     print('K2 cabeçalho:', pg.locator('#runMeta').inner_text(), '· faixa:', ' · '.join(x.replace('\n', ' ') for x in pg.locator('#tab-hoje .day-strip .ds').all_inner_texts()[:3]))
     pg.locator('#tab-hoje .day-strip .ds').nth(1).click(); pg.wait_for_timeout(500)
