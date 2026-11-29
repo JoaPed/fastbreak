@@ -3687,7 +3687,7 @@ function swapCand(md, nd, sub, slot, id) {
 // o que custa na run, em pouco espaço: usos antes → depois e os dias em que o plano o punha (riscado o que perde)
 function swapRunHtml(id, left, later) {
   const dn = d => S.days.findIndex(x => x.date === d.date) + 1;
-  const dc = (d, lost) => '<span class="dc' + (lost ? ' lost' : '') + '" title="Dia ' + dn(d) + ': ' + pct(d.P) + ' previsto">D' + dn(d) + ' <i>' + pct(d.P) + '</i></span>';
+  const dc = (d, lost) => '<span class="dc' + (lost ? ' lost' : '') + '">Dia ' + dn(d) + ' <i>' + pct(d.P) + '</i></span>';
   if (!isFinite(left)) return '<div class="so-run"><span class="uses">usos ∞</span>' + later.map(d => dc(d, false)).join('') + '</div>';
   const after = left - 1;
   return '<div class="so-run"><span class="uses">usos ' + left + '→' + Math.max(0, after) + '</span>' + (later.length ? later.map((d, i) => dc(d, i >= after)).join('') : '<span class="dc none">sem mais dias</span>') + '</div>';

@@ -1198,6 +1198,29 @@ with sync_playwright() as pw:
     t0 = pg.locator('#sheetPanel h3').inner_text() if pg.locator('#sheetPanel h3').count() else ''
     print('K0 partilhar ao vivo:', t0, '· ok' if t0 == 'Partilhar como estamos' and pg.locator('#sheetPanel img.share-img').count() == 1 else '· ERRO')
     pg.close()
+    # K0b: o do banco a jogar mal e há quem ainda não jogou: o placar mostra o lineup do Top Shot (com o do banco), o cartão
+    # "Lugar do X (fora)" põe o banco e as melhores trocas (pontos, usos, dias do plano; quem não tem usos não aparece);
+    # tocar no do banco abre as trocas; «Troquei» passa a seguir o lineup novo
+    db0 = k_db({'live': {d1: {'active': True, 'lineup': lu1, 'bench': 'kat', 'players': {'cade': {'state': 'fim', 'vals': {'pts': 22}}, 'maxey': {'state': 'jogo', 'q': 4, 'vals': {'pts': 25}}, 'brunson': {'state': 'jogo', 'q': 4, 'vals': {'pts': 20}}, 'kat': {'state': 'jogo', 'q': 4, 'vals': {'pts': 4}}}}}}, {'giannis': 1, 'jokic': 3, 'curry': 0})
+    db0['tables']['injuries'] = [{'id': 'wemby', 'name': 'Victor Wembanyama', 'team': 'SAS', 'status': 'out', 'label': 'Out', 'detail': 'Ankle', 'comment': None, 'return_date': None, 'updated_at': '2026-10-20T20:00:00Z'}]
+    for p_ in db0['tables']['nba_players']:
+        if p_['id'] in ('jokic', 'giannis', 'curry', 'lebron'): p_['team'] = 'SAS' if p_['id'] in ('jokic', 'giannis') else 'OKC'
+    pg = new_page(b, db0)
+    pg.route('https://site.api.espn.com/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{}'))
+    pg.clock.set_fixed_time('2026-10-21T01:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(4000)
+    hb = pg.locator('#tab-hoje .hero').first.inner_text().replace('\n', ' | ')
+    so = pg.locator('#tab-hoje .note.so').first.inner_text().replace('\n', ' | ') if pg.locator('#tab-hoje .note.so').count() else ''
+    print('K0b placar ao vivo:', hb[:200], '· ok' if 'Entra do banco (Wembanyama fora)' in hb and 'Novo' not in hb and '71 | / 120' in hb else '· ERRO')
+    print('K0b trocas:', so[:400], '· ok' if so.startswith('Lugar do Wembanyama (fora)') and 'Towns' in so and 'Antetokounmpo' in so and 'usos 3→2' in so and 'Dia 11' in so and 'Curry' not in so else '· ERRO')
+    pg.click('#tab-hoje .hero .lv-row[data-id="kat"]'); pg.wait_for_timeout(1000)
+    sh = pg.locator('#sheetPanel').inner_text().replace('\n', ' | ')
+    pg.click('#sheetPanel button[data-action="swap-to"][data-id="jokic"]'); pg.wait_for_timeout(2500)
+    lu_b = json.loads(store(pg, '__FAKE_DB.tables.user_runs[0].plan.live["%s"].lineup' % d1))
+    hb2 = pg.locator('#tab-hoje .hero').first.inner_text().replace('\n', ' | ')
+    print('K0b troquei:', lu_b, '·', hb2[:160], '· ok' if 'Lugar do Wembanyama' in sh and lu_b == ['sga', 'brunson', 'jokic', 'cade', 'maxey'] and 'Jokić' in hb2 and 'Towns' not in hb2 else '· ERRO')
+    pg.close()
     # K1 (o caso do utilizador): dia 1 registado à mão como derrota; o ao vivo só leu o 1.º jogo (Cade) e o Maxey a meio;
     # os outros jogos acabaram com a app fechada. Ao abrir de manhã, lê as fichas que faltam e completa o dia.
     pl1 = {'sga': [[29.5], 7, 'o', 0, 1], 'brunson': [[26.0], 6.8, 'o', 0, 1], 'wemby': [[26.1], 7, 'o', 0, 1], 'cade': [[24.0], 6.5, 'o', 0, 1], 'maxey': [[26.4], 7, 'o', 0, 1], 'kat': [[20.0], 6, 'a', 0, 1], 'lebron': [[21.0], 6, 'a', 1, 1]}
