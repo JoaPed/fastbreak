@@ -1562,3 +1562,10 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .pk-pl-n small, .pk-pl-p small, .pk-pl-r small { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .pk-pl-p { display: flex; flex-direction: column; align-items: flex-end; } .pk-pl-p b { font-size: 13.5px; }
 .pk-pl-r { display: grid; gap: 3px; justify-items: end; } .pk-pl-r .pk-bar { width: 100%; height: 4px; }
+/* "Tu" (30 nov): a página do perfil e a barra "‹ Tu" nas páginas que abrem dela */
+.me-card { display: grid; gap: 12px; margin-bottom: 14px; }
+.me-who { display: flex; align-items: center; gap: 12px; } .me-who .av, .me-who > :first-child { flex: none; }
+.me-h { margin: 6px 4px 8px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.me-rows { margin-bottom: 14px; overflow: hidden; } .me-rows .me-row { width: 100%; }
+.me-back { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; } .me-back .btn { padding-left: 0; } .me-back b { font-size: 15px; }
+.me-rows .me-row { padding: 14px 16px; border-top: 1px solid var(--rule); } .me-rows .me-row:first-child { border-top: 0; }

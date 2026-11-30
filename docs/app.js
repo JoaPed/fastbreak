@@ -8,7 +8,7 @@ const TEAMS = ['ATL','BOS','BKN','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU'
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const MO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const QLABEL = { 1: '1.º período', 2: '2.º período', 3: '3.º período', 4: '4.º período' };
-const TABS = ['hoje', 'run', 'plantel', 'mercado', 'grupo', 'ajustes'];
+const TABS = ['hoje', 'me', 'run', 'plantel', 'mercado', 'grupo', 'ajustes'];
 const LIVE_STAT = { pts: 'points', reb: 'reboundsTotal', ast: 'assists', fg3: 'threePointersMade', stl: 'steals', blk: 'blocks', tov: 'turnovers', oreb: 'reboundsOffensive', dreb: 'reboundsDefensive', fgm: 'fieldGoalsMade', fga: 'fieldGoalsAttempted', fg3a: 'threePointersAttempted', ftm: 'freeThrowsMade', fta: 'freeThrowsAttempted', pip: 'pointsInThePaint' };
 // estatísticas que se podem escolher como objetivo à mão (as da blockchain entram sozinhas)
 const OBJ_STATS = ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk', 'oreb', 'dreb', 'tov', 'ast-tov', 'fgm', 'fga', 'fg3a', 'ftm', 'fta', 'pip', 'pts+reb', 'pts+ast', 'pts+reb+ast', 'stl+blk'];
@@ -88,7 +88,7 @@ const LANG = (() => { try { return localStorage.getItem('fb-lang') === 'en' ? 'e
 function setLang(l) { try { localStorage.setItem('fb-lang', l); } catch (e) {} location.reload(); }
 // textos que estão no index.html (separadores, botões sem texto)
 function staticTexts() {
-  const tabs = { hoje: 'Jornada', run: 'Run', plantel: 'Jogadores', mercado: 'Mercado', grupo: 'Grupo', ajustes: 'Ajustes' };
+  const tabs = { hoje: 'Jornada', me: 'Tu', run: 'Run', plantel: 'Jogadores', mercado: 'Mercado', grupo: 'Grupo', ajustes: 'Ajustes' };
   Object.entries(tabs).forEach(([k, label]) => { const b = $('t-' + k); if (b && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = label; });
   const lbl = (id, text) => { const e = $(id); if (e) e.setAttribute('aria-label', text); };
   lbl('meBtn', 'A tua run, perfil e ajustes');
@@ -1995,11 +1995,12 @@ function render() {
   if ($('app').hidden) return;
   renderHeader();
   if (S.tab === 'hoje') renderHoje();
-  if (S.tab === 'run') renderRun();
+  if (S.tab === 'me') renderMe();
+  if (S.tab === 'run') { renderRun(); meBack('run'); }
   if (S.tab === 'plantel') renderPlantel();
   if (S.tab === 'mercado') renderPlantel('mercado');
   if (S.tab === 'grupo') renderGrupo();
-  if (S.tab === 'ajustes' && !typingIn('tab-ajustes')) renderAjustes();
+  if (S.tab === 'ajustes' && !typingIn('tab-ajustes')) { renderAjustes(); meBack('ajustes'); }
 }
 function renderHeader() {
   const run = curRun(), r = S.result;
@@ -4101,7 +4102,7 @@ function packsHtml() {
 function renderRun() {
   const el = $('tab-run');
   if (!guard(el, true)) return;
-  const r = S.result, v = view(), sub = subOf('run'), html = [subBar('run')];
+  const r = S.result, v = view(), sub = subOf('run'), html = []; // sem separadores: chega-se pela página "Tu" e volta-se com "‹ Tu"
   if (sub === 'contas' && S.multi) {
     const g = S.multi, P = mainResult().prizes;
     html.push('<div class="card"><div class="list-head"><h2>As tuas contas ' + helpBtn('contas') + '</h2><span class="small muted">plano conjunto</span></div><ul class="list">' + g.keys.map(k => { const rk = g.byKey[k], vk = rk.normal;
@@ -4150,16 +4151,26 @@ function runDaysHtml(r, v) {
 // Placar da run: vitórias e derrotas, e um aro por patamar de prémio com a probabilidade em palavras
 // o perfil (o J no canto, 30 nov): a run em resumo e o caminho para os dias, a análise, as runs anteriores e os Ajustes
 // (a aba Run saiu da barra de baixo; o que tinha fica aqui)
-function meSheet() {
-  const r = S.result ? mainResult() : null, v = r && r.normal, P = r ? r.prizes : [], left = r ? r.model.days.length : 0;
+// "Tu" (o botão do perfil, 30 nov): uma página própria em vez de uma folha que saltava para outros sítios. Em cima a run
+// em resumo; depois "Esta run" (prémios, dias, análise, runs anteriores) e "Conta" (perfil, preferências, dados, admin).
+// Cada uma abre por baixo com "‹ Tu" para voltar, e o botão do perfil fica marcado enquanto se está lá dentro
+const ME_LBL = { premios: 'Prémios e vitórias', dias: 'Dias', contas: 'Contas', analise: 'Análise da run', historico: 'Runs anteriores', perfil: 'Perfil', prefs: 'Preferências', admin: 'Admin', dados: 'Dados' };
+function meBack(tab) {
+  const el = $('tab-' + tab); if (!el || el.querySelector('.me-back')) return;
+  el.insertAdjacentHTML('afterbegin', '<div class="me-back"><button class="btn link" type="button" data-action="goto" data-tab="me">‹ Tu</button><b>' + esc(ME_LBL[subOf(tab)] || '') + '</b></div>');
+}
+function renderMe() {
+  const el = $('tab-me'), me = S.profile || {};
+  const r = S.result ? mainResult() : null, v = r && r.normal, P = r ? r.prizes : [], left = r ? r.model.days.length : 0, done = r ? r.wins + r.losses : 0;
   const tone = x => (x >= 0.6 ? 'good' : x >= 0.25 ? 'warn' : 'bad');
-  const head = r ? '<div class="me-run"><div class="me-top"><b>A tua run</b><span class="small muted">' + (left ? plural(left, 'dia por jogar', 'dias por jogar') : 'run terminada') + '</span></div>' +
-    '<div class="me-rec num">' + r.wins + '–' + r.losses + ' <span class="small muted">esperadas ' + f1(r.wins + v.expected) + ' vitórias</span></div>' +
-    (P.length ? '<div class="me-prz">' + P.map((p, i) => '<div><small>' + p.wins + ' vitórias</small><b class="num c-' + tone(v.prizeProbs[i]) + '">' + pct(v.prizeProbs[i]) + '</b>' + (p.label ? '<small>' + esc(p.label) + '</small>' : '') + '</div>').join('') + '</div>' : '') + '</div>' : '';
-  const row = (lab, tab, sub, extra) => '<button class="row me-row" type="button" data-action="goto" data-tab="' + tab + '"' + (sub ? ' data-sub="' + sub + '"' : '') + '><span>' + lab + '</span><span class="muted">' + (extra || '') + ' ›</span></button>';
-  const done = r ? r.wins + r.losses : 0;
-  openSheet(head + '<div class="me-rows">' + row('Prémios e vitórias', 'run', 'premios') + row('Dias', 'run', 'dias', S.days.length ? S.days.length + ' · ' + done + ' jogados' : '') + row('Análise da run', 'run', 'analise') + row('Runs anteriores', 'run', 'historico') +
-    '<div class="me-sep"></div>' + row('Perfil e Ajustes', 'ajustes') + '</div>');
+  const head = '<div class="me-who">' + avatar(S.session.user.id, me.display_name) + '<div><b>' + esc(me.display_name || 'Tu') + '</b><div class="small muted">' + esc(me.topshot_username ? '@' + me.topshot_username : '') + '</div></div></div>' +
+    (r ? '<div class="me-run"><div class="me-top"><b>' + esc(runShort(curRun()) || 'A tua run') + '</b><span class="small muted">' + (left ? plural(left, 'dia por jogar', 'dias por jogar') : 'run terminada') + '</span></div>' +
+      '<div class="me-rec num">' + r.wins + '–' + r.losses + ' <span class="small muted">esperadas ' + f1(r.wins + v.expected) + ' vitórias</span></div>' +
+      (P.length ? '<div class="me-prz">' + P.map((p, i) => '<div><small>' + p.wins + ' vitórias</small><b class="num c-' + tone(v.prizeProbs[i]) + '">' + pct(v.prizeProbs[i]) + '</b></div>').join('') + '</div>' : '') + '</div>' : '');
+  const row = (lab, tab, sub, extra) => '<button class="row me-row" type="button" data-action="goto" data-tab="' + tab + '" data-sub="' + sub + '"><span>' + lab + '</span><span class="muted">' + (extra || '') + ' ›</span></button>';
+  el.innerHTML = '<div class="card pad me-card">' + head + '</div>' +
+    '<h2 class="sec-h me-h">Esta run</h2><div class="card me-rows">' + row('Prémios e vitórias', 'run', 'premios') + row('Dias', 'run', 'dias', S.days.length ? S.days.length + ' · ' + done + ' jogados' : '') + (S.multi ? row('Contas', 'run', 'contas') : '') + row('Análise da run', 'run', 'analise') + row('Runs anteriores', 'run', 'historico') + '</div>' +
+    '<h2 class="sec-h me-h">Conta</h2><div class="card me-rows">' + row('Perfil', 'ajustes', 'perfil') + row('Preferências', 'ajustes', 'prefs') + (S.role === 'admin' ? row('Admin', 'ajustes', 'admin') : '') + row('Dados', 'ajustes', 'dados') + '</div>';
 }
 function runBoard(r, v) {
   const left = r.model.days.length, P = r.prizes;
@@ -5907,7 +5918,7 @@ function friendSheet(uid, acc) {
 
 // ---- Ajustes ----
 function renderAjustes() {
-  const el = $('tab-ajustes'), me = S.profile || {}, run = curRun(), sub = subOf('ajustes'), html = [subBar('ajustes')];
+  const el = $('tab-ajustes'), me = S.profile || {}, run = curRun(), sub = subOf('ajustes'), html = [];
   if (sub === 'perfil') html.push('<div class="card panel"><h2>Perfil</h2><form id="pfForm" class="stack">' +
     '<label class="small muted">Nome que o grupo vê<input class="field" id="pfName2" maxlength="40" value="' + esc(me.display_name || '') + '"></label>' +
     '<label class="small muted">Utilizador do Top Shot<input class="field" id="pfTs2" maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + esc(me.topshot_username || '') + '"></label>' +
@@ -8159,7 +8170,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'auth-mode': renderAuth(b.dataset.mode); break;
     case 'logout': if (mineTimer) { clearTimeout(mineTimer); await saveNow(); } else await mineSaving; clearTimeout(sumTimer); await sb.auth.signOut(); S.session = null; S.role = null; S.profile = null; S.invite = null; closeSheet(); renderAuth(); break;
-    case 'me-sheet': meSheet(); break;
+    case 'me-sheet': setTab('me'); break;
     case 'goto': closeSheet(); if (b.dataset.sub) setSub(b.dataset.tab, b.dataset.sub); setTab(b.dataset.tab); break;
     case 'sub': setSub(b.dataset.stab, b.dataset.sub); if (document.activeElement) document.activeElement.blur(); render(); window.scrollTo(0, 0); break;
     case 'acc-run': S.acc = b.dataset.acc; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; setSub('run', 'premios'); render(); window.scrollTo(0, 0); break;
@@ -8499,7 +8510,7 @@ document.addEventListener('visibilitychange', async () => {
     refreshOdds();
   } catch (err) { /* sem rede: fica como está */ }
 });
-function setTabUI() { TABS.forEach(t => { $('tab-' + t).hidden = t !== S.tab; $('t-' + t).setAttribute('aria-selected', String(t === S.tab)); }); const me = $('meBtn'); if (me) { if (S.tab === 'ajustes') me.setAttribute('aria-current', 'page'); else me.removeAttribute('aria-current'); } }
+function setTabUI() { TABS.forEach(t => { $('tab-' + t).hidden = t !== S.tab; $('t-' + t).setAttribute('aria-selected', String(t === S.tab)); }); const me = $('meBtn'); if (me) { if (['me', 'run', 'ajustes'].includes(S.tab)) me.setAttribute('aria-current', 'page'); else me.removeAttribute('aria-current'); } }
 function setTab(tab) {
   S.tab = tab; setTabUI();
   try { localStorage.setItem('fb-tab3', tab); } catch (e) {}

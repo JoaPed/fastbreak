@@ -9,7 +9,7 @@ const TEAMS = ['ATL','BOS','BKN','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU'
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const QLABEL = { 1: 'Q1', 2: 'Q2', 3: 'Q3', 4: 'Q4' };
-const TABS = ['hoje', 'run', 'plantel', 'mercado', 'grupo', 'ajustes'];
+const TABS = ['hoje', 'me', 'run', 'plantel', 'mercado', 'grupo', 'ajustes'];
 const LIVE_STAT = { pts: 'points', reb: 'reboundsTotal', ast: 'assists', fg3: 'threePointersMade', stl: 'steals', blk: 'blocks', tov: 'turnovers', oreb: 'reboundsOffensive', dreb: 'reboundsDefensive', fgm: 'fieldGoalsMade', fga: 'fieldGoalsAttempted', fg3a: 'threePointersAttempted', ftm: 'freeThrowsMade', fta: 'freeThrowsAttempted', pip: 'pointsInThePaint' };
 // estatísticas que se podem escolher como objetivo à mão (as da blockchain entram sozinhas)
 const OBJ_STATS = ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk', 'oreb', 'dreb', 'tov', 'ast-tov', 'fgm', 'fga', 'fg3a', 'ftm', 'fta', 'pip', 'pts+reb', 'pts+ast', 'pts+reb+ast', 'stl+blk'];
@@ -89,7 +89,7 @@ const LANG = (() => { try { return localStorage.getItem('fb-lang') === 'en' ? 'e
 function setLang(l) { try { localStorage.setItem('fb-lang', l); } catch (e) {} location.reload(); }
 // textos que estão no index.html (separadores, botões sem texto)
 function staticTexts() {
-  const tabs = { hoje: 'Matchday', run: 'Run', plantel: 'Players', mercado: 'Market', grupo: 'Group', ajustes: 'Settings' };
+  const tabs = { hoje: 'Matchday', me: 'You', run: 'Run', plantel: 'Players', mercado: 'Market', grupo: 'Group', ajustes: 'Settings' };
   Object.entries(tabs).forEach(([k, label]) => { const b = $('t-' + k); if (b && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = label; });
   const lbl = (id, text) => { const e = $(id); if (e) e.setAttribute('aria-label', text); };
   lbl('meBtn', 'Your run, profile and settings');
@@ -538,7 +538,7 @@ function basisHtml(p, info, o, md, id, many) {
     const out = info.ctx.mates.filter(x => x.out - x.frac >= 0.25), back = info.ctx.mates.filter(x => x.frac - x.out >= 0.25), nm = l => l.map(x => esc(lastName(x.id))).join(', ');
     steps.push('<b>Teammates</b>: ' + [out.length ? nm(out) + (out.length > 1 ? ' are expected to miss the game' : ' is expected to miss the game') + ' (injury report)' : '', back.length ? nm(back) + (back.length > 1 ? ' are' : ' is') + ' back and his averages were built largely without ' + (back.length > 1 ? 'them' : 'him') : ''].filter(Boolean).join('; ') + ' → ' + (info.ctx.f >= 1 ? '+' : '−') + f1(Math.abs(info.ctx.f - 1) * 100) + '% (the production of whoever is out is shared among those who play; players with fewer minutes gain the most).');
   }
-  if (info.back) steps.push('<b>Return</b>: he missed the team’s last game (out for ' + plural(info.back.gap, 'day', 'days') + ' counting from that game). Players coming back usually get fewer minutes: ' + (info.back.f - 1 < 0 ? '−' : '+') + Math.round(Math.abs(info.back.f - 1) * 100) + '% in this game.');
+  if (info.back) steps.push('<b>Return</b>: he missed the team’s last game (out for ' + plural(info.back.gap, 'day', 'dias') + ' counting from that game). Players coming back usually get fewer minutes: ' + (info.back.f - 1 < 0 ? '−' : '+') + Math.round(Math.abs(info.back.f - 1) * 100) + '% in this game.');
   steps.push(playBasis(info));
   { const t0 = FB.statTerms(o.stat)[0].s, k = FB.kOf(p, t0), k0 = (STATS[t0] || {}).k, h = (p.avg || {}).hist;
     if (h && h.n >= 15 && k0) steps.push('<b>Consistency</b> (' + h.n + ' games last season): ' + (k / k0 >= 1.2 ? 'varies a lot from game to game' : k / k0 <= 0.85 ? 'is consistent, usually close to his average' : 'normal for this stat') + '.'); }
@@ -1010,7 +1010,7 @@ function takeRanksHash() {
     if (d && d.hist && Array.isArray(d.hist.days)) { histTake(d.hist); delete d.hist; }
     if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; S.packsShared = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} if (S.role === 'admin' && !d.packs.test) q(sb.from('packs_reads').upsert({ id: 'nba', doc: d.packs, updated_at: new Date().toISOString() })).catch(e => toast('The packs were not saved for the group: ' + errText(e))); S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
     else if (d && d.packsErr) S.pickNote = (S.pickNote || '') + ' Packs: failed (' + d.packsErr + ').';
-    if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + plural(d.prorun.days.length, 'day', 'days') + ' with the rules.'; S.lastSummary = ''; delete d.prorun; }
+    if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + plural(d.prorun.days.length, 'day', 'dias') + ' with the rules.'; S.lastSummary = ''; delete d.prorun; }
     else if (d && d.histErr) S.pickNote = (S.pickNote || '') + ' Historic: failed (' + d.histErr + ').';
     if (d && d.ed && d.ed.p) { edTake(d.ed); S.edNew = { n: Object.keys(d.ed.p).length, err: d.ed.err || null }; delete d.ed; }
     if (d && Array.isArray(d.do) && d.do.includes('run')) { S.runRead = { at: d.at, runs: Array.isArray(d.runs) ? d.runs : [], err: d.runErr || null }; S.runRead.runs.forEach(x => x && bandsKeep(x.id, x.bands, x.qual)); S.runReview = true; S.pickNote = (S.pickNote || '') + (d.runs ? ' Run: ' + (d.runs.length ? d.runs.map(r => r.days.length + ' days').join(', ') : 'no Classic run') + '.' : ' Run: didn’t work (' + (d.runErr || '?') + ').'); delete d.runs; }
@@ -1022,7 +1022,7 @@ function takeRanksHash() {
     if (gotRanks) { const luN = (d.days || []).reduce((t, x) => t + Object.values(x.accs || {}).filter(a => a.lu && a.lu.length).length, 0), luD = (d.days || []).length; const old = groupRanks(); const sameRun = old && old.run && d.run && old.run.id === d.run.id; d.days = mergeRankDays((sameRun ? old.days : null) || [], d.days || []);
       // run acabada: o Top Shot já não dá os prémios da run; ficam os de antes (e vão no resumo publicado)
       if (sameRun && !(d.bands || []).length && (old.bands || []).length) { d.bands = old.bands; if (!d.qual) d.qual = old.qual || null; }
-      S.ranksMine = d; try { localStorage.setItem('fb-ranks', JSON.stringify(d)); } catch (e) {} setTimeout(() => toast('Ranks updated: ' + d.accs.filter(x => x.found).length + ' accounts on the Top Shot leaderboard.' + (Array.isArray(d.do) && d.do.includes('lu') ? ' Lineups: ' + luN + ' in ' + plural(luD, 'day', 'days') + '.' : '') + (S.pxNew != null ? ' Prices for ' + S.pxNew + ' players' + (S.pxMissN ? ' (' + S.pxMissN + ' not found on Top Shot)' : '') + '.' : '') + (S.edNew ? (S.edNew.err ? ' Cards: ' + S.edNew.err + '.' : ' Rarity and ASP of the cards of ' + S.edNew.n + ' players.') : '') + (S.pickNote || '')), 300); S.lastSummary = ''; }
+      S.ranksMine = d; try { localStorage.setItem('fb-ranks', JSON.stringify(d)); } catch (e) {} setTimeout(() => toast('Ranks updated: ' + d.accs.filter(x => x.found).length + ' accounts on the Top Shot leaderboard.' + (Array.isArray(d.do) && d.do.includes('lu') ? ' Lineups: ' + luN + ' in ' + plural(luD, 'day', 'dias') + '.' : '') + (S.pxNew != null ? ' Prices for ' + S.pxNew + ' players' + (S.pxMissN ? ' (' + S.pxMissN + ' not found on Top Shot)' : '') + '.' : '') + (S.edNew ? (S.edNew.err ? ' Cards: ' + S.edNew.err + '.' : ' Rarity and ASP of the cards of ' + S.edNew.n + ' players.') : '') + (S.pickNote || '')), 300); S.lastSummary = ''; }
   } catch (e) { console.warn('lugares', e); }
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }
@@ -1996,11 +1996,12 @@ function render() {
   if ($('app').hidden) return;
   renderHeader();
   if (S.tab === 'hoje') renderHoje();
-  if (S.tab === 'run') renderRun();
+  if (S.tab === 'me') renderMe();
+  if (S.tab === 'run') { renderRun(); meBack('run'); }
   if (S.tab === 'plantel') renderPlantel();
   if (S.tab === 'mercado') renderPlantel('mercado');
   if (S.tab === 'grupo') renderGrupo();
-  if (S.tab === 'ajustes' && !typingIn('tab-ajustes')) renderAjustes();
+  if (S.tab === 'ajustes' && !typingIn('tab-ajustes')) { renderAjustes(); meBack('ajustes'); }
 }
 function renderHeader() {
   const run = curRun(), r = S.result;
@@ -3112,9 +3113,9 @@ function histBuyHtml(H) {
     X.rows.forEach(a => { const L = by.get(a.id) || []; L.push(a); by.set(a.id, L); });
     const money = gcMoney, list = [...by.entries()].map(([id, L]) => ({ id, L: L.sort((p, q) => p.k - q.k), prize: Math.max(...L.map(a => a.prize)), g: Math.max(...L.map(a => a.g)) })).sort((p, q) => (q.prize - p.prize) || (q.g - p.g)).slice(0, 20);
     // sem nenhum verde: diz porquê (já estavas no top 40, ou faltava mais do que o desconto dá)
-    const why = X.nDays && !X.rows.some(a => a.top || a.prize) ? '<div class="note info h-buy-why">No discount would change your prize' + (X.nIn ? ': on ' + plural(X.nIn, 'day', 'days') + ' of ' + X.nDays + ' you were already in the top 40' : '') + (X.near ? (X.nIn ? '; ' : ': ') + 'the closest day was ' + f1(X.near.s) + ' pts short of 40th and the discount gave +' + f1(X.near.g) : '') + '.</div>' : '';
+    const why = X.nDays && !X.rows.some(a => a.top || a.prize) ? '<div class="note info h-buy-why">No discount would change your prize' + (X.nIn ? ': on ' + plural(X.nIn, 'day', 'dias') + ' of ' + X.nDays + ' you were already in the top 40' : '') + (X.near ? (X.nIn ? '; ' : ': ') + 'the closest day was ' + f1(X.near.s) + ' pts short of 40th and the discount gave +' + f1(X.near.g) : '') + '.</div>' : '';
     const opt = (id, a) => { const pr0 = (px[id] || [])[a.k], pr = Array.isArray(pr0) ? pr0[0] : pr0, [tn, pc] = H_TIER_DISC[a.k]; // leitor v35–37: [preço, oferta]
-      return '<li class="row hb-opt"><span class="pill">' + tn + ' · −' + pc + '%</span><span class="hb-t">+' + f1(a.g / a.n) + ' pts in ' + plural(a.n, 'day', 'days') + (a.top ? ' · <b class="c-good">top 40 on ' + plural(a.top, 'day', 'days') + '</b>' : '') + (a.prize ? ' · <b class="c-good">+' + money(a.prize) + '</b>' : '') + '</span><span class="hb-p num">' + (pr ? usdC(pr) : '—') + '</span></li>'; };
+      return '<li class="row hb-opt"><span class="pill">' + tn + ' · −' + pc + '%</span><span class="hb-t">+' + f1(a.g / a.n) + ' pts in ' + plural(a.n, 'day', 'dias') + (a.top ? ' · <b class="c-good">top 40 on ' + plural(a.top, 'day', 'dias') + '</b>' : '') + (a.prize ? ' · <b class="c-good">+' + money(a.prize) + '</b>' : '') + '</span><span class="hb-p num">' + (pr ? usdC(pr) : '—') + '</span></li>'; };
     // as melhores compras (pedido: menos coisas): por lenda, a carta que mais rende por dólar dentro do preço máximo;
     // só as que mudam alguma coisa, as 8 primeiras
     const maxP = +S.hmax || 0, cents = v => (Array.isArray(v) ? v[0] : v);
@@ -3128,7 +3129,7 @@ function histBuyHtml(H) {
       // ou um valor teu (Enter / OK para aplicar)
       '<label class="h-max-in small muted">Up to $ <input class="field" id="hMaxIn" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 15" autocomplete="off" value="' + (maxP && ![25, 50, 100, 250].includes(maxP) ? maxP : '') + '"></label>';
     const row = x => { const a = x.o.a, [tn, pc] = H_TIER_DISC[a.k];
-      return '<li class="row hb-opt"><span class="hb-who"><b>' + esc(X.names.get(x.id) || nameOfLegend(H, x.id)) + '</b><span class="pill">' + tn + ' · −' + pc + '%</span>' + (X.dsc[x.id] ? '<small class="muted"> you have −' + X.dsc[x.id] + '%</small>' : '') + (accs.length > 1 && others(x.id).length ? '<small class="muted"> · ' + others(x.id).map(z => esc(accLabel(z[0].id)) + ' has ' + esc(z[1])).join(', ') + '</small>' : '') + '</span><span class="hb-t">+' + f1(a.g / a.n) + ' pts in ' + plural(a.n, 'day', 'days') + (a.top ? ' · <b class="c-good">top 40 on ' + plural(a.top, 'day', 'days') + '</b>' : '') + (a.prize ? ' · <b class="c-good">+' + money(a.prize) + '</b>' : '') + '</span><span class="hb-p num">' + usdC(x.o.pr) + '</span></li>'; };
+      return '<li class="row hb-opt"><span class="hb-who"><b>' + esc(X.names.get(x.id) || nameOfLegend(H, x.id)) + '</b><span class="pill">' + tn + ' · −' + pc + '%</span>' + (X.dsc[x.id] ? '<small class="muted"> you have −' + X.dsc[x.id] + '%</small>' : '') + (accs.length > 1 && others(x.id).length ? '<small class="muted"> · ' + others(x.id).map(z => esc(accLabel(z[0].id)) + ' has ' + esc(z[1])).join(', ') + '</small>' : '') + '</span><span class="hb-t">+' + f1(a.g / a.n) + ' pts in ' + plural(a.n, 'day', 'dias') + (a.top ? ' · <b class="c-good">top 40 on ' + plural(a.top, 'day', 'dias') + '</b>' : '') + (a.prize ? ' · <b class="c-good">+' + money(a.prize) + '</b>' : '') + '</span><span class="hb-p num">' + usdC(x.o.pr) + '</span></li>'; };
     return '<div class="small muted h-buy-intro">' + (accs.length > 1 ? 'For <b>' + esc(accLabel(acc)) + '</b> (switch with the account buttons). ' : '') + 'The legend cards that would have helped you most over the ' + plural(X.nDays, 'day played', 'days played') + ' (the card\'s discount lowers the cost so a better legend fits). ' + helpBtn('hbuy') + '</div>' + why + chips +
       (!X.nDays ? '<div class="note">No days played yet. The admin reads the Historic in Settings → Admin → Read on Top Shot.</div>' : picks.length ? '<div class="card"><ul class="list hb-list">' + picks.map(row).join('') + '</ul></div>' : '<div class="note info">No card ' + (maxP ? 'up to $' + maxP + ' ' : '') + 'changed the best team on the days played.</div>') +
       (H.px ? '' : '<div class="note">No legend card prices yet: the admin taps Prices (Settings → Admin).</div>');
@@ -3311,7 +3312,7 @@ function renderJornada(el) {
   const r = S.result, v = view(), J = jornadaDay();
   if (!J) { el.innerHTML = empty('Run finished', 'You finished with ' + r.wins + ' wins in ' + r.playedCount + ' days.'); return; }
   const sub = subOf('hoje'), html = [dayStrip(J.date), jornadaNav(J.date, sub)];
-  if (!nextDay()) html.push('<div class="note info run-end">Run finished: ' + plural(r.wins, 'win', 'wins') + ' in ' + plural(r.playedCount, 'day', 'days') + '. Tap a day to review it.</div>');
+  if (!nextDay()) html.push('<div class="note info run-end">Run finished: ' + plural(r.wins, 'win', 'wins') + ' in ' + plural(r.playedCount, 'day', 'dias') + '. Tap a day to review it.</div>');
   const run = curRun() || {}, real = S.runs.find(x => x.active && !x.fictitious && x.id !== run.id);
   const offs = offDays(S.acc);
   if (offs.length) html.push('<div class="note info off-note">You’re not playing ' + offs.map(x => '<b>' + (x.date === todayET() ? 'hoje' : 'day ' + (S.days.indexOf(x) + 1)) + '</b> <button class="btn link small" type="button" data-action="day-on" data-date="' + x.date + '">I’ll play after all</button>').join(' · ') + '. The plan saves the uses for the other days.</div>');
@@ -4102,7 +4103,7 @@ function packsHtml() {
 function renderRun() {
   const el = $('tab-run');
   if (!guard(el, true)) return;
-  const r = S.result, v = view(), sub = subOf('run'), html = [subBar('run')];
+  const r = S.result, v = view(), sub = subOf('run'), html = []; // sem separadores: chega-se pela página "Tu" e volta-se com "‹ Tu"
   if (sub === 'contas' && S.multi) {
     const g = S.multi, P = mainResult().prizes;
     html.push('<div class="card"><div class="list-head"><h2>Your accounts ' + helpBtn('contas') + '</h2><span class="small muted">joint plan</span></div><ul class="list">' + g.keys.map(k => { const rk = g.byKey[k], vk = rk.normal;
@@ -4151,16 +4152,26 @@ function runDaysHtml(r, v) {
 // Placar da run: vitórias e derrotas, e um aro por patamar de prémio com a probabilidade em palavras
 // o perfil (o J no canto, 30 nov): a run em resumo e o caminho para os dias, a análise, as runs anteriores e os Ajustes
 // (a aba Run saiu da barra de baixo; o que tinha fica aqui)
-function meSheet() {
-  const r = S.result ? mainResult() : null, v = r && r.normal, P = r ? r.prizes : [], left = r ? r.model.days.length : 0;
+// "Tu" (o botão do perfil, 30 nov): uma página própria em vez de uma folha que saltava para outros sítios. Em cima a run
+// em resumo; depois "Esta run" (prémios, dias, análise, runs anteriores) e "Conta" (perfil, preferências, dados, admin).
+// Cada uma abre por baixo com "‹ Tu" para voltar, e o botão do perfil fica marcado enquanto se está lá dentro
+const ME_LBL = { premios: 'Prizes and wins', dias: 'Days', contas: 'Accounts', analise: 'Run analysis', historico: 'Previous runs', perfil: 'Profile', prefs: 'Preferences', admin: 'Admin', dados: 'Data' };
+function meBack(tab) {
+  const el = $('tab-' + tab); if (!el || el.querySelector('.me-back')) return;
+  el.insertAdjacentHTML('afterbegin', '<div class="me-back"><button class="btn link" type="button" data-action="goto" data-tab="me">‹ You</button><b>' + esc(ME_LBL[subOf(tab)] || '') + '</b></div>');
+}
+function renderMe() {
+  const el = $('tab-me'), me = S.profile || {};
+  const r = S.result ? mainResult() : null, v = r && r.normal, P = r ? r.prizes : [], left = r ? r.model.days.length : 0, done = r ? r.wins + r.losses : 0;
   const tone = x => (x >= 0.6 ? 'good' : x >= 0.25 ? 'warn' : 'bad');
-  const head = r ? '<div class="me-run"><div class="me-top"><b>Your run</b><span class="small muted">' + (left ? plural(left, 'day to play', 'days to play') : 'run finished') + '</span></div>' +
-    '<div class="me-rec num">' + r.wins + '–' + r.losses + ' <span class="small muted">expected ' + f1(r.wins + v.expected) + ' wins</span></div>' +
-    (P.length ? '<div class="me-prz">' + P.map((p, i) => '<div><small>' + p.wins + ' wins</small><b class="num c-' + tone(v.prizeProbs[i]) + '">' + pct(v.prizeProbs[i]) + '</b>' + (p.label ? '<small>' + esc(p.label) + '</small>' : '') + '</div>').join('') + '</div>' : '') + '</div>' : '';
-  const row = (lab, tab, sub, extra) => '<button class="row me-row" type="button" data-action="goto" data-tab="' + tab + '"' + (sub ? ' data-sub="' + sub + '"' : '') + '><span>' + lab + '</span><span class="muted">' + (extra || '') + ' ›</span></button>';
-  const done = r ? r.wins + r.losses : 0;
-  openSheet(head + '<div class="me-rows">' + row('Prizes and wins', 'run', 'premios') + row('Days', 'run', 'dias', S.days.length ? S.days.length + ' · ' + done + ' played' : '') + row('Run analysis', 'run', 'analise') + row('Previous runs', 'run', 'historico') +
-    '<div class="me-sep"></div>' + row('Profile and Settings', 'ajustes') + '</div>');
+  const head = '<div class="me-who">' + avatar(S.session.user.id, me.display_name) + '<div><b>' + esc(me.display_name || 'You') + '</b><div class="small muted">' + esc(me.topshot_username ? '@' + me.topshot_username : '') + '</div></div></div>' +
+    (r ? '<div class="me-run"><div class="me-top"><b>' + esc(runShort(curRun()) || 'Your run') + '</b><span class="small muted">' + (left ? plural(left, 'day to play', 'days to play') : 'run finished') + '</span></div>' +
+      '<div class="me-rec num">' + r.wins + '–' + r.losses + ' <span class="small muted">expected ' + f1(r.wins + v.expected) + ' wins</span></div>' +
+      (P.length ? '<div class="me-prz">' + P.map((p, i) => '<div><small>' + p.wins + ' wins</small><b class="num c-' + tone(v.prizeProbs[i]) + '">' + pct(v.prizeProbs[i]) + '</b></div>').join('') + '</div>' : '') + '</div>' : '');
+  const row = (lab, tab, sub, extra) => '<button class="row me-row" type="button" data-action="goto" data-tab="' + tab + '" data-sub="' + sub + '"><span>' + lab + '</span><span class="muted">' + (extra || '') + ' ›</span></button>';
+  el.innerHTML = '<div class="card pad me-card">' + head + '</div>' +
+    '<h2 class="sec-h me-h">This run</h2><div class="card me-rows">' + row('Prizes and wins', 'run', 'premios') + row('Days', 'run', 'dias', S.days.length ? S.days.length + ' · ' + done + ' played' : '') + (S.multi ? row('Accounts', 'run', 'contas') : '') + row('Run analysis', 'run', 'analise') + row('Previous runs', 'run', 'historico') + '</div>' +
+    '<h2 class="sec-h me-h">Account</h2><div class="card me-rows">' + row('Profile', 'ajustes', 'perfil') + row('Preferences', 'ajustes', 'prefs') + (S.role === 'admin' ? row('Admin', 'ajustes', 'admin') : '') + row('Data', 'ajustes', 'dados') + '</div>';
 }
 function runBoard(r, v) {
   const left = r.model.days.length, P = r.prizes;
@@ -4317,7 +4328,7 @@ function analiseHtml() {
       '<div><div class="label">Favourite</div><div class="v num">' + fav + '<small> of ' + rows.length + '</small></div><div class="small">called who would win</div></div>' +
       (tot.length ? '<div><div class="label">Total</div><div class="v num">' + inside + '<small> of ' + tot.length + '</small></div><div class="small">close to the prediction (normal: 7 in 10)</div></div>' : '') + '</div>' +
       '<div class="small">' + (bias != null ? 'Totals: <b>' + signPct(bias) + '</b> vs predicted. ' : '') + (rows.length >= 4 ? (Math.abs(wins - exp) <= Math.max(1, Math.sqrt(rows.reduce((s, x) => s + x.P * (1 - x.P), 0))) ? 'Wins as expected.' : wins > exp ? 'More wins than predicted.' : 'Fewer wins than predicted.') : 'Still too few days to draw conclusions.') + '</div></div>');
-    if (buckets.length > 1) html.push('<div class="card"><div class="list-head"><h2>Is the prediction right?</h2><span class="small muted">days grouped by predicted win</span></div><ul class="list">' + buckets.map(b => '<li class="row"><div style="min-width:0"><div class="pn"><span class="nm">' + b.l + '</span></div><div class="ps">' + plural(b.n, 'day', 'days') + ' · predicted on average ' + pct(b.p) + '</div></div><div class="pv"><div class="v num">' + Math.round(b.w / b.n * 100) + '%</div><div class="u">' + b.w + ' of ' + b.n + ' won</div></div></li>').join('') + '</ul></div>');
+    if (buckets.length > 1) html.push('<div class="card"><div class="list-head"><h2>Is the prediction right?</h2><span class="small muted">days grouped by predicted win</span></div><ul class="list">' + buckets.map(b => '<li class="row"><div style="min-width:0"><div class="pn"><span class="nm">' + b.l + '</span></div><div class="ps">' + plural(b.n, 'day', 'dias') + ' · predicted on average ' + pct(b.p) + '</div></div><div class="pv"><div class="v num">' + Math.round(b.w / b.n * 100) + '%</div><div class="u">' + b.w + ' of ' + b.n + ' won</div></div></li>').join('') + '</ul></div>');
     html.push('<div class="card"><div class="list-head"><h2>Day by day</h2><span class="small muted">predicted · actual</span></div><ul class="list">' + rows.map(x => {
       const diff = x.pred != null && x.actual != null ? x.actual - x.pred : null;
       return '<li><button class="drow" type="button" data-action="day" data-date="' + x.date + '"><span class="dn">' + (x.i + 1) + '<small>' + dWeek(x.date) + '</small></span><span style="min-width:0"><span class="d1"><b>' + esc(objsText(S.days[x.i])) + '</b><span class="small muted">predicted ' + pct(x.P) + (x.same ? '' : ' · lineup changed') + '</span></span><span class="d2" style="display:block">' +
@@ -4447,7 +4458,7 @@ function historicoHtml() {
     // jogadores que mais usaste
     const pu = {}; res.forEach(x => (x.lineup || []).filter(Boolean).forEach(n => { const e = (pu[n] = pu[n] || { n: 0, w: 0 }); e.n++; if (x.win) e.w++; }));
     const top = Object.entries(pu).sort((a, b) => b[1].n - a[1].n).slice(0, 12);
-    if (top.length) html.push('<div class="card"><div class="list-head"><h2>Players you used the most</h2><span class="small muted">days won with him</span></div><ul class="list">' + top.map(([n, e]) => '<li class="row"><div style="min-width:0"><div class="pn"><span class="nm">' + esc(n) + '</span></div><div class="ps">' + plural(e.n, 'day', 'days') + '</div></div><div class="pv"><div class="v num">' + Math.round(e.w / e.n * 100) + '%</div><div class="u">' + e.w + ' of ' + e.n + '</div></div></li>').join('') + '</ul></div>');
+    if (top.length) html.push('<div class="card"><div class="list-head"><h2>Players you used the most</h2><span class="small muted">days won with him</span></div><ul class="list">' + top.map(([n, e]) => '<li class="row"><div style="min-width:0"><div class="pn"><span class="nm">' + esc(n) + '</span></div><div class="ps">' + plural(e.n, 'day', 'dias') + '</div></div><div class="pv"><div class="v num">' + Math.round(e.w / e.n * 100) + '%</div><div class="u">' + e.w + ' of ' + e.n + '</div></div></li>').join('') + '</ul></div>');
     // runs
     const byRun = {}; res.forEach(x => { const k = x.chain_run_id || '?'; const e = (byRun[k] = byRun[k] || { id: k, acc: {} }); const a = (e.acc[x.account || 'main'] = e.acc[x.account || 'main'] || { w: 0, l: 0 }); x.win ? a.w++ : a.l++; });
     const runs = Object.values(byRun).map(e => Object.assign(e, { r: H.runs.get(e.id) || {} })).sort((a, b) => (+b.r.run_start || 0) - (+a.r.run_start || 0));
@@ -5233,7 +5244,7 @@ function betterCard() {
     (c.outs.length ? ' · out ' + c.outs.map(id => esc(lastName(id))).join(', ') : '') + (c.ins.length ? ' · in ' + c.ins.map(id => esc(lastName(id))).join(', ') : '') + '</span></li>').join('');
   return '<div class="card better"><div class="list-head"><h2>There is a better plan</h2><span class="small muted">expected wins ' + f1(B.e0) + ' → <b class="up">' + f1(B.e1) + '</b></span></div>' +
     '<div class="small muted" style="padding:0 16px">Found by trying several player swaps at once. Nothing changes unless you want it to.</div>' +
-    '<ul class="list">' + rows + (B.changes.length > 5 ? '<li class="row small muted" style="display:block">and ' + plural(B.changes.length - 5, 'day', 'days') + '</li>' : '') + '</ul>' +
+    '<ul class="list">' + rows + (B.changes.length > 5 ? '<li class="row small muted" style="display:block">and ' + plural(B.changes.length - 5, 'day', 'dias') + '</li>' : '') + '</ul>' +
     '<div class="foot"><button class="btn primary" type="button" data-action="better-use">Use this plan</button><button class="btn" type="button" data-action="better-no">Ignore</button></div></div>';
 }
 async function improveRun(key) {
@@ -5908,7 +5919,7 @@ function friendSheet(uid, acc) {
 
 // ---- Ajustes ----
 function renderAjustes() {
-  const el = $('tab-ajustes'), me = S.profile || {}, run = curRun(), sub = subOf('ajustes'), html = [subBar('ajustes')];
+  const el = $('tab-ajustes'), me = S.profile || {}, run = curRun(), sub = subOf('ajustes'), html = [];
   if (sub === 'perfil') html.push('<div class="card panel"><h2>Profile</h2><form id="pfForm" class="stack">' +
     '<label class="small muted">Name the group sees<input class="field" id="pfName2" maxlength="40" value="' + esc(me.display_name || '') + '"></label>' +
     '<label class="small muted">Top Shot username<input class="field" id="pfTs2" maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + esc(me.topshot_username || '') + '"></label>' +
@@ -6126,7 +6137,7 @@ async function runReviewSheet() {
     const rows = P.rows.map((r, k) => '<li class="row"><span><b>Day ' + (k + 1) + '</b> <span class="muted">' + dWeek(r.date) + ' ' + dShort(r.date) + '</span><br>' + (r.objs.length ? esc(objsText({ objectives: r.objs })) : r.unk.length ? '<span class="muted">' + esc(r.unk.join(' + ')) + ' (unknown stat)</span>' : '<span class="muted">goal not out yet</span>') +
       (r.kind === 'k-chg' ? '<br><span class="small muted">before: ' + esc(objsText({ objectives: r.old })) + '</span>' : '') + '</span><span class="pill' + (r.kind === 'k-new' ? ' ok' : r.kind === 'k-chg' ? ' duv' : '') + '">' + (r.kind === 'k-new' ? 'new' : r.kind === 'k-chg' ? 'changes' : 'same') + '</span></li>').join('');
     const dayBands = ((x.days || []).find(d => (d.bands || []).length) || {}).bands || [];
-    return '<div class="card"><div class="list-head"><h2>' + esc(P.name) + '</h2><span class="small muted">' + dShort(P.start) + ' – ' + dShort(P.end) + ' · ' + plural(P.rows.length || 0, 'day', 'days') + '</span></div>' +
+    return '<div class="card"><div class="list-head"><h2>' + esc(P.name) + '</h2><span class="small muted">' + dShort(P.start) + ' – ' + dShort(P.end) + ' · ' + plural(P.rows.length || 0, 'day', 'dias') + '</span></div>' +
       '<div class="row small" style="display:block">' + (P.site ? 'Already on the site' + (P.site.chain_run_id ? ' (linked to the blockchain)' : '') + '. ' : 'Not on the site yet: it will be created. ') + withObj + ' of ' + P.rows.length + ' days with a goal.' + (P.extend ? ' The dates change to ' + dShort(P.start) + ' – ' + dShort(P.end) + '.' : '') + '</div>' +
       (P.unknown.length ? '<div class="note">Stat I don’t know: ' + esc(P.unknown.join(', ')) + ' (those goals are left out).</div>' : '') +
       (x.daysErr ? '<div class="note">Couldn’t read the days: ' + esc(x.daysErr) + '</div>' : '') +
@@ -7572,7 +7583,7 @@ function luRender() {
         '<span class="och-p"><b class="num">' + pct(c.x.P) + '</b><small class="' + (dd > 0 ? 'up' : dd < 0 ? 'down' : '') + '">' + (dd ? (dd > 0 ? '+' : '−') + Math.abs(dd) + '%' : 'same') + '</small></span></li>'; };
     if (ch.length) chHtml = '<div class="card"><div class="list-head"><h2>Changes on other days</h2><span class="small muted">vs the suggestion</span></div><ul class="list och-list">' +
       ch.slice(0, 6).map(chRow).join('') +
-      (ch.length > 6 ? '<li class="row small muted" style="display:block">and ' + plural(ch.length - 6, 'day', 'days') + '</li>' : '') + '</ul></div>';
+      (ch.length > 6 ? '<li class="row small muted" style="display:block">and ' + plural(ch.length - 6, 'day', 'dias') + '</li>' : '') + '</ul></div>';
   }
   // pôr no lineup: quem joga neste dia e não está, do que mais rende para o que menos (com os dias em que o plano o usa)
   const weight = luSortKey(md);
@@ -8160,7 +8171,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'auth-mode': renderAuth(b.dataset.mode); break;
     case 'logout': if (mineTimer) { clearTimeout(mineTimer); await saveNow(); } else await mineSaving; clearTimeout(sumTimer); await sb.auth.signOut(); S.session = null; S.role = null; S.profile = null; S.invite = null; closeSheet(); renderAuth(); break;
-    case 'me-sheet': meSheet(); break;
+    case 'me-sheet': setTab('me'); break;
     case 'goto': closeSheet(); if (b.dataset.sub) setSub(b.dataset.tab, b.dataset.sub); setTab(b.dataset.tab); break;
     case 'sub': setSub(b.dataset.stab, b.dataset.sub); if (document.activeElement) document.activeElement.blur(); render(); window.scrollTo(0, 0); break;
     case 'acc-run': S.acc = b.dataset.acc; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; setSub('run', 'premios'); render(); window.scrollTo(0, 0); break;
@@ -8500,7 +8511,7 @@ document.addEventListener('visibilitychange', async () => {
     refreshOdds();
   } catch (err) { /* sem rede: fica como está */ }
 });
-function setTabUI() { TABS.forEach(t => { $('tab-' + t).hidden = t !== S.tab; $('t-' + t).setAttribute('aria-selected', String(t === S.tab)); }); const me = $('meBtn'); if (me) { if (S.tab === 'ajustes') me.setAttribute('aria-current', 'page'); else me.removeAttribute('aria-current'); } }
+function setTabUI() { TABS.forEach(t => { $('tab-' + t).hidden = t !== S.tab; $('t-' + t).setAttribute('aria-selected', String(t === S.tab)); }); const me = $('meBtn'); if (me) { if (['me', 'run', 'ajustes'].includes(S.tab)) me.setAttribute('aria-current', 'page'); else me.removeAttribute('aria-current'); } }
 function setTab(tab) {
   S.tab = tab; setTabUI();
   try { localStorage.setItem('fb-tab3', tab); } catch (e) {}
