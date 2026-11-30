@@ -70,9 +70,17 @@ def montar():
     from multiprocessing import Pool, cpu_count
     jogos, _ = carregar()
     ps = sorted(jogos.p.unique())
-    partes = [ps[i::cpu_count()] for i in range(cpu_count())]
-    with Pool(cpu_count()) as pool:
-        return pd.concat(pool.map(_montar_parte, partes), ignore_index=True)
+    # muitos bocados pequenos (e um processo novo por bocado): de uma vez só, cada processo ficava sem memória
+    del jogos
+    partes = [ps[i::24] for i in range(24)]
+    with Pool(cpu_count(), maxtasksperchild=1) as pool:
+        out = []
+        for i, t in enumerate(pool.imap_unordered(_montar_parte, partes)):
+            num = t.select_dtypes('float64').columns
+            t[num] = t[num].astype('float32')
+            out.append(t)
+            print('  bocado', i + 1, 'de', len(partes), flush=True)
+        return pd.concat(out, ignore_index=True)
 
 
 def _montar_parte(ps):
