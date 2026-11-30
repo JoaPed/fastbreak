@@ -1992,6 +1992,21 @@ with sync_playwright() as pw:
     print('O6 run nova criada:', (r6 or {}).get('name'), [z['wins'] for z in (r6 or {}).get('prizes', [])], d6, '|', sh6[:160],
           '· ok' if r6 and [z['wins'] for z in r6['prizes']] == [5, 9, 12] and r6['name'] == 'Run 2 · Classic' and d6 and d6[0][1] == [{'stat': 'fg3', 'target': 20}, {'stat': 'fg3a', 'target': 40}] else '· ERRO')
     pg.close()
+    # O6d: um dia do Top Shot sem data no id e com a mesma data de outro: fica no dia a seguir (antes perdia-se um dia)
+    rr2 = json.loads(json.dumps(rr)); rr2['days'] = [rr['days'][0], {'id': 'contest-sem-data', 'locks': '2026-11-03T00:00:00Z', 'date': '2026-11-02', 'objs': [{'k': 'points', 'a': 'PTS', 't': 111}]}, rr['days'][1]]
+    back6d = dict(back6, runs=[rr2])
+    pg = new_page(b, json.loads(json.dumps(dbn)))
+    pg.clock.set_fixed_time('2026-11-02T17:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    pg.goto('about:blank'); pg.goto('https://site.test/#fbranks=' + base64.urlsafe_b64encode(json.dumps(back6d).encode()).decode().rstrip('=')); pg.wait_for_timeout(800)
+    if pg.locator('#auEmail').is_visible(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit')
+    pg.wait_for_timeout(3500)
+    sh6d = pg.locator('#sheet').inner_text().replace('\n', ' | ') if pg.locator('#sheet').is_visible() else ''
+    pg.click('#sheet button[data-action="run-apply"]'); pg.wait_for_timeout(3000)
+    d6d = json.loads(store(pg, "__FAKE_DB.tables.run_days.filter(d => d.date >= '2026-11-02').map(d => [d.date, d.objectives])"))
+    print('O6d dia com a data de outro:', d6d, '|', sh6d[:200], '· ok' if [x[0] for x in d6d] == ['2026-11-02', '2026-11-03', '2026-11-04'] and d6d[1][1] == [{'stat': 'pts', 'target': 111}] and 'dia a seguir' in sh6d else '· ERRO')
+    pg.close()
     # O6b: a run já está no site com os patamares da run anterior (11, 12, 13): o "Run e prémios" troca-os pelos packs (5, 9, 12)
     dbn2 = json.loads(json.dumps(dbn)); Tn2 = dbn2['tables']
     Tn2['runs'].append({'id': 'run-2', 'name': 'Run 2 · Classic', 'mode': 'classic', 'start_date': '2026-11-02', 'end_date': '2026-11-15', 'prizes': [{'wins': 11, 'value': 7}, {'wins': 12, 'value': 28}, {'wins': 13, 'value': 365}], 'active': True, 'fictitious': False})

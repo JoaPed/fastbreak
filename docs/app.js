@@ -6020,8 +6020,18 @@ async function chainImport(cid) {
 const runSlug = n => (String(n || 'run').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50)) || 'run';
 const tsObjs = d => (d.objs || []).map(o => { const stat = FB.mapStat(o.k) || FB.mapStat(o.a), x = { stat, target: +o.t || 0, name: o.a || o.k || '?' }; if (/INDIVIDUAL|EACH|PER_PLAYER|SINGLE/i.test(String(o.ty || (o.raw || {}).type || ''))) x.each = true; return x; });
 const objKey = list => JSON.stringify((list || []).filter(o => o && o.stat && +o.target > 0).map(o => [o.stat, +o.target, !!o.each]));
+// a data de cada dia da run: a do id do Top Shot (…-AAAA-MM-DD); sem ela, a de Nova Iorque à hora de fecho. Pela
+// ordem de fecho, um dia sem data ou com a data de outro (o site só guarda um por data) passa para o dia a seguir
+const etDateOf = t => { const ms = Date.parse(t); return isFinite(ms) ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms)) : null; };
+function runDays(x) {
+  const L = (x.days || []).map(d => Object.assign({}, d, { date0: d.date, date: (String(d.id || '').match(/(\d{4}-\d{2}-\d{2})$/) || [])[1] || etDateOf(d.locks) || d.date || null }))
+    .sort((a, b) => String(a.locks || a.date || '').localeCompare(String(b.locks || b.date || '')));
+  let prev = null, fixed = 0;
+  L.forEach(d => { if (prev && (!d.date || d.date <= prev)) { d.date = addDaysISO(prev, 1); fixed++; } if (d.date) prev = d.date; });
+  return { days: L.filter(d => d.date), fixed, total: (x.days || []).length };
+}
 async function runPlan(x) {
-  const days = (x.days || []).filter(d => d.date).sort((a, b) => a.date.localeCompare(b.date));
+  const RD = runDays(x), days = RD.days;
   const start = days.length ? days[0].date : x.starts ? etDay(Date.parse(x.starts)) : null;
   const end = days.length ? days[days.length - 1].date : x.ends ? etDay(Date.parse(x.ends) - 12 * 3600e3) : start;
   if (!start) return null;
@@ -6044,7 +6054,7 @@ async function runPlan(x) {
   // patamares de vitórias: os do Top Shot (packs aos 5, 9, 12…) quando a run do site tem outros (ex.: copiados da run anterior)
   const mw = (x.miles || []).map(m => +m[0]), sw = site ? (site.prizes || []).map(p => +p.wins) : [];
   const pzChg = !!(site && mw.length && JSON.stringify(mw) !== JSON.stringify(sw));
-  return { x, start, end, name: site ? site.name : name, id, site, rows, unknown: [...unknown], extend: site && (start < site.start_date || end > site.end_date), pzChg, pzFrom: sw, pzTo: mw };
+  return { x, fixed: RD.fixed, total: RD.total, start, end, name: site ? site.name : name, id, site, rows, unknown: [...unknown], extend: site && (start < site.start_date || end > site.end_date), pzChg, pzFrom: sw, pzTo: mw };
 }
 // patamares de vitórias da run nova: os prémios por vitórias que o Top Shot dá (packs aos 5, 9, 12…); o valor de cada
 // um não vem (é um pack): fica o da run anterior pela ordem, senão 10/30/100 — acerta-se no Admin
@@ -6069,6 +6079,8 @@ async function runReviewSheet() {
       '<div class="row small" style="display:block">' + (P.site ? 'Já está no site' + (P.site.chain_run_id ? ' (ligada à blockchain)' : '') + '. ' : 'Ainda não está no site: vai ser criada. ') + withObj + ' de ' + P.rows.length + ' dias com objetivo.' + (P.extend ? ' As datas mudam para ' + dShort(P.start) + ' – ' + dShort(P.end) + '.' : '') + '</div>' +
       (P.unknown.length ? '<div class="note">Estatística que não conheço: ' + esc(P.unknown.join(', ')) + ' (esses objetivos ficam de fora).</div>' : '') +
       (x.daysErr ? '<div class="note">Não li os dias: ' + esc(x.daysErr) + '</div>' : '') +
+      (P.fixed ? '<div class="note">' + plural(P.fixed, 'dia vinha', 'dias vinham') + ' do Top Shot sem data ou com a data de outro: ' + (P.fixed > 1 ? 'ficaram' : 'ficou') + ' no dia a seguir, pela ordem de fecho. Confirma as datas.</div>' : '') +
+      (P.rows.length < P.total ? '<div class="note">O Top Shot tem ' + P.total + ' dias e só ' + P.rows.length + ' têm data.</div>' : '') +
       (rows ? '<ul class="list">' + rows + '</ul>' : '') +
       '<div class="row small" style="display:block"><b>Prémios da run</b>' + (x.qual ? ' (top ' + x.qual + ' qualifica)' : '') + ': ' + (x.bands.length ? bandTxt(x.bands) : '<span class="muted">o Top Shot não mostrou</span>') + '</div>' +
       (dayBands.length ? '<div class="row small" style="display:block"><b>Prémios de cada dia</b>: ' + bandTxt(dayBands) + '</div>' : '') +

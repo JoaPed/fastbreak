@@ -3759,5 +3759,16 @@
  " · chegar à final</span><div class=\"cup-g4\">": " · reach the final</span><div class=\"cup-g4\">",
  "<div class=\"cup-sc\"><div class=\"small\"><b>Guardados</b>: ": "<div class=\"cup-sc\"><div class=\"small\"><b>Kept</b>: ",
  " · vitória <b>": " · win <b>",
- "<div class=\"small muted\">Toca numa equipa se tens a certeza que passa.</div>": "<div class=\"small muted\">Tap a team if you are sure it goes through.</div>"
+ "<div class=\"small muted\">Toca numa equipa se tens a certeza que passa.</div>": "<div class=\"small muted\">Tap a team if you are sure it goes through.</div>",
+ "en-CA": null,
+ "America/New_York": null,
+ "dia vinha": "day came",
+ "dias vinham": "days came",
+ " do Top Shot sem data ou com a data de outro: ": " from Top Shot with no date or with another day's date: ",
+ "ficaram": "they were moved",
+ "ficou": "it was moved",
+ " no dia a seguir, pela ordem de fecho. Confirma as datas.</div>": " to the next day, by lock order. Check the dates.</div>",
+ "<div class=\"note\">O Top Shot tem ": "<div class=\"note\">Top Shot has ",
+ " dias e só ": " days and only ",
+ " têm data.</div>": " have a date.</div>"
 }
