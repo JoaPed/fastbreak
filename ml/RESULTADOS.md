@@ -266,3 +266,17 @@ média dos últimos 10 −5,9% · mediana dos últimos 10 −40,1% · **modelo +
 das estatísticas raras (desarmes 0,43 contra 0,52), porque prevê muitas vezes 0 e isso costuma acertar; mas falha a
 probabilidade dos jogos grandes. Para um objetivo do Fast Break (soma de 5 jogadores ≥ alvo) o que se soma são as
 médias, não as medianas. Fica o modelo.
+
+## 2026-11-30 · quem falta ao jogo (o máximo que as lesões podem dar; de trimestre a trimestre, desde out 2024)
+
+| Modelo | Melhoria média | 1 dia antes | 7 dias | 13 dias | pts | reb | ast | fg3 | fg3a | fgm | fga | ftm | fta | stl | blk | tov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| como agora | +3.14% | +3.0 | +3.1 | +3.3 | +4.7 | +4.0 | +3.1 | +2.0 | +3.4 | +4.6 | +5.7 | +2.1 | +2.3 | +2.1 | +0.6 | +2.9 |
+| + colegas que faltam no jogo | +5.02% | +4.9 | +5.0 | +5.1 | +7.8 | +6.2 | +5.0 | +3.1 | +6.0 | +7.4 | +10.6 | +3.0 | +3.3 | +2.7 | +1.0 | +4.2 |
+| + colegas e adversários que faltam | +5.02% | +4.9 | +5.0 | +5.1 | +7.8 | +6.1 | +5.0 | +3.1 | +6.0 | +7.4 | +10.6 | +2.9 | +3.3 | +2.7 | +1.0 | +4.2 |
+
+**Leitura (30 nov):** saber quem falta ao jogo é a coluna que mais ajuda até agora: +3,14% → +5,02%, em todas as
+estatísticas (pontos +4,7 → +7,8; lançamentos tentados +5,7 → +10,6) e em todas as antecedências. Quem falta no
+adversário não junta nada. É o máximo (usa quem faltou mesmo); no site viria do relatório de lesões. Atenção: o motor do
+site já sobe os colegas de quem está "Out" (mateBoost), por isso parte deste ganho o site já tem; ao ligar isto ao
+modelo é preciso não contar duas vezes.
