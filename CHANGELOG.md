@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — O botão do perfil abre a página **Tu**: a run em resumo, «Esta run» (prémios, dias, análise, runs anteriores) e «Conta» (perfil, preferências, dados, admin); cada uma abre com «‹ Tu» para voltar, sem saltos para outros separadores.
 - **João** — Packs: o valor passa a vir das ofertas de cada Moment (ou do preço médio de venda), nunca de low asks absurdos; tocar num pack abre a ficha numa folha; em cima fica só «N packs valem muito a pena · Ver» e o diagnóstico da leitura vai para o Admin. Leitor v51 (é preciso ler os packs outra vez).
 - **João** — Jornada: um jogador em dúvida mostra o que faz **se jogar** (antes aparecia a média já cortada pela hipótese de faltar: o Wemby a 50% com 6 ressaltos em vez de 12); o plano continua a contar com a dúvida.
 - **João** — Lesões: a tarefa passa a ser lançada também pelo Supabase (o GitHub saltou os arranques um dia inteiro e o Murray questionável não apareceu). Correr o `schema.sql`.
