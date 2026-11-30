@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      48
+// @version      49
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,7 +24,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 48; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 49; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -51,7 +51,7 @@ if (Array.isArray(job.do) && job.do.includes('sonda')) {
     const url = String((u && u.url) || u || ''), r = await of.apply(this, arguments);
     try {
       if (/Distribution|Pack/i.test(url) && seen.length < 40) {
-        const m = url.replace(/^https?:\/\/[^/]+/, ''), body = o && typeof o.body === 'string' ? o.body.slice(0, 400) : (u && u.method ? '(Request)' : '');
+        const m = url.replace(/^https?:\/\/[^/]+/, ''), bb = o && o.body; let body = typeof bb === 'string' ? bb : bb && (bb instanceof Uint8Array || bb instanceof ArrayBuffer) ? new TextDecoder().decode(bb) : (u && u.method ? '(Request)' : ''); body = String(body || '').slice(0, 400);
         let keys = ''; try { const j = await r.clone().json(); keys = Object.keys(j || {}).slice(0, 15).join(','); } catch (e) {}
         seen.push({ m, body, st: r.status, keys }); try { sessionStorage.setItem('fb-sonda', JSON.stringify(seen)); } catch (e) {} show();
       }
@@ -318,12 +318,17 @@ async function readPacks(test) {
   const diag = {}, note = (k, ok, v) => { const g = diag[k] = diag[k] || { ok: 0, fail: 0 }; if (ok) { g.ok++; if (!g.keys && v && typeof v === 'object') g.keys = Object.keys(v).slice(0, 12).join(','); } else { g.fail++; if (!g.err) g.err = String((v && v.message) || v).slice(0, 80); } };
   const forms = id => [{ product: 'nba', distributionId: id }, { distributionId: id }, { product: 'nba', id }, { id }, { product: 'nba', distributionIds: [id] }];
   const good = {};
+  const viaSite = async (m, body) => {
+    const r = await fetch('/api/atlas/atlas.v1.' + m, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json', 'connect-protocol-version': '1' }, body: JSON.stringify(body) });
+    if (!r.ok) { let t = ''; try { const j = await r.json(); t = ' ' + String(j.message || j.code || '').slice(0, 60); } catch (e) {} throw new Error(m.split('/').pop() + ' ' + r.status + ' (site)' + t); }
+    return r.json();
+  };
   const dc = async (k, m, body) => {
     const id = body.distributionId, extra = Object.assign({}, body); delete extra.distributionId;
     const L = good[k] != null ? [good[k]] : forms(id).map((_, i) => i);
     let last = null;
     for (const i of L) {
-      try { const r = await call(m, Object.assign({}, forms(id)[i], extra)); if (good[k] == null) { good[k] = i; (diag[k] = diag[k] || { ok: 0, fail: 0 }).form = Object.keys(forms(id)[i]).join('+'); } note(k, true, r); return r; }
+      try { const bd = Object.assign({}, forms(id)[i], extra); let r; try { r = await viaSite(m, bd); } catch (e1) { if (/ 401| 403| 404/.test(String(e1.message))) r = await call(m, bd); else throw e1; } if (good[k] == null) { good[k] = i; (diag[k] = diag[k] || { ok: 0, fail: 0 }).form = Object.keys(forms(id)[i]).join('+'); } note(k, true, r); return r; }
       catch (err) { last = err; if (!/ 400/.test(String(err.message))) break; }
     }
     note(k, false, last); return null;

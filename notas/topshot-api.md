@@ -88,6 +88,11 @@ Um pack é uma **distribution** (`DistributionService`). Tudo com `product:'nba'
 - Circulação de cada edição (`SearchEditions`/`GetEdition`): `maxMintSize`, `numMinted`, `numOwned`, `numBurned`, `numLocked`,
   `numHiddenInPacks`, `effectiveSupply` (e da própria conta: userOwnedCount, userLockedCount, userListedCount).
 - A API pública com estes nomes ainda não foi testada (a página usou a privada).
+- Sonda de 30 nov (leitor v48): a página dos packs chama tudo pelo próprio domínio, `https://nbatopshot.com/api/atlas/atlas.v1.<Serviço>/<Método>`
+  (com os cookies da sessão), e respondem 200: GetDistributionPackOdds [slots, combined, depth, packCount, remainingPackCount, byPlayer,
+  bySet, byTier, byParallel, bySetParallel], GetDistributionContentSummary [distributionId, unopenedCount, remainingByTier,
+  originalCountsByTier, totalPackCount, ownedCount, unavailableCount], GetDistributionEditions [editions, totalCount],
+  GetDistributionListingDistribution [prices]. Pela api.production…/atlas.v1. davam 400.
 - Leitor v41 (30 nov): lê até 480 packs à venda no mercado + os da loja, e os detalhes de até 300 (3 pedidos cada). Valor
   esperado = Σ por posição do low ask médio do que falta sair; hipótese de ≥ 1 Rare/Legendary = 1 − Π(1 − p da posição).
 
