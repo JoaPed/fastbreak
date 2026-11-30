@@ -268,10 +268,15 @@ function pickProbs(e, date) {
 }
 // ---- dobradinha do dia: duas apostas de jogos diferentes com odd perto de 2 (escolhida às 7h pela leitura das odds)
 // e a escada da run: sobe um degrau quando bate, volta ao 1 quando falha ----
+// a escada continua de uma run para a seguinte (degrau do dia anterior, mesmo noutra run: pedido do João, 30 nov);
+// as contas de "nesta run" (melhor, recomeços, quantas bateram) são só desta run
 function dobraLadder(upTo) {
   let step = 1, best = 0, restarts = 0, n = 0, hit = 0, pSum = 0;
-  S.days.filter(d => d.date < upTo).forEach(d => { const x = S.dobra[d.date]; if (!x || !x.res) return;
-    n++; pSum += x.p; if (x.res === 'win') { hit++; best = Math.max(best, step); step = step >= 8 ? 1 : step + 1; } else { best = Math.max(best, step - 1); restarts++; step = 1; } });
+  const first = (S.days[0] || {}).date || upTo, all = Object.assign({}, S.dobraPrev || {}, S.dobra || {});
+  Object.keys(all).filter(d => d < upTo).sort().forEach(d => { const x = all[d]; if (!x || !x.res) return;
+    const here = d >= first;
+    if (here) { n++; pSum += x.p; }
+    if (x.res === 'win') { if (here) { hit++; best = Math.max(best, step); } step = step >= 8 ? 1 : step + 1; } else { if (here) { best = Math.max(best, step - 1); restarts++; } step = 1; } });
   return { step, best, restarts, n, hit, pSum };
 }
 const dbDec = v => { const t = (+v).toFixed(2); return LANG === 'en' ? t : t.replace('.', ','); };
@@ -472,7 +477,7 @@ const HELP = {
   dobra: ['Dobradinha do dia', '<ul class="help-list"><li>Duas apostas de <b>jogos diferentes</b> (quem ganha, handicap ou a linha de um jogador) que juntas pagam perto de 2 (entre 1,90 e 2,20).</li>' +
     '<li>Escolhe-se às 7h, na leitura das odds (SportsGameOdds): a hipótese de cada uma vem da odd justa (sem a margem das casas) e a das duas é a multiplicação. Fica o par que menos perde para a margem (hipótese × odd) e, em empate, o mais provável.</li>' +
     '<li>Fora: jogadores em dúvida no relatório de lesões, linhas com número inteiro (podem dar empate) e jogos a começar.</li>' +
-    '<li><b>Escada</b>: quando bate sobe um degrau (até 8); quando falha volta ao 1. Recomeça em cada run. No dia seguinte, às 7h, vê-se pelo placar e pelas fichas da ESPN se bateu.</li>' +
+    '<li><b>Escada</b>: quando bate sobe um degrau (até 8); quando falha volta ao 1. Continua de uma run para a seguinte. No dia seguinte, às 7h, vê-se pelo placar e pelas fichas da ESPN se bateu.</li>' +
     '<li>Com a margem das casas, a hipótese das duas costuma ficar entre 45% e 48%: é normal recomeçar muitas vezes.</li></ul>'],
   picks: ['Pick do dia', 'Dos picks do Fast Break de hoje (lidos no Top Shot quando o admin atualiza), o mais seguro: o favorito com as odds mais baixas, para dobrar os pontos do dia. A probabilidade vem das casas de apostas (linha de vitória do jogo; nos jogadores, as odds de pontos); «pessoal» é a % de quem já o escolheu no Top Shot. Sem odds, vai pela % do pessoal.'],
   mudar: ['Mudar o lineup', 'Toca no cadeado para fixar quem tem de jogar, no × para tirar alguém deste dia (fica um lugar livre: no + escolhes quem entra, ou deixas o plano escolher) e no + de Pôr no lineup para meter um jogador que o plano deixou de fora. O plano completa o resto e refaz a run a cada mudança. Em cima vês o que muda face à sugestão do plano: a vitória do dia, as vitórias esperadas na run, os prémios e os outros dias em que entra ou sai alguém (os usos gastos hoje deixam de estar lá). Para desfazer, toca outra vez no cadeado ou em Voltar à sugestão do plano.'],
@@ -769,7 +774,7 @@ function pickRun() {
   return S.runs[0] ? S.runs[0].id : null;
 }
 async function loadRun(runId) {
-  S.runId = runId; S.days = []; S.odds = {}; S.dobra = {}; S.x10 = {}; S.tv = {}; S.prevGames = {}; S.board = null; S.mine = { roster: {}, plan: {} }; S.mineLoaded = false; S.pendingUses = {}; S.lastSummary = '';
+  S.runId = runId; S.days = []; S.odds = {}; S.dobra = {}; S.dobraPrev = null; S.x10 = {}; S.tv = {}; S.prevGames = {}; S.board = null; S.mine = { roster: {}, plan: {} }; S.mineLoaded = false; S.pendingUses = {}; S.lastSummary = '';
   S.group = { profiles: [], summaries: [], members: [], chain: [] }; S.chainGames = [];
   try { localStorage.setItem('fb-run', runId || ''); localStorage.setItem('fb-run-act', (S.runs.find(r => r.active) || {}).id || ''); } catch (e) {}
   if (!runId) { schedule(); return; }
@@ -816,6 +821,8 @@ async function loadOdds() {
   if (!S.runId || !S.days.length) return false;
   const runId = S.runId, dates = S.days.map(d => d.date);
   const rows = await q(sb.from('odds_days').select('*').gte('date', dates[0]).lte('date', dates[dates.length - 1]));
+  // dobradinhas dos 60 dias antes da run (só essa parte do registo): a escada vem do dia anterior
+  if (!S.dobraPrev) try { const pv = await q(sb.from('odds_days').select('date,dobra:players->_dobra').gte('date', new Date(Date.parse(dates[0] + 'T12:00:00Z') - 60 * 864e5).toISOString().slice(0, 10)).lt('date', dates[0])); S.dobraPrev = {}; (pv || []).forEach(r => { const x = r.dobra || (r.players && r.players._dobra); if (x) S.dobraPrev[r.date] = x; }); } catch (e) { S.dobraPrev = {}; }
   S.oddsAt = Date.now();
   if (runId !== S.runId) return false;
   let changed = false;

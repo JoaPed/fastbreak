@@ -14,6 +14,8 @@ class Q {
   in(c, a) { this.f.push(r => a.map(String).includes(String(r[c]))); return this; }
   gte(c, v) { this.f.push(r => r[c] >= v); return this; }
   lte(c, v) { this.f.push(r => r[c] <= v); return this; }
+  lt(c, v) { this.f.push(r => r[c] < v); return this; }
+  gt(c, v) { this.f.push(r => r[c] > v); return this; }
   not(c, op, v) { this.f.push(r => r[c] != null); return this; }
   order(c, o) { this.ord = [c, !(o && o.ascending === false)]; return this; }
   limit(n) { this.lim = n; return this; }

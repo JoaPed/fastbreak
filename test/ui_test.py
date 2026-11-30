@@ -713,6 +713,15 @@ with sync_playwright() as pw:
     bold = c.first.locator('.db-leg .small b').all_inner_texts() if c.count() else []
     print('C5 dobradinha: equipas a negrito:', bold, '· ok' if bold[:2] == ['POR', 'DEN'] else '· ERRO')
     print('C5 dobradinha:', ct[:160], '· ok' if 'Degrau 2 de 8' in ct and 'Jokić +11,5 ressaltos' in ct and '2,05' in ct and 'POR' in ct and above else '· ERRO')
+    pg.close()
+    # a escada vem do dia anterior, mesmo de outra run: duas que bateram antes da run → degrau 4 (as contas da run ficam só desta)
+    T['odds_days'] += [{'date': d, 'players': {'_dobra': dict(dob, res='win')}, 'updated_at': d + 'T07:00:00Z'} for d in ('2026-10-17', '2026-10-18')]
+    pg = new_page(b, db); pg.set_viewport_size({'width': 390, 'height': 844})
+    pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
+    c2 = pg.locator('#tab-hoje .db-card:not(.x10-card)'); ct2 = c2.first.inner_text().replace('\n', ' | ') if c2.count() else ''
+    print('C5 escada do dia anterior:', ct2[-120:], '· ok' if 'Degrau 4 de 8' in ct2 and 'Nesta run: 1 de 1' in ct2 else '· ERRO')
     xc = pg.locator('#tab-hoje .x10-card'); xt = xc.first.inner_text().replace('\n', ' | ') if xc.count() else ''
     after = pg.evaluate("(() => { const a = document.querySelector('#tab-hoje .db-card:not(.x10-card)'), b = document.querySelector('#tab-hoje .x10-card'); return !!(a && b && (a.compareDocumentPosition(b) & 4)); })()")
     if xc.count(): xc.first.screenshot(path=str(shots / 'x10.png'))
