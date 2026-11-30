@@ -72,6 +72,13 @@ create table if not exists public.odds_days (
   updated_at timestamptz not null default now()
 );
 
+-- A leitura dos packs do Top Shot (feita no Admin, uma para o grupo todo): o site só a lê ao abrir Mercado → Packs
+create table if not exists public.packs_reads (
+  id text primary key default 'nba',
+  doc jsonb not null default '{}'::jsonb,           -- {v, at, n, list: [{id, t, img, price, la, asp, ev, left, tot, pR, pL, top}]}
+  updated_at timestamptz not null default now()
+);
+
 -- A linha de cada casa de apostas por dia (só para medir qual acerta mais; o site não lê isto)
 create table if not exists public.odds_books (
   date date primary key,
@@ -373,6 +380,7 @@ create trigger touch_alerts before insert or update on public.alerts for each ro
 alter table public.members enable row level security;
 alter table public.profiles enable row level security;
 alter table public.settings enable row level security;
+alter table public.packs_reads enable row level security;
 alter table public.job_state enable row level security;
 alter table public.runs enable row level security;
 alter table public.run_days enable row level security;
@@ -408,7 +416,7 @@ create policy profiles_update on public.profiles for update to authenticated usi
 do $$
 declare t text;
 begin
-  foreach t in array array['runs', 'run_days', 'nba_players', 'nba_teams', 'odds_days', 'injuries'] loop
+  foreach t in array array['runs', 'run_days', 'nba_players', 'nba_teams', 'odds_days', 'injuries', 'packs_reads'] loop
     execute format('drop policy if exists %I on public.%I', t || '_read', t);
     execute format('create policy %I on public.%I for select to authenticated using (public.is_member())', t || '_read', t);
     execute format('drop policy if exists %I on public.%I', t || '_admin', t);

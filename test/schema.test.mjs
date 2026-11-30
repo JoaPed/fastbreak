@@ -67,6 +67,10 @@ r = await as('service', `insert into public.job_state (key, value) values ('stat
 r = await as('service', `select value from public.job_state`); expect('tarefa automática lê o seu estado', r.rows?.length === 1, r);
 r = await as('service', `insert into public.nba_players (id, name) values ('1', 'Teste') on conflict (id) do update set name = excluded.name`); expect('tarefa automática escreve jogadores', !r.error, r);
 r = await as('b', `select * from public.job_state`); expect('membro não lê job_state', !!r.error || r.rows?.length === 0, r);
+// a leitura dos packs: o admin escreve, o grupo lê, um membro não altera
+r = await as('a', `insert into public.packs_reads (id, doc) values ('nba', '{"n":1}')`); expect('admin guarda a leitura dos packs', !r.error, r);
+r = await as('b', `select doc from public.packs_reads`); expect('membro lê os packs', r.rows?.length === 1, r);
+r = await as('b', `update public.packs_reads set doc = '{}'`); expect('membro não altera os packs', !r.error && !(r.rowCount > 0), r);
 r = await as('b', `select date from public.odds_days`); expect('membro lê odds', r.rows?.length === 1, r);
 r = await as('service', `insert into public.odds_books (date, players) values ('2026-10-20', '{"1":{"pts":{"fanduel":[20.5,0.52]}}}')`); expect('tarefa automática guarda as odds por casa', !r.error, r);
 r = await as('b', `select date from public.odds_books`); expect('membro não lê as odds por casa', !!r.error || r.rows?.length === 0, r);

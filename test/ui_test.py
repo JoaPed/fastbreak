@@ -3026,6 +3026,21 @@ with sync_playwright() as pw:
     print('Pz leitura comprimida:', nz, '· ok' if nz == 2 else '· ERRO')
     pg.close()
 
+    # P2 (30 nov): os packs lidos pelo admin ficam na tabela packs_reads; um membro vê-os em Mercado → Packs (sem o
+    # botão de ler) e a lista mostra 50 de cada vez
+    big = dict(PK, list=[dict(PK['list'][0], id='p%d' % k, t='Pack %03d' % k) for k in range(60)])
+    d2 = seeded(); T2 = d2['tables']; T2['members'].append({'user_id': 'u-eu', 'role': 'member'}); T2['profiles'].append({'user_id': 'u-eu', 'display_name': 'Rui', 'topshot_username': 'rui'})
+    T2['packs_reads'] = [{'id': 'nba', 'doc': big, 'updated_at': '2026-10-29T12:00:00Z'}]
+    pg = new_page(b, d2); pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(400); pg.click('#tab-mercado button[data-action="sub"][data-sub="packs"]'); pg.wait_for_timeout(2000)
+    n1 = pg.locator('#tab-mercado .pk-card').count(); rb = pg.locator('#tab-mercado button[data-action="ranks-go"]').count()
+    pg.click('#tab-mercado button[data-action="pk-more"]'); pg.wait_for_timeout(500); n2 = pg.locator('#tab-mercado .pk-card').count()
+    print('P2 packs do grupo (membro):', n1, '→', n2, '· botão de ler:', rb, '· ok' if n1 == 50 and n2 == 60 and rb == 0 else '· ERRO')
+    pg.close()
+
     # Q (30 nov): NBA Cup com "TBD": o plano conta com os cenários de quem passa e guarda Moments para o dia; quem tem
     # a certeza marca a equipa (fica no plano) e desmarca com outro toque
     dQ = seeded(); TQ = dQ['tables']; TQ['members'].append({'user_id': 'u-eu', 'role': 'admin'}); TQ['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'})

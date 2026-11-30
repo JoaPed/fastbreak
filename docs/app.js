@@ -1007,7 +1007,7 @@ function takeRanksHash() {
     S.pickNote = !d || !Array.isArray(d.accs) || (Array.isArray(d.do) && !d.do.includes('picks')) ? null : d.picks && Array.isArray(d.picks.ev) ? ' Picks: ' + d.picks.ev.length + ' jogos.' : d.picksErr ? ' Picks: não deu (' + d.picksErr + ').' : (+d.sv || 0) < 8 ? ' Picks: o script do Top Shot é antigo — se usas o automático (Tampermonkey/Userscripts), reinstala-o ou desliga-o e usa o favorito.' : ' Picks: nenhum aberto.';
     if (d && d.picks && Array.isArray(d.picks.ev)) { S.picksMine = d.picks; try { localStorage.setItem('fb-picks', JSON.stringify(d.picks)); } catch (e) {} delete d.picks; }
     if (d && d.hist && Array.isArray(d.hist.days)) { histTake(d.hist); delete d.hist; }
-    if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
+    if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; S.packsShared = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} if (S.role === 'admin') q(sb.from('packs_reads').upsert({ id: 'nba', doc: d.packs, updated_at: new Date().toISOString() })).catch(e => toast('Os packs não ficaram guardados para o grupo: ' + errText(e))); S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
     else if (d && d.packsErr) S.pickNote = (S.pickNote || '') + ' Packs: não deu (' + d.packsErr + ').';
     if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + plural(d.prorun.days.length, 'dia', 'dias') + ' com as regras.'; S.lastSummary = ''; delete d.prorun; }
     else if (d && d.histErr) S.pickNote = (S.pickNote || '') + ' Historic: não deu (' + d.histErr + ').';
@@ -1435,7 +1435,7 @@ function publishSummary() {
     days, next_p: v.days[0] ? Math.round(v.days[0].P * 1000) / 1000 : null,
   };
   const share = shareDoc(), accs = accSummaries();
-  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {}, S.packsMine && S.packsMine.at && Date.now() - Date.parse(S.packsMine.at) < 3 * 864e5 ? { packs: packsLite(S.packsMine) } : {});
+  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
   if (key === S.lastSummary) return;
@@ -4022,17 +4022,17 @@ function opUse(i) {
 // ---- Run ----
 // ---------- Packs (30 nov): os packs do Top Shot, lidos pelo leitor (Ler os packs), com o valor esperado ----------
 try { S.packsMine = JSON.parse(localStorage.getItem('fb-packs') || 'null'); } catch (e) { S.packsMine = null; }
-// para o grupo vai só um resumo (para o site não ficar pesado a abrir): os 80 packs com mais valor que ainda têm o
-// que abrir, com os 3 melhores jogadores de cada; a lista toda fica só neste telemóvel
-function packsLite(P) {
-  const r = x => { const v = packVal(x); return v ? v.r : -9; };
-  const L = (P.list || []).filter(x => x.left == null || x.left > 0).sort((a, b) => r(b) - r(a)).slice(0, 80).map(x => Object.assign({}, x, { top: (x.top || []).slice(0, 3) }));
-  return Object.assign({}, P, { list: L, lite: (P.list || []).length });
-}
 S.pkView = { sort: 'valor', show: 'todos', max: 0 }; try { Object.assign(S.pkView, JSON.parse(localStorage.getItem('fb-pkv') || '{}')); } catch (e) {}
 // a leitura mais recente do grupo (a minha ou a partilhada por alguém)
+// a leitura do grupo (tabela packs_reads): só se vai buscar ao abrir Mercado → Packs (ou o aviso da Jornada), não ao abrir o site
+function loadPacksShared(force) {
+  if (!sb || S.packsLoading || (!force && S.packsAt && Date.now() - S.packsAt < 10 * 6e4)) return;
+  S.packsLoading = true;
+  q(sb.from('packs_reads').select('doc,updated_at').eq('id', 'nba')).then(rows => { const d = rows && rows[0] && rows[0].doc; if (d && Array.isArray(d.list)) S.packsShared = d; })
+    .catch(() => {}).finally(() => { S.packsLoading = false; S.packsAt = Date.now(); if (S.tab === 'mercado' && subOf('mercado') === 'packs') renderPlantel('mercado'); else if (S.tab === 'hoje' && groupPacks()) render(); });
+}
 function groupPacks() {
-  const docs = [S.packsMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.packs)).filter(d => d && d.at && Array.isArray(d.list));
+  const docs = [S.packsMine, S.packsShared].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.packs)).filter(d => d && d.at && Array.isArray(d.list));
   return docs.sort((p, q) => String(q.at).localeCompare(String(p.at)))[0] || null;
 }
 // quanto vale em média o que sai, contra o preço (na loja se ainda há, senão o low ask do mercado)
@@ -4041,15 +4041,17 @@ function packPrice(x) { const loja = x.price > 0 && (x.avail == null || x.avail 
 function packVal(x) { const pr = packPrice(x); if (!pr || !(x.ev > 0)) return null; const r = x.ev / pr.c - 1; return { pr, r, good: r >= PACK_GOOD && x.ev - pr.c >= PACK_GOOD_C }; }
 // Jornada: um aviso só quando um pack lido nos últimos 3 dias vale muito a pena (+30% e $5); leva a Jogadores → Packs
 function packsNote() {
+  if (!S.packsAt && !S.packsNoteT) S.packsNoteT = setTimeout(() => loadPacksShared(), 6000); // depois de o site abrir, uma vez
   const P = groupPacks(); if (!P || Date.now() - Date.parse(P.at) > 3 * 864e5) return '';
   const g = P.list.filter(x => (packVal(x) || {}).good); if (!g.length) return '';
   return '<button class="note info pk-note" type="button" data-action="goto" data-tab="mercado" data-sub="packs"><span><b>' + (g.length === 1 ? 'Um pack vale muito a pena' : g.length + ' packs valem muito a pena') + '</b>: ' + g.slice(0, 2).map(x => esc(x.t)).join(', ') + '</span><span aria-hidden="true">›</span></button>';
 }
 // Jogadores → Packs (30 nov: era uma aba; passou para junto de Comprar e Vender)
 function packsHtml() {
+  loadPacksShared();
   const P = groupPacks();
-  const btn = '<button class="btn primary small" type="button" data-action="ranks-go" data-do="pk">' + (P ? 'Ler outra vez' : 'Ler os packs') + '</button>';
-  if (!P) return '<div class="card pad"><h2 class="sec-h" style="margin:0 0 6px">Packs</h2><div class="small muted">Ainda ninguém do grupo leu os packs. O leitor abre o Top Shot com a tua sessão, lê todos os packs (na loja e no mercado) e volta.</div><div style="margin-top:10px">' + btn + '</div></div>';
+  const btn = S.role === 'admin' ? '<button class="btn primary small" type="button" data-action="ranks-go" data-do="pk">' + (P ? 'Ler outra vez' : 'Ler os packs') + '</button>' : '';
+  if (!P) return '<div class="card pad"><h2 class="sec-h" style="margin:0 0 6px">Packs</h2><div class="small muted">' + (S.packsLoading ? 'A carregar os packs…' : S.role === 'admin' ? 'Ainda não leste os packs. O leitor abre o Top Shot com a tua sessão, lê todos os packs (na loja e no mercado) e volta; fica para o grupo todo.' : 'O admin ainda não leu os packs.') + '</div><div style="margin-top:10px">' + btn + '</div></div>';
   const all = P.list.map(x => Object.assign({ v: packVal(x) }, x)), good = all.filter(x => x.v && x.v.good), K = S.pkView;
   // filtros (juntam-se) e ordem: o que mostra, preço máximo e como ordena
   const show = { todos: () => true, valem: x => x.v && x.v.r > 0, loja: x => x.v && x.v.pr.w === 'loja', mercado: x => x.v && x.v.pr.w === 'mercado' };
@@ -4072,7 +4074,7 @@ function packsHtml() {
       '<div class="pk-more small">' + [leftTxt(x), x.asp ? 'ASP do pack ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' à venda no mercado' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'valor com ' + x.evSlots + ' de ' + x.slots + ' posições (faltam preços)' : ''].filter(Boolean).join(' · ') + top(x) + '</div></details>'; };
   return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + (L.length < all.length ? L.length + ' de ' : '') + plural(all.length, 'pack', 'packs') + ' · lidos ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
     (good.length ? '<div class="note info"><b>Valem muito a pena</b> (+30% e $5 ou mais): ' + good.map(x => esc(x.t)).join(', ') + '.</div>' : '<div class="small muted pk-none">Nenhum vale muito mais do que custa (+30% e $5).</div>') +
-    tools + (L.length ? '<div class="card pk-list">' + L.map(card).join('') + '</div>' : '<div class="small muted pk-none">Nenhum pack com estes filtros.</div>') +
+    tools + (L.length ? '<div class="card pk-list">' + L.slice(0, S.pkMore || 50).map(card).join('') + '</div>' + (L.length > (S.pkMore || 50) ? '<button class="btn small pk-moreb" type="button" data-action="pk-more">Ver mais ' + Math.min(50, L.length - (S.pkMore || 50)) + ' de ' + (L.length - (S.pkMore || 50)) + '</button>' : '') : '<div class="small muted pk-none">Nenhum pack com estes filtros.</div>') +
     '<div class="small muted pk-foot">Valor esperado = o low ask médio do que ainda pode sair em cada posição do pack. Toca num pack para ver os melhores jogadores.</div>';
 }
 function renderRun() {
@@ -6193,6 +6195,7 @@ function adminHtml(run) {
     // três leituras (pedido do João): a run quando sai, o dia a dia de manhã, os preços de 3 em 3 dias
     '<div class="ts-read"><button class="btn primary" type="button" data-action="ranks-go" data-do="ranks,picks,lu,hist">Dia a dia</button><span class="small muted">Classificação, picks, lineups e Historic. Todas as manhãs, 1–2 minutos.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="' + (edOn() ? 'px,ed' : 'px') + ',pro,hpx">Preços</button><span class="small muted">Jogadores' + (edOn() ? ' e cartas (ASP)' : '') + ', Pro e lendas do Historic. De 3 em 3 dias, 5–8 minutos.</span></div>' +
+    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pk">Packs</button><span class="small muted">Todos os packs à venda, para o grupo todo (Mercado → Packs). 3 a 5 minutos.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="run,hist">Run nova</button><span class="small muted">Quando sai uma run: a Classic, o Historic e o Pro, com os prémios.</span></div>' +
     '<div class="small muted">No Top Shot toca no favorito <b>FB lugares</b> e depois em <b>Leaderboard</b>. <a href="' + siteBase() + 'lugares.html" target="_blank" rel="noopener">Como instalar</a></div></div>');
   out.push(jobsCard());
@@ -8175,6 +8178,7 @@ document.addEventListener('click', async e => {
     case 'h-card': hCardSheet(b.dataset.day, id); break;
     case 'prio': S.mine.plan.prio = b.dataset.v; saveMine(); schedule(); renderAjustes(); toast('Prioridade guardada: o plano foi refeito.'); break;
     // NBA Cup: quem passa (o plano conta com essas equipas nos dias com "TBD")
+    case 'pk-more': S.pkMore = (S.pkMore || 50) + 50; renderPlantel('mercado'); break;
     case 'cup-pick': { if (!S.mine) break; const c = (S.mine.plan.cup = S.mine.plan.cup || {}), L = (c[b.dataset.l] = (c[b.dataset.l] || []).slice()); const on = L[+b.dataset.i] === b.dataset.t; if (on) L[+b.dataset.i] = null; else L[+b.dataset.i] = b.dataset.t; saveMine(); schedule(); render(); toast(on ? b.dataset.t + ': volta a contar com as hipóteses.' : b.dataset.t + ' passa de certeza: o plano foi refeito.'); break; }
     case 'hold-undo': holdUndoSheet(b.dataset.acc, b.dataset.date, b.dataset.i); break;
     case 'hold-undo-ok': holdUndoOk(b.dataset.acc, b.dataset.date, b.dataset.i); break;

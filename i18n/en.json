@@ -3779,5 +3779,12 @@
  "final": "final",
  "gzip": null,
  "#fbranks=": null,
- "Não consegui abrir a leitura (comprimida).": "Could not open the (compressed) reading."
+ "Não consegui abrir a leitura (comprimida).": "Could not open the (compressed) reading.",
+ "Os packs não ficaram guardados para o grupo: ": "The packs were not saved for the group: ",
+ "<div class=\"card pad\"><h2 class=\"sec-h\" style=\"margin:0 0 6px\">Packs</h2><div class=\"small muted\">": null,
+ "A carregar os packs…": "Loading the packs…",
+ "Ainda não leste os packs. O leitor abre o Top Shot com a tua sessão, lê todos os packs (na loja e no mercado) e volta; fica para o grupo todo.": "You have not read the packs yet. The reader opens Top Shot with your session, reads every pack (shop and market) and comes back; it is shared with the whole group.",
+ "O admin ainda não leu os packs.": "The admin has not read the packs yet.",
+ "<button class=\"btn small pk-moreb\" type=\"button\" data-action=\"pk-more\">Ver mais ": "<button class=\"btn small pk-moreb\" type=\"button\" data-action=\"pk-more\">See ",
+ "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pk\">Packs</button><span class=\"small muted\">Todos os packs à venda, para o grupo todo (Mercado → Packs). 3 a 5 minutos.</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pk\">Packs</button><span class=\"small muted\">Every pack for sale, for the whole group (Market → Packs). 3 to 5 minutes.</span></div>"
 }
