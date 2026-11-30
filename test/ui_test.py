@@ -64,8 +64,9 @@ def go_sub(pg, tab, sub):  # o botão do perfil abre a página "Tu"; cada linha 
     pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-me button[data-action="goto"][data-tab="' + tab + '"][data-sub="' + sub + '"]'); pg.wait_for_timeout(200)
 def go_run(pg, sub='premios'):
     go_sub(pg, 'run', sub)
-def go_aj(pg):
-    go_sub(pg, 'ajustes', 'perfil')
+def go_aj(pg):  # os Ajustes na parte em que se estava (como antes)
+    sub = pg.evaluate("(() => { try { return (JSON.parse(localStorage.getItem('fb-sub') || '{}').ajustes) || 'perfil'; } catch (e) { return 'perfil'; } })()")
+    go_sub(pg, 'ajustes', sub if sub in ('perfil', 'prefs', 'admin', 'dados') else 'perfil')
 
 def new_page(b, db):
     pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
