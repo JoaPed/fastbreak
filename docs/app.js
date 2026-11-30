@@ -4054,7 +4054,7 @@ function packsNote() {
 function packDiag(P) {
   if (S.role !== 'admin' || !P.diag) return '';
   const nEv = P.list.filter(x => x.ev > 0).length, g = Object.entries(P.diag).map(([k, v]) => k + ' ' + v.ok + '/' + (v.ok + v.fail) + (v.fail && v.err ? ' (' + esc(v.err) + ')' : '') + (v.form ? ' <span class="muted">{' + esc(v.form) + '}</span>' : '') + (v.keys ? ' <span class="muted">[' + esc(v.keys) + ']</span>' : ''));
-  return '<div class="note' + (nEv ? '' : ' warn') + ' small"><b>Leitura' + (P.test ? ' de teste' : '') + '</b>: valor em ' + nEv + ' de ' + P.list.length + ' packs. ' + g.join(' · ') + '</div>';
+  return '<div class="note pk-diag' + (nEv ? '' : ' warn') + ' small"><b>Leitura' + (P.test ? ' de teste' : '') + '</b>: valor em ' + nEv + ' de ' + P.list.length + ' packs. ' + g.join(' · ') + '</div>';
 }
 function packsHtml() {
   loadPacksShared();

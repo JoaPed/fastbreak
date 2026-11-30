@@ -1587,3 +1587,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .me-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
 .me-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 58px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .me-tile b { font-size: 15px; } .me-tile small { font-size: 12px; }
+
+/* diagnóstico da leitura dos packs (Admin): as listas de campos partem a linha em vez de alargar a página */
+.pk-diag { overflow-wrap: anywhere; min-width: 0; }

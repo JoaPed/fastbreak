@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — Admin: o diagnóstico da leitura dos packs já não alarga a página (as listas partem a linha).
 - **João** — Tu com várias contas: uma linha por conta com vitórias, esperadas e a % de cada prémio. Jogadores: os números voltam a cada dia (quanto do alvo do dia o jogador faz, em %).
 - **João** — O botão do perfil abre a página **Tu**: a run em resumo (toca para os prémios) e uma grelha com Dias, Análise, Runs anteriores, Preferências, Perfil, Admin e Dados, tudo à vista; cada uma abre com «‹ Tu» para voltar.
 - **João** — Packs: o valor passa a vir das ofertas de cada Moment (ou do preço médio de venda), nunca de low asks absurdos; tocar num pack abre a ficha numa folha; em cima fica só «N packs valem muito a pena · Ver» e o diagnóstico da leitura vai para o Admin. Leitor v51 (é preciso ler os packs outra vez).
