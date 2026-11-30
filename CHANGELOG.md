@@ -3,6 +3,9 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-11-30
+- **João** — Plano: nos dias que ainda não têm odds, as médias de cada jogador passam a ser corrigidas pelo modelo de machine learning (treinado com 5 épocas; descanso, viagens, adversário, colegas em falta, forma), que nos dias das nossas runs escolheu lineups que ganharam mais vezes. Atualiza-se todas as manhãs. Com odds, mandam as odds. Para voltar ao de antes: Ajustes → Preferências → Previsão dos dias sem odds → Só médias.
+
 ## 2026-11-29
 - **João** — Jogos de hoje: o placar volta a atualizar durante os jogos (a ESPN devolvia o placar guardado de há minutos; e um pedido pendurado deixava-o parado).
 - **João** — Experiência de machine learning na pasta `ml/` (não muda o site): um modelo que prevê as estatísticas dos jogadores para os dias ainda sem odds, comparado com o motor atual (ver `ml/README.md` e `ml/RESULTADOS.md`).

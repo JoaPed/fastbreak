@@ -3,7 +3,8 @@
 **Pergunta:** para os dias da run que ainda não têm odds (de 2 a 13 dias à frente), um modelo de machine learning
 prevê melhor o que cada jogador vai fazer do que as médias do motor atual? E isso dá mais dias ganhos?
 
-Isto é só uma experiência: **não mexe no site**. Se um dia compensar, passa-se o modelo para o `docs/core.js`.
+Desde 30 nov 2026 **o site usa-o** nos dias que ainda não têm odds (ver "No site", em baixo). Pode desligar-se em
+Ajustes → Preferências → "Previsão dos dias sem odds" → Só médias.
 
 ## Como funciona (4 passos)
 
@@ -36,6 +37,23 @@ dados.json.gz  →  tabela.py  →  treinar.py  →  decisao.cjs
    node ml/decisao.cjs            # alvos 0,97 × os 5 melhores do plantel
    MODE=real node ml/decisao.cjs  # os alvos reais de cada dia
    ```
+
+## No site (todos os dias, sem deixar o site lento)
+
+```
+tarefa "Modelo (ML) - previsões" (GitHub, 07:41 UTC)          site
+ backtest-data.mjs → tabela.py → prever.py → docs/data/ml.json → motor (docs/core.js)
+ (jogos + calendário)  (treino)   (próximos 14 dias)
+```
+
+- O treino e as previsões correm na tarefa do GitHub (~1 h por dia), nunca no telemóvel.
+- `prever.py` treina com tudo o que já se jogou e prevê os jogos dos próximos 14 dias. Para cada jogador, dia e
+  estatística escreve um **fator** = previsão do modelo ÷ previsão do motor (só médias), entre 0,5 e 2.
+- O site lê esse ficheiro pequeno e multiplica as médias pelo fator, nos dias sem linha das odds. Com odds, mandam
+  as odds (medido: são melhores). O resto do motor (lesões, colegas, usos, otimizador) fica igual.
+- Previsões com mais de 4 dias não contam (se a tarefa parar, o site volta às médias sozinho).
+- Testar no passado: `python3 ml/prever.py /tmp/ml.json --corte 2026-11-10` (treina só até esse dia e compara com
+  o que aconteceu nos 14 dias seguintes).
 
 ## As colunas (o que o modelo sabe)
 
