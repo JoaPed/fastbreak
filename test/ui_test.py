@@ -3036,7 +3036,7 @@ with sync_playwright() as pw:
     on2 = pg.locator('#tab-hoje .cup-card .cup-t.on').count()
     pills = pg.locator('#tab-hoje .pill.duv').all_inner_texts()
     logos = pg.locator('#tab-hoje .cup-card .cup-t .tlogo').count()
-    okQ = '4 dez' in card and '8 dez · dia' in card and 'sex' not in card and ':00' not in card and logos >= 16 and 'Guardados' in card and nsc >= 2 and len(on1) == 1 and '✓' in on1[0] and tq in saved and on2 == 0 and 'Cup' in pills
+    okQ = '4 dez' in card and 'meias · dia 11' in card and '8 dez' not in card and 'sex' not in card and ':00' not in card and logos >= 16 and 'Guardados' in card and nsc >= 2 and len(on1) == 1 and '✓' in on1[0] and tq in saved and on2 == 0 and 'Cup' in pills
     print('Q NBA Cup com cenários:', card[:260], '· cenários', nsc, '· certeza', on1, saved, '· depois', on2, '· ok' if okQ else '· ERRO')
     pg.close()
     b.close()

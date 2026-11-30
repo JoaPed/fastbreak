@@ -191,15 +191,14 @@ function cupCard(date) {
   const day = (S.days || []).find(d => d.date === date);
   if (!(date === CUP.sfDate || date === CUP.fDate) || !cupTbd(day)) return '';
   const B = cupBracket(), lvl = date === CUP.sfDate ? 'qf' : 'sf';
-  // só a data e o dia da run (sem horas nem dia da semana)
-  const when = dt => { const di = S.days.findIndex(d => d.date === dt); return dShort(dt) + (di >= 0 ? ' · dia ' + (di + 1) : ''); };
+  const when = dt => { const di = S.days.findIndex(d => d.date === dt); return di >= 0 ? 'dia ' + (di + 1) : dShort(dt); }; // o dia da run (a data só se não for da run)
   const btn = (l, g, t, p, side) => { const on = g.sure === t, out = g.done && !(p > 0), lab = g.done ? (p > 0 ? 'passou' : 'fora') : on ? '✓' : pct(p);
     return '<button type="button" class="cup-t' + (side ? ' ' + side : '') + (on ? ' on' : '') + (out ? ' out' : '') + '" data-action="cup-pick" data-l="' + l + '" data-i="' + g.i + '" data-t="' + t + '"' + (g.done ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + t + ' ' + lab + '">' +
       teamLogo(t) + '<span class="cup-tn">' + t + '</span><b class="num">' + lab + '</b></button>'; };
   const qfRow = g => '<div class="cup-m">' + btn('qf', g, g.a, g.pw[g.a], 'l') + '<span class="cup-vs">vs</span>' + btn('qf', g, g.h, g.pw[g.h], 'r') + '</div>';
   // cada lado do quadro: os dois quartos e a meia (a hipótese de cada equipa chegar à final)
   const half = (s, k) => { const [i, j] = CUP.sf[k];
-    return '<div class="cup-half"><div class="cup-lbl">Quartos <span>' + when(B.qf[i].dt) + (B.qf[i].dt !== B.qf[j].dt ? ' e ' + when(B.qf[j].dt) : '') + '</span></div>' + qfRow(B.qf[i]) + qfRow(B.qf[j]) +
+    return '<div class="cup-half"><div class="cup-lbl">Quartos <span>' + when(B.qf[i].dt) + (when(B.qf[i].dt) !== when(B.qf[j].dt) ? ' e ' + when(B.qf[j].dt) : '') + '</span></div>' + qfRow(B.qf[i]) + qfRow(B.qf[j]) +
       '<div class="cup-lbl">Meia <span>' + when(CUP.sfDate) + ' · chegar à final</span></div><div class="cup-semi">' +
       s.teams.slice().sort((a, b) => s.reach[b] - s.reach[a]).map(t => btn('sf', s, t, s.reach[t], 'c')).join('') + '</div></div>'; };
   const v = view(), d = v && v.days.find(x => x.date === date), sc = (d && d.scen) || [];
