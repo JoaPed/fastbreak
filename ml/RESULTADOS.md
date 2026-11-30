@@ -220,3 +220,41 @@ As maiores "vantagens" do modelo (para ver se são notícias que lhe faltavam):
 - 2026-11-20 Bilal Coulibaly stl mais 0.5 · modelo 1.2 · valor +99% · fez 2
 - 2026-11-27 Bobby Portis fg3 mais 0.5 · modelo 1.3 · valor +95% · fez 1
 - 2026-11-18 John Collins blk mais 0.5 · modelo 1.0 · valor +93% · fez 1
+
+## 2026-11-30 · minutos primeiro (de trimestre a trimestre, desde out 2024)
+
+Erro médio dos minutos: modelo 5.24 min · média dos últimos 5 jogos 5.49 min.
+
+| Modelo | Melhoria média | pts | reb | ast | fg3 | fg3a | fgm | fga | ftm | fta | stl | blk | tov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| como agora | +3.14% | +4.7 | +4.0 | +3.2 | +2.0 | +3.4 | +4.6 | +5.7 | +2.2 | +2.3 | +2.1 | +0.6 | +2.9 |
+| + minutos previstos | +2.91% | +4.3 | +3.7 | +3.1 | +1.9 | +3.3 | +4.1 | +5.0 | +2.1 | +2.4 | +1.9 | +0.3 | +2.8 |
+
+## 2026-11-30 · dispersão de cada jogador (de trimestre a trimestre, desde out 2024)
+
+| Estatística | NLL k fixo | NLL motor (kOf) | NLL modelo | Melhoria vs motor | Cobertura 1 dp motor | modelo |
+|---|---|---|---|---|---|---|
+| pts | 2.2902 | 2.2810 | 2.2663 | +0.0147 | 66% | 71% |
+| reb | 1.3863 | 1.3800 | 1.3709 | +0.0090 | 67% | 71% |
+| ast | 1.0092 | 1.0098 | 1.0054 | +0.0044 | 71% | 73% |
+| fg3 | 0.5387 | 0.5411 | 0.5443 | -0.0032 | 74% | 76% |
+| fg3a | 1.0866 | 1.0761 | 1.0813 | -0.0052 | 74% | 73% |
+| fgm | 1.3185 | 1.3145 | 1.3020 | +0.0125 | 67% | 71% |
+| fga | 1.8119 | 1.8004 | 1.7749 | +0.0255 | 66% | 71% |
+| ftm | 0.9744 | 0.9792 | 0.9795 | -0.0004 | 79% | 79% |
+| fta | 1.1755 | 1.1758 | 1.1714 | +0.0044 | 76% | 78% |
+| stl | 0.4000 | 0.4027 | 0.4009 | +0.0018 | 78% | 79% |
+| blk | 0.0512 | 0.0527 | 0.0515 | +0.0013 | 83% | 84% |
+| tov | 0.6052 | 0.6085 | 0.6048 | +0.0037 | 73% | 74% |
+
+NLL média: o modelo da dispersão fica +0.0057 melhor que o motor por jogo (positivo = melhor).
+
+**Leitura (30 nov):**
+- **Minutos primeiro:** o modelo dos minutos acerta mais que a média dos últimos 5 (erro 5,2 contra 5,5 min), mas dá-lo
+  ao modelo das estatísticas **piora** (+3,14% → +2,91%): o modelo já tira os minutos das mesmas colunas e a previsão
+  de minutos só junta ruído. Posto de parte.
+- **Dispersão por jogador:** um pouco melhor nos pontos, ressaltos e lançamentos (o motor dá um intervalo um pouco
+  estreito demais: 66% dos jogos dentro de 1 desvio-padrão, devia ser 68%), igual ou pior nos triplos e lances livres.
+  Ganho pequeno (NLL −0,6% nos pontos); fica por agora a do motor (kOf). Voltar a ver com as lesões.
+- **Jogadores que se influenciam:** correlação dos erros entre colegas no mesmo jogo 0,00–0,05 e entre adversários
+  0,01–0,03 (340 mil pares, 1 dia antes). Quase independentes: não compensa mexer no motor.
