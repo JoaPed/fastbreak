@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — Jornada: um jogador em dúvida mostra o que faz **se jogar** (antes aparecia a média já cortada pela hipótese de faltar: o Wemby a 50% com 6 ressaltos em vez de 12); o plano continua a contar com a dúvida.
 - **João** — Lesões: a tarefa passa a ser lançada também pelo Supabase (o GitHub saltou os arranques um dia inteiro e o Murray questionável não apareceu). Correr o `schema.sql`.
 - **João** — Packs mais bonitos: preços em pastilhas, «vale em média» contra «custa», barra do que falta abrir e, ao abrir um pack, quanto falta de cada raridade (como no Top Shot). Os melhores jogadores numa linha cada, com uma barra do que falta sair. Sai a sonda e a leitura de teste do Admin (leitor v50).
 - **João** — Packs: os filtros de loja, mercado e preço já funcionam sem o valor; aparece o low ask do pack; leitura de teste (12 packs) no Admin com o diagnóstico de cada pedido. Leitor v49: os detalhes dos packs vão pelo próprio site do Top Shot (como a página); tenta várias formas dos pedidos dos detalhes e tem uma sonda (Admin) que apanha os pedidos que a página do Top Shot faz aos packs.

@@ -2167,7 +2167,9 @@ function topLineupCard(r, day, mine, live) {
 function objVals(md, pi, live) {
   return (md.objs || []).map((o, k) => {
     const info = (md.info[pi] || [])[k] || {}, st = live ? info.liveState : null;
-    const v = st === 'fim' ? info.known : st === 'jogo' ? info.known + info.muLeft : info.mu;
+    // em dúvida: mostra o que faz SE jogar (a dúvida já aparece ao lado, e o plano é que conta com a hipótese de não jogar);
+    // antes mostrava a média com a falta incluída (Wemby a 50%: 6 ressaltos em vez de 12)
+    const v = st === 'fim' ? info.known : st === 'jogo' ? info.known + info.muLeft : info.pPlay != null && info.pPlay < 1 && info.muIf != null ? info.muIf : info.mu;
     return { o, v: v || 0, fin: st === 'fim' };
   });
 }
