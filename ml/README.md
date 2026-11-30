@@ -75,6 +75,10 @@ até ao dia do corte.
 | `adversario_concede` | o que o adversário concede nesta estatística ÷ média da liga |
 | `adversario_ritmo` | pontos que o adversário concede ÷ média da liga |
 | `antecedencia` | com quantos dias de antecedência se prevê |
+| `colegas_em_falta` | minutos por jogo dos habituais que faltaram no último jogo da equipa |
+| `tendencia_minutos` | minutos dos últimos 3 jogos ÷ os da época |
+| `jogos_desde_paragem` | jogos desde que voltou de uma paragem de 10+ dias |
+| `irregularidade` | quanto varia nos últimos 10 jogos |
 | `motor` | o que o motor atual previa (assim o modelo só aprende as correções) |
 
 ### Acrescentar uma coluna (exemplo)
@@ -93,7 +97,9 @@ até ao dia do corte.
 - colegas de equipa lesionados (quem falta sobe os outros): precisa do histórico de lesões, que ainda não guardamos;
 - diferença de pontos esperada no jogo (jogos desequilibrados → menos minutos para as estrelas): precisa das
   linhas do jogo das casas;
-- viagens (fuso horário, jogos fora seguidos), altitude (Denver), jogos no Natal ou na NBA Cup.
+- jogos no Natal ou na NBA Cup.
+- já testadas e postas de parte (30 nov, não ajudaram): viagens, fusos, altitude, outra conferência, descanso,
+  diferença de força e ritmo do jogo, mês (em `colunas.py`, lista `POR_TESTAR`).
 
 ## Medidas
 
