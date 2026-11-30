@@ -366,6 +366,25 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   ok('NBA Cup: quem não é candidato não joga; sem opts.cup ninguém joga', !tbd.days[0].elig.includes(ix(tbd, 'c')) && !none.days[0].elig.length);
 }
 
+// NBA Cup com cenários: guarda Moments das duas equipas de um quarto (só uma passa) e cada cenário joga com os seus
+{
+  const P = (id, team, pts, uses) => [id, { name: id, team, uses, avg: { pts, reb: 5, min: 34, gp: 12 } }];
+  const ro = { players: Object.fromEntries([P('a1', 'ATL', 30, 1), P('a2', 'ATL', 28, 1), P('p1', 'PHI', 29, 1), P('p2', 'PHI', 27, 1), P('x1', 'LAL', 10, 1), P('x2', 'LAL', 9, 1)]) };
+  const run = { name: 't', prizes: [{ wins: 1 }], days: [{ date: '2026-12-08', objectives: [{ stat: 'pts', target: 50 }], games: [['TBD', 'TBD', '2026-12-09T01:00:00Z', 'x']] }] };
+  const opts = { now: NOW, cup: { '2026-12-08': { ATL: 1, PHI: 1 } }, cupScen: { '2026-12-08': [{ t: ['ATL'], p: 0.6 }, { t: ['PHI'], p: 0.4 }] } };
+  const m = FB.buildModel(run, ro, { days: {} }, {}, opts), md = m.days[0];
+  const res = FB.optimize(m, {}), L = res.days ? res.days[0].lineup : null;
+  const ids = (res.days && res.days[0].lineup) || [];
+  const sc = FB.scenLineups(md, ids.map(id => m.pIndex.get(id)));
+  ok('NBA Cup com cenários: guarda os das duas equipas e cada cenário joga com os seus', ['a1', 'a2', 'p1', 'p2'].every(id => ids.includes(id)) && sc.length === 2 && sc[0].lineup.every(pi => m.players[pi].team === 'ATL') && sc[1].lineup.every(pi => m.players[pi].team === 'PHI'), [ids, sc && sc.map(x => [x.p, x.P])]);
+  const pDay = res.days[0].P, exp = sc.reduce((t, x) => t + x.p * x.P, 0);
+  // com duas contas (plano conjunto): também guarda e a vitória é a dos cenários
+  const g = FB.planGroup(run, [{ key: 'main', roster: ro, plan: {} }, { key: 's1', roster: { players: {} }, plan: {} }], { days: {} }, opts);
+  const gm = g.byKey.main.normal, gl = gm.days[0].lineup;
+  ok('NBA Cup com cenários (duas contas): guarda os das duas equipas', ['a1', 'a2', 'p1', 'p2'].every(id => gl.includes(id)) && Math.abs(gm.days[0].P - res.days[0].P) < 1e-6, [gl, gm.days[0].P]);
+  ok('NBA Cup com cenários: a vitória do dia é a média pesada dos cenários', Math.abs(pDay - exp) < 1e-9 && pDay > 0, [pDay, exp]);
+}
+
 // jogos seguidos (back-to-back), regularidade de cada jogador e Moments emprestados (só alguns dias)
 {
   const dates = run.days.map(d => d.date);
