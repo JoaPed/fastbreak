@@ -51,7 +51,7 @@ def tabela_melhorias(x, por):
 def ler():
     t = pd.read_csv(AQUI / 'tabela.csv.gz', parse_dates=['data'])
     t = t[t.real.notna() & t.motor.notna()]
-    t['mes'] = t.data.dt.to_period('M')
+    t['mes_teste'] = t.data.dt.to_period('M')  # (a coluna 'mes' é do modelo)
     return t
 
 
@@ -77,7 +77,7 @@ def prever(t, entradas=ENTRADAS, freq='M', desde=None, falar=True):
 def main():
     t = ler()
     P = prever(t)
-    out = ['## ' + str(date.today()) + ' · de mês a mês, ' + str(P.mes.min()) + ' a ' + str(P.mes.max()) + ' (' + str(P.data.nunique()) + ' dias de jogos)',
+    out = ['## ' + str(date.today()) + ' · de mês a mês, ' + str(P.mes_teste.min()) + ' a ' + str(P.mes_teste.max()) + ' (' + str(P.data.nunique()) + ' dias de jogos)',
            '', 'Colunas: ' + ', '.join(ENTRADAS), '',
            '| Estatística | Previsões | Erro médio motor | Erro médio modelo | Desvio motor | Desvio modelo | Melhoria |',
            '|---|---|---|---|---|---|---|']
