@@ -61,9 +61,9 @@ if chk.returncode and not __import__('os').environ.get('FB_SKIP_EN'): sys.exit(1
 errors = []
 # a aba Run saiu da barra (30 nov): abre-se pelo botão do perfil, tal como os Ajustes
 def go_run(pg, sub='premios'):
-    go_aj(pg); pg.wait_for_timeout(300); pg.click('#sheetPanel button[data-action="goto"][data-tab="run"][data-sub="' + sub + '"]')
+    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#sheetPanel button[data-action="goto"][data-tab="run"][data-sub="' + sub + '"]')
 def go_aj(pg):
-    go_aj(pg); pg.wait_for_timeout(300); pg.click('#sheetPanel button[data-action="goto"][data-tab="ajustes"]')
+    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#sheetPanel button[data-action="goto"][data-tab="ajustes"]')
 
 def new_page(b, db):
     pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
