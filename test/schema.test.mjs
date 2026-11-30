@@ -135,7 +135,7 @@ r = await as('a', `select public.schedule_jobs()`); expect('o site não mexe nos
 await db.exec('reset role');
 r = { rows: (await db.query(`select public.schedule_jobs() n`)).rows }; await db.query(`select public.schedule_jobs()`);
 const cj = (await db.query(`select jobname, schedule, command from cron.job order by jobname`)).rows;
-expect('horas marcadas no Supabase: estatísticas e odds (e volta a correr sem duplicar)', r.rows[0].n === 6 && cj.length === 6 && cj.some(j => j.jobname === 'fb-odds-pre' && /odds\.yml.*--pre/.test(j.command)) && cj.some(j => /calendario\.yml/.test(j.command)), cj);
+expect('horas marcadas no Supabase: estatísticas, odds e lesões (e volta a correr sem duplicar)', r.rows[0].n === 8 && cj.length === 8 && cj.some(j => j.jobname === 'fb-lesoes-noite' && /lesoes\.yml/.test(j.command)) && cj.some(j => j.jobname === 'fb-odds-pre' && /odds\.yml.*--pre/.test(j.command)) && cj.some(j => /calendario\.yml/.test(j.command)), cj);
 await db.exec('delete from net.calls');
 await db.query(`select public.dispatch_workflow('odds.yml', '{"dates":"--pre"}')`); await db.query(`select public.dispatch_workflow('../x.yml')`);
 const nc = (await db.query(`select url, body from net.calls`)).rows;

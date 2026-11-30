@@ -307,7 +307,10 @@ begin
     ('fb-calendario-12', '13 12 * * *', 'calendario.yml', '{}'),
     ('fb-odds-7',        '7 7 * * *',   'odds.yml', '{"dates":"--auto"}'),   -- odds de hoje e amanhã
     ('fb-odds-16',       '7 16 * * *',  'odds.yml', '{"dates":"--auto"}'),
-    ('fb-odds-pre',      '7,37 18-23,0-3 * * *', 'odds.yml', '{"dates":"--pre"}') -- lê uma vez quando faltam ≤ 2 h para o 1.º jogo
+    ('fb-odds-pre',      '7,37 18-23,0-3 * * *', 'odds.yml', '{"dates":"--pre"}'), -- lê uma vez quando faltam ≤ 2 h para o 1.º jogo
+    -- lesões: o GitHub saltou os arranques agendados um dia inteiro (30 nov) e o Murray "questionável" não apareceu
+    ('fb-lesoes-tarde',  '7,37 13-20 * * *', 'lesoes.yml', '{}'),
+    ('fb-lesoes-noite',  '7,22,37,52 21-23,0-3 * * *', 'lesoes.yml', '{}')
   ) as t(name, spec, wf, inp) loop
     execute 'select cron.schedule($1, $2, $3)' using j.name, j.spec,
       format('select public.dispatch_workflow(%L, %L::jsonb)', j.wf, j.inp);
