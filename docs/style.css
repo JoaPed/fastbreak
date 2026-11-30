@@ -1488,7 +1488,7 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .pk-card { border-top: 1px solid var(--rule); } .pk-card:first-child { border-top: 0; }
 .pk-sum { display: flex; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; } .pk-sum::-webkit-details-marker { display: none; }
 .pk-img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; background: var(--surface-2); }
-.pk-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pk-body { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 2px; min-width: 0; flex: 1; }
 .pk-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .pk-h b { overflow: hidden; text-overflow: ellipsis; }
 .pk-ev b { font-family: var(--font-display); font-size: 22px; font-weight: 800; }
 .pk-more { padding: 0 14px 12px 82px; color: var(--muted); }

@@ -3973,7 +3973,7 @@ function renderPacks() {
   const card = x => { const v = x.v, pr = packPrice(x);
     const tag = v ? '<span class="tag ' + (v.good ? 'g' : v.r >= 0 ? 'n' : 'b') + '">' + pctS(v.r) + '</span>' : '<span class="tag n">sem valor</span>';
     return '<details class="pk-card"><summary class="pk-sum">' + (x.img ? '<img class="pk-img" src="' + esc(x.img) + '" alt="" loading="lazy" width="56" height="56">' : '<span class="pk-img pk-noimg" aria-hidden="true"></span>') +
-      '<span class="pk-main"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span>' +
+      '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span>' +
       '<span class="small muted">' + [x.price ? 'loja ' + gcMoney(x.price) + (x.avail === 0 ? ' (esgotado)' : '') : '', x.la ? 'mercado ' + gcMoney(x.la) : '', x.n ? plural(x.n, 'Moment', 'Moments') : ''].filter(Boolean).join(' · ') + '</span>' +
       (x.ev ? '<span class="pk-ev"><span class="small muted">vale em média</span> <b class="num">' + gcMoney(x.ev) + '</b>' + (pr ? '<span class="small muted"> · paga-se ' + gcMoney(pr.c) + ' (' + pr.w + ')</span>' : '') + '</span>' : '') + '</span></summary>' +
       '<div class="pk-more small">' + [leftTxt(x), x.asp ? 'ASP do pack ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' à venda no mercado' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'valor com ' + x.evSlots + ' de ' + x.slots + ' posições (faltam preços)' : ''].filter(Boolean).join(' · ') + top(x) + '</div></details>'; };

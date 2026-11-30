@@ -4,6 +4,10 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — Nova aba **Packs**: o leitor do Top Shot lê todos os packs (loja e mercado) e mostra quanto vale em média o que sai contra o preço, quantos faltam abrir e os melhores jogadores (low ask, ASP, quantos faltam). Destaca os que valem +30% e $5 ou mais. Leitor v41.
+- **João** — A aba Run sai da barra de baixo: o botão do perfil abre a run em resumo (vitórias, prémios) e leva aos dias, à análise, às runs anteriores e aos Ajustes.
+- **João** — Jogadores: lista mais simples (sem os números de usos no topo nem as médias em cada jogador); ordenar e filtrar em dois menus; as bolinhas do plano mostram pela cor quanto o jogador pesa nesse dia.
+- **João** — Plano: com dois colegas de fora, a subida de um jogador já não se multiplica (o caso dos 4 dos Bulls); fica a maior.
 - **João** — x10 do dia: só overs de jogadores dos jogos de hoje, de preferência nas estatísticas dos objetivos do dia.
 - **João** — Historic: joga-se só com as lendas de que a conta principal tem carta (pela carteira) e só para a principal. Em «Comprar», sugestões como no Pro: só o que tens, barata, equilibrada e a melhor, com o preço das cartas que faltam.
 - **João** — Plano: nos dias da NBA Cup ainda com "TBD" (meias a 8 dez e final a 11 dez), os jogadores das equipas dos quartos entram com a hipótese de a equipa lá chegar (odds dos quartos ou diferença de pontos), para o plano não gastar nem guardar usos às cegas.

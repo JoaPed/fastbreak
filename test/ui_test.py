@@ -59,6 +59,12 @@ print('inglês:', (chk.stdout or chk.stderr).strip())
 if chk.returncode and not __import__('os').environ.get('FB_SKIP_EN'): sys.exit(1)  # FB_SKIP_EN=1: só para ensaios a meio de uma mudança
 
 errors = []
+# a aba Run saiu da barra (30 nov): abre-se pelo botão do perfil, tal como os Ajustes
+def go_run(pg, sub='premios'):
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#sheetPanel button[data-action="goto"][data-tab="run"][data-sub="' + sub + '"]')
+def go_aj(pg):
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#sheetPanel button[data-action="goto"][data-tab="ajustes"]')
+
 def new_page(b, db):
     pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
     pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
@@ -155,7 +161,7 @@ with sync_playwright() as pw:
     print('A perfil (nome preenchido):', pg.input_value('#pfName'))
     pg.fill('#pfTs', 'joao_ts'); pg.click('#profForm button[type="submit"]'); pg.wait_for_timeout(700)
     print('A sem runs:', pg.locator('#tab-hoje').inner_text().replace('\n', ' | ')[:120])
-    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="admin"]'); pg.wait_for_timeout(500)
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="admin"]'); pg.wait_for_timeout(500)
     pg.fill('#invCode', 'amigos26'); pg.click('#inviteForm button'); pg.wait_for_timeout(300)
     # as runs já não se criam à mão (chegam da blockchain): o Admin tem as leituras do Top Shot
     print('A admin sem criar runs:', pg.locator('#newRunForm').count() == 0, '· leituras:', ' / '.join(pg.locator('#tab-ajustes button[data-action="ranks-go"]').all_inner_texts()))
@@ -255,7 +261,7 @@ with sync_playwright() as pw:
     print('B botão atualizar ao vivo:', rf_.count(), chips_, '· ok' if rf_.count() == 1 and pg.locator('.hero button.live-rf[aria-busy="true"]').count() == 0 and 'Q2 5:12' in chips_ else '· ERRO')
     pg.locator('.hero').first.screenshot(path=str(shots / 'ao-vivo-atualizar.png'))
 
-    pg.click('#t-run'); pg.wait_for_timeout(400)
+    go_run(pg); pg.wait_for_timeout(400)
     print('B run (prémios):', pg.locator('#tab-run .run-board').inner_text().replace('\n', ' | '), '// distribuição:', pg.locator('#tab-run .dist i').count(), 'barras ·', pg.locator('#tab-run .dist-legend').inner_text().replace('\n', ' '))
     pg.screenshot(path=str(shots / 'run-premios.png'), full_page=True)
     print('B run separadores:', pg.locator('#tab-run [role="tablist"]').first.inner_text().replace('\n', ' | '))
@@ -269,7 +275,7 @@ with sync_playwright() as pw:
     print('B folha amigo:', pg.locator('#sheetPanel').inner_text().replace('\n', ' | ')[:200])
     pg.click('#sheetPanel button[data-action="close-sheet"]')
 
-    pg.click('#meBtn'); pg.wait_for_timeout(400)
+    go_aj(pg); pg.wait_for_timeout(400)
     # clique à velocidade humana: carregar, esperar, largar
     pg.fill('#pfTs2', '@outro_nome'); pg.fill('#pfFlow2', '0xe7fb03955ade55fa')
     box = pg.locator('#pfForm button[type="submit"]').bounding_box()
@@ -313,7 +319,7 @@ with sync_playwright() as pw:
         print('B carta', fid, '→ Legendary:', store(pg, '{mt: __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.mt, usos: __FAKE_DB.tables.user_runs[0].roster["%s"].uses}' % pid1))
         print('B aprendido (Luka, 2 Holo Icon):', store(pg, '{usos: __FAKE_DB.tables.user_runs[0].roster["luka"] && __FAKE_DB.tables.user_runs[0].roster["luka"].uses, tl: __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.tl}'), '·', pg.locator('#toast').inner_text())
     pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
-    pg.click('#meBtn'); pg.wait_for_timeout(300)
+    go_aj(pg); pg.wait_for_timeout(300)
     pg.click('#tab-ajustes button[data-action="logout"]'); pg.wait_for_timeout(300)
     print('B depois de sair:', pg.locator('#auSubmit').inner_text())
     # Moments novos desde a última leitura: tira 3 da coleção guardada, entra outra vez e lê a carteira
@@ -326,7 +332,7 @@ with sync_playwright() as pw:
     pg.click('#sheetPanel button[data-action="wallet-apply"]'); pg.wait_for_timeout(300)
     print('B aviso ao guardar:', pg.locator('#toast').inner_text(), '· ok' if '+3' in pg.locator('#toast').inner_text() else '· ERRO')
     pg.wait_for_timeout(1000)
-    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="logout"]'); pg.wait_for_timeout(300)
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="logout"]'); pg.wait_for_timeout(300)
 
     # ---------- C: conta com uma smurf (coleções juntas, plano conjunto, transferências) ----------
     db = seeded(); T = db['tables']
@@ -368,7 +374,7 @@ with sync_playwright() as pw:
     pg.click('#tab-hoje button[data-action="acc"][data-acc="s1"]'); pg.wait_for_timeout(500)
     print('C hoje smurf:', pg.locator('.hero').inner_text().replace('\n', ' | ')[:160], '// lineup:', ' / '.join(pg.locator('#tab-hoje .list .row .nm').all_inner_texts()))
     pg.screenshot(path=str(shots / 'smurf-hoje-s1.png'), full_page=True)
-    pg.click('#t-run'); pg.wait_for_timeout(300); pg.click('#tab-run button[data-action="sub"][data-sub="contas"]'); pg.wait_for_timeout(500)
+    go_run(pg); pg.wait_for_timeout(300); pg.click('#tab-run button[data-action="sub"][data-sub="contas"]'); pg.wait_for_timeout(500)
     trc = pg.locator('#tab-run .card').filter(has_text='Transferências')
     print('C transferências:', trc.inner_text().replace('\n', ' | ')[:400] if trc.count() else 'sem cartão')
     print('C a fazer por conta:', [x.replace('\n', ' ') for x in pg.locator('#tab-hoje .todo .todo-grp > span').all_inner_texts()])
@@ -396,7 +402,7 @@ with sync_playwright() as pw:
         pg.click('#tab-hoje .todo button[data-action="todo-show"]'); pg.wait_for_timeout(200); pg.locator('#tab-hoje .todo').screenshot(path=str(shots / 'a-fazer.png')); pg.click('#tab-hoje .todo button[data-action="todo-show"]'); pg.wait_for_timeout(200)
         n1 = pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="false"]').count(); seen = pg.locator('#tab-hoje .todo button[data-action="todo-show"]').inner_text()
         saved = pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('fb-todo') || '{}')).length")
-        pg.click('#t-run'); pg.wait_for_timeout(300); pg.click('#t-hoje'); pg.wait_for_timeout(400)
+        go_run(pg); pg.wait_for_timeout(300); pg.click('#t-hoje'); pg.wait_for_timeout(400)
         n2 = pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="false"]').count() if saved >= 1 else -1  # (o "mandado" de cima também conta)
         pg.click('#tab-hoje .todo button[data-action="todo-show"]'); pg.wait_for_timeout(200)
         pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="true"]').first.click(); pg.wait_for_timeout(300)
@@ -406,7 +412,7 @@ with sync_playwright() as pw:
     pg.click('#tab-hoje button[data-action="opcoes"]'); wait_opcoes(pg, 120000)
     print('C opções smurf:', ' // '.join(x.replace('\n', ' | ')[:200] for x in pg.locator('#sheetPanel .op-card').all_inner_texts()))
     pg.click('#sheetPanel button[data-action="close-sheet"]')
-    pg.click('#t-run'); pg.wait_for_timeout(500)
+    go_run(pg); pg.wait_for_timeout(500)
     print('C run prémios:', pg.locator('#tab-run .run-board').inner_text().replace('\n', ' | ')[:300])
     pg.click('#tab-run button[data-action="sub"][data-sub="contas"]'); pg.wait_for_timeout(300); 
     print('C run contas:', pg.locator('#tab-run .card').first.inner_text().replace('\n', ' | ')[:300])
@@ -432,9 +438,8 @@ with sync_playwright() as pw:
     print('C sugestões Rare com smurf:', tips[:400], '· 2.º Moment:', tips.count('2.º '))
     pg.click('#tab-plantel button[data-action="sub"][data-sub="plantel"]'); pg.wait_for_timeout(300); 
     pg.click('#t-plantel'); pg.wait_for_timeout(500)
-    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400)
     pg.screenshot(path=str(shots / 'smurf-matriz.png'))
-    print('C noites na outra conta (plano por dia):', pg.locator('#plSub .dot.other').count(), '·', pg.locator('#plSub .legend').inner_text().replace('\n', ' '))
+    print('C noites na outra conta (plano por dia):', pg.locator('#plSub .pl-days .s-ot').count(), '·', pg.locator('#plSub .legend').inner_text().replace('\n', ' '))
     pg.locator('#plBody .pl-card').filter(has_text='Jokić').first.click(); pg.wait_for_timeout(300)
     print('C folha Jokić:', pg.locator('#sheetPanel').inner_text().replace('\n', ' | ')[:300])
     pg.wait_for_timeout(500); print('C mercado Jokić:', pg.locator('#sheetPanel .mkt-box').inner_text().replace('\n', ' | ') if pg.locator('#sheetPanel .mkt-box').count() else '-')
@@ -452,7 +457,7 @@ with sync_playwright() as pw:
         pg.locator('#plSub .pl-card[data-id="' + one + '"]').click(); pg.wait_for_timeout(300)
         print('C um só Moment (' + one + '):', pg.locator('#sheetPanel .note').first.inner_text().replace('\n', ' | ')[:300] if pg.locator('#sheetPanel .note').count() else '-')
         pg.click('#sheetPanel button[data-action="close-sheet"]')
-    pg.click('#meBtn'); pg.wait_for_timeout(400)
+    go_aj(pg); pg.wait_for_timeout(400)
     pg.click('#tab-ajustes button[data-action="sm-add"]'); pg.wait_for_timeout(200)
     pg.fill('#smTs1', 'segunda'); pg.fill('#smFlow1', '0x123')
     pg.click('#pfForm button[type="submit"]'); pg.wait_for_timeout(400)
@@ -496,7 +501,7 @@ with sync_playwright() as pw:
     print('C2 aviso ao ler a carteira:', [l for l in wtxt.split('\n') if 'rancad' in l][:3], '· ok' if 'Moments trancados' in wtxt and 'Nikola Jokić' in wtxt.split('Moments trancados', 1)[1] else '· ERRO')
     pg.click('#sheetPanel button[data-action="wallet-apply"]'); pg.wait_for_timeout(3500)
     nlk = store(pg, '(() => { const c = __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection; const v = Object.values(c.items); return [v.filter(x => x.lk).length, v.filter(x => !x.v).length]; })()')  # os à venda no mercado antigo (fora da carteira) não contam
-    pg.click('#t-run'); pg.wait_for_timeout(300); pg.click('#tab-run button[data-action="sub"][data-sub="contas"]'); pg.wait_for_timeout(800)
+    go_run(pg); pg.wait_for_timeout(300); pg.click('#tab-run button[data-action="sub"][data-sub="contas"]'); pg.wait_for_timeout(800)
     trc = pg.locator('#tab-run .card').filter(has_text='Transferências')
     trt = trc.inner_text().replace('\n', ' | ')[:300] if trc.count() else 'sem cartão'
     pg.click('#t-hoje'); pg.wait_for_timeout(500)
@@ -685,7 +690,7 @@ with sync_playwright() as pw:
     print('C4 suplente precisa do Rare:', bt[:120], '| para fazer:', bn in td, '· ok' if (('Mandar o Rare de' in bt and bn in td) or '⚠ joga na' in bt) else '· ERRO')
     # depois do 1.º jogo do dia o lineup fecha: já não há nada a mandar para hoje (28 nov)
     ti0 = pg.locator('#tab-hoje .todo .todo-pl').count()
-    pg.clock.set_fixed_time('2026-10-22T23:40:00Z'); pg.click('#t-run'); pg.wait_for_timeout(300); pg.click('#t-hoje'); pg.wait_for_timeout(800)
+    pg.clock.set_fixed_time('2026-10-22T23:40:00Z'); go_run(pg); pg.wait_for_timeout(300); pg.click('#t-hoje'); pg.wait_for_timeout(800)
     ti1 = pg.locator('#tab-hoje .todo .todo-pl').count()
     print('C4 a fazer depois do 1.º jogo:', ti0, '→', ti1, '· ok' if ti0 and not ti1 else '· ERRO')
     T['user_runs'][0]['plan'] = {}
@@ -740,7 +745,7 @@ with sync_playwright() as pw:
     pg.on('dialog', lambda d: d.accept())
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'amigo@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(1500)
-    pg.click('#meBtn'); pg.wait_for_timeout(400)
+    go_aj(pg); pg.wait_for_timeout(400)
     pg.click('#tab-ajustes button[data-action="sub"][data-sub="admin"]'); pg.wait_for_timeout(300)
     print('D sem botão para criar runs de teste:', pg.locator('#tab-ajustes button[data-action="test-run"]').count() == 0)
     pg.click('#tab-ajustes button[data-action="del-tests"]'); pg.wait_for_timeout(2000)
@@ -856,7 +861,7 @@ with sync_playwright() as pw:
     buy = pg.locator('#tab-hoje .card').filter(has_text='Melhores compras')
     print('E melhores compras (Jornada):', buy.inner_text().replace('\n', ' | ')[:300] if buy.count() else 'nenhuma', '· fotos:', buy.locator('.face').count() if buy.count() else 0)
     pg.screenshot(path=str(shots / 'hoje-completo.png'), full_page=True)
-    pg.click('#t-run'); pg.wait_for_timeout(500)
+    go_run(pg); pg.wait_for_timeout(500)
     print('E run prémios:', ' // '.join(x.replace('\n', ' | ')[:250] for x in pg.locator('#tab-run .card').all_inner_texts()[:2]))
     pg.screenshot(path=str(shots / 'run-premios-2.png'), full_page=True)
     print('E run sem compras (uma casa só, Comprar):', pg.locator('#tab-run button[data-action="buy-open"]').count() == 0)
@@ -931,8 +936,8 @@ with sync_playwright() as pw:
     if pg.locator('#plSub .frow').count():
         pg.locator('#plSub .frow').last.click(); pg.wait_for_timeout(300)
         print('E ficha da forma:', pg.locator('#sheetPanel').inner_text().replace('\n', ' | ')[:200]); pg.click('#sheetPanel button[data-action="close-sheet"]')
-    pg.click('#meBtn'); pg.wait_for_timeout(400)
-    print('E ajustes sem avisos (desligados por agora):', pg.locator('#tab-ajustes h2').all_inner_texts() if pg.click('#meBtn') is None and pg.wait_for_timeout(400) is None else '')
+    go_aj(pg); pg.wait_for_timeout(400)
+    print('E ajustes sem avisos (desligados por agora):', pg.locator('#tab-ajustes h2').all_inner_texts() if go_aj(pg) is None and pg.wait_for_timeout(400) is None else '')
     pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300); 
     t0 = __import__('time').time()
     pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=90000)
@@ -1062,14 +1067,14 @@ with sync_playwright() as pw:
     print('G previsões guardadas:', store(pg, 'Object.keys(__FAKE_DB.tables.user_runs[0].plan.proj).sort()'), '· reais de ontem:', store(pg, '__FAKE_DB.tables.user_runs[0].plan.proj["' + d1 + '"].act'))
     snap = pg.evaluate('JSON.stringify(Object.entries(__FAKE_DB.tables.user_runs[0].plan.proj).filter(([d]) => d > "' + d1 + '").map(([d, x]) => [d, x.P, x.lineup.length, Object.keys(x.pl).length, x.o])[0])')
     print('G previsão do dia 2:', snap)
-    pg.click('#t-run'); pg.wait_for_timeout(300)
+    go_run(pg); pg.wait_for_timeout(300)
     pg.click('#tab-run button[data-action="sub"][data-sub="analise"]'); pg.wait_for_timeout(400)
     print('G análise:', ' // '.join(x.replace('\n', ' | ')[:260] for x in pg.locator('#tab-run .card').all_inner_texts()))
     pg.screenshot(path=str(shots / 'run-analise.png'), full_page=True)
     pg.locator('#tab-run button[data-action="day"]').first.click(); pg.wait_for_timeout(400)
     print('G dia fechado (na Jornada):', pg.locator('#tab-hoje .ds[aria-pressed="true"]').inner_text().replace('\n', ' '), '·', ' // '.join(x.replace('\n', ' | ')[:300] for x in pg.locator('#tab-hoje .card').all_inner_texts()[1:2]))
     pg.screenshot(path=str(shots / 'dia-previsto-real.png'), full_page=True)
-    pg.click('#t-run'); pg.wait_for_timeout(300)
+    go_run(pg); pg.wait_for_timeout(300)
     pg.click('#tab-run button[data-action="sub"][data-sub="historico"]'); pg.wait_for_timeout(800)
     print('G histórico:', ' // '.join(x.replace('\n', ' | ')[:300] for x in pg.locator('#tab-run .card').all_inner_texts()))
     pg.screenshot(path=str(shots / 'run-historico.png'), full_page=True)
@@ -1092,7 +1097,7 @@ with sync_playwright() as pw:
     print('G empréstimos:', ' // '.join(x.replace('\n', ' | ')[:420] for x in pg.locator('#borrowOut .card').all_inner_texts()) or pg.locator('#borrowOut').inner_text())
     pg.screenshot(path=str(shots / 'grupo-emprestimos.png'), full_page=True)
     print('G partilha publicada:', store(pg, 'Object.keys((__FAKE_DB.tables.summaries.find(s=>s.user_id==="u-eu")||{}).share||{})'), '· usos de um jogador:', store(pg, '((__FAKE_DB.tables.summaries.find(s=>s.user_id==="u-eu")||{}).share||{}).roster?.sga'))
-    pg.click('#meBtn'); pg.wait_for_timeout(300)
+    go_aj(pg); pg.wait_for_timeout(300)
     pg.click('#tab-ajustes button[data-action="sub"][data-sub="perfil"]'); pg.wait_for_timeout(300)
     pg.click('#tab-ajustes button[data-action="share-plan"][data-v="0"]'); pg.wait_for_timeout(3500)
     print('G deixar de partilhar:', store(pg, '__FAKE_DB.tables.profiles.find(p=>p.user_id==="u-eu").share_plan'), '· partilha no resumo:', store(pg, '(__FAKE_DB.tables.summaries.find(s=>s.user_id==="u-eu")||{}).share'))
@@ -1103,7 +1108,7 @@ with sync_playwright() as pw:
     pg.reload(); pg.wait_for_timeout(800)
     print('G tema depois de recarregar:', pg.evaluate('document.documentElement.dataset.theme'), bg())
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(2500)
-    pg.click('#meBtn'); pg.wait_for_timeout(300)
+    go_aj(pg); pg.wait_for_timeout(300)
     pg.click('#tab-ajustes button[data-action="theme"][data-v="auto"]'); pg.wait_for_timeout(200)
     print('G tema automático:', pg.evaluate('document.documentElement.dataset.theme || "auto"'), bg())
     # modo Natal: ligar nas Preferências carrega o natal.css; desligar tira-o (e fica neste aparelho)
@@ -1272,7 +1277,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(shots / 'mudar-jogadores.png'))
     pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     print('K1 aviso:', ' / '.join(pg.locator('#tab-hoje .note').all_inner_texts())[:200], '·', pg.locator('.hero .hero-top').inner_text().replace('\n', ' '))
-    pg.click('#t-run'); pg.wait_for_timeout(300); pg.click('#tab-run button[data-action="sub"][data-sub="dias"]'); pg.wait_for_timeout(400)
+    go_run(pg); pg.wait_for_timeout(300); pg.click('#tab-run button[data-action="sub"][data-sub="dias"]'); pg.wait_for_timeout(400)
     print('K1 run → dias:', ' // '.join(x.replace('\n', ' ') for x in pg.locator('#tab-run .drow').all_inner_texts()[:4]), '·', pg.locator('#tab-run .drow').count(), 'dias')
     pg.screenshot(path=str(shots / 'run-dias.png'), full_page=True)
     pg.locator('#tab-run .drow').nth(2).click(); pg.wait_for_timeout(400)
@@ -1727,7 +1732,7 @@ with sync_playwright() as pw:
     print('O tirar', first + ':', first not in pg.locator('#tab-hoje .h-hero .nm').all_inner_texts(), '· fora do dia:', pg.locator('#hList .h-ban .nm').all_inner_texts())
     pg.fill('#hSearch', 'drex'); pg.wait_for_timeout(300)
     print('O procurar drex:', pg.locator('#hList li[data-n]:visible .nm').all_inner_texts())
-    pg.fill('#hSearch', ''); pg.click('#t-run'); pg.wait_for_timeout(400); pg.click('#t-hoje'); pg.wait_for_timeout(800)
+    pg.fill('#hSearch', ''); go_run(pg); pg.wait_for_timeout(400); pg.click('#t-hoje'); pg.wait_for_timeout(800)
     print('O modo fica guardado:', pg.locator('#jmode').input_value(), store(pg, 'localStorage.getItem("fb-jmode")'), '· tirado continua:', first not in pg.locator('#tab-hoje .h-hero .nm').all_inner_texts())
     pg.click('#tab-hoje button[data-action="h-reset"]'); pg.wait_for_timeout(500)
     pg.locator('#tab-hoje button[data-action="h-day"][data-id$="-d11"]').click(); pg.wait_for_timeout(800)
@@ -2482,7 +2487,7 @@ with sync_playwright() as pw:
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="prefs"]'); pg.wait_for_timeout(500)
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="prefs"]'); pg.wait_for_timeout(500)
     rows9 = [' '.join(t.split()) for t in pg.locator('#tab-ajustes .goal-acc').all_inner_texts()]
     pg.click('#tab-ajustes .goal-acc button[data-acc="main"][data-v="5"]'); pg.wait_for_timeout(1500)
     pg.click('#tab-ajustes .goal-acc button[data-acc="s1"][data-v="max"]'); pg.wait_for_timeout(1500)
@@ -2490,7 +2495,7 @@ with sync_playwright() as pw:
     card9 = pg.locator('#tab-ajustes .card').filter(has=pg.locator('h2', has_text='Jogar para'))
     card9.screenshot(path=str(shots / 'jogar-ajustes.png'))
     pg.emulate_media(color_scheme='dark'); pg.wait_for_timeout(300); card9.screenshot(path=str(shots / 'jogar-ajustes-escuro.png')); pg.emulate_media(color_scheme='light')
-    pg.click('#t-run'); pg.wait_for_timeout(1500)
+    go_run(pg); pg.wait_for_timeout(1500)
     a1 = pg.locator('#tab-run .run-board .aro-col').count(); gl = pg.locator('#tab-run .run-board .goal-line').inner_text() if pg.locator('#tab-run .run-board .goal-line').count() else ''
     pg.wait_for_timeout(2500)
     g9 = json.loads(store(pg, "((__FAKE_DB.tables.user_runs.find(u => u.run_id === 'run-1') || {}).plan || {})"))
@@ -2670,7 +2675,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(shots / 'compras-carrinho.png'), full_page=True)
     pg.fill('#buyBudget', ''); pg.wait_for_timeout(100)
     pg.route('https://nbatopshot.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html><body>ts</body></html>'))
-    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="admin"]'); pg.wait_for_timeout(400); pg.click('#tab-ajustes button[data-action="ranks-go"][data-do^="px"]'); pg.wait_for_url('https://nbatopshot.com/**', timeout=5000)
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="admin"]'); pg.wait_for_timeout(400); pg.click('#tab-ajustes button[data-action="ranks-go"][data-do^="px"]'); pg.wait_for_url('https://nbatopshot.com/**', timeout=5000)
     job = json.loads(_b64.urlsafe_b64decode((pg.evaluate('window.name').split(':', 1)[1] + '===')).decode())
     print('K3 pedido ao Top Shot:', len(job['accs']), 'contas ·', len(job.get('pl') or []), 'jogadores para preços · 1.º:', (job.get('pl') or [None])[0])
     # a app do ecrã principal (ou outro aparelho) não tem o que o Safari guardou: os preços e lugares vêm do meu resumo
@@ -2875,20 +2880,18 @@ with sync_playwright() as pw:
     # plantel: lista, plano por dia e valor por dia
     pg.click('#t-plantel'); pg.wait_for_timeout(500); pg.click('#tab-plantel button[data-action="sub"][data-sub="plantel"]'); pg.wait_for_timeout(500)
     print('I plantel (lista):', ' // '.join(x.replace('\n', ' ')[:140] for x in pg.locator('#plBody .pl-card').all_inner_texts()[:3]))
-    print('I filtros:', ' | '.join(pg.locator('#plBody button[data-action="pl-filter"]').all_inner_texts()))
+    print('I filtros:', ' | '.join(pg.locator('#plFilt option').all_inner_texts()))
     pg.screenshot(path=str(shots / 'plantel-lista.png'), full_page=True)
     print('I largura lista:', width(pg))
-    pg.click('#plBody button[data-action="pl-sort"][data-v="proximo"]'); pg.wait_for_timeout(300)
-    pg.click('#plBody button[data-action="pl-filter"][data-v="proximo"]'); pg.wait_for_timeout(300)
+    pg.select_option('#plSort', 'proximo'); pg.wait_for_timeout(300)
+    pg.select_option('#plFilt', 'proximo'); pg.wait_for_timeout(300)
     print('I jogam amanhã, por valor:', ' // '.join(x.replace('\n', ' ')[:90] for x in pg.locator('#plBody .pl-card').all_inner_texts()[:3]))
-    pg.click('#plBody button[data-action="pl-filter"][data-v="todos"]'); pg.wait_for_timeout(200)
-    pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(400)
-    print('I valor por dia:', pg.locator('#plBody .mx-row').nth(1).inner_text().replace('\n', ' ')[:160])
-    pg.screenshot(path=str(shots / 'plantel-valor.png'), full_page=True)
-    print('I largura valor:', width(pg))
-    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400)
+    pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
+    # bolinhas do plano pela força no dia (30 nov): mais escuro = pesa mais; sem os números de usos no topo
+    wl = pg.evaluate("() => ['w1', 'w2', 'w3'].map(c => document.querySelectorAll('#plBody .pl-days .s-on.' + c + ', #plBody .pl-days .s-g.' + c).length)")
+    kpi = pg.locator('#plSub .kv').filter(has_text='Restantes').count()
+    print('I bolinhas pelo peso no dia (fraco/médio/forte):', wl, '· sem números de usos no topo:', kpi == 0, '· ok' if sum(wl) > 0 and len([x for x in wl if x]) >= 2 and kpi == 0 else '· ERRO')
     pg.screenshot(path=str(shots / 'plantel-plano.png'), full_page=True)
-    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(200)
     pg.locator('#plBody .pl-card').filter(has_text='Jokić').click(); pg.wait_for_timeout(300)
     print('I ficha Jokić:', pg.locator('#sheetPanel').inner_text().replace('\n', ' | ')[:260])
     pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
@@ -2914,7 +2917,7 @@ with sync_playwright() as pw:
     print('I grupo lineups:', pg.locator('#tab-grupo .card').first.inner_text().replace('\n', ' | ')[:240])
     pg.screenshot(path=str(shots / 'grupo-lineups.png'), full_page=True)
     # admin: os dois objetivos do dia 2 ficam ao mudar o alvo do segundo
-    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="admin"]'); pg.wait_for_timeout(500)
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="admin"]'); pg.wait_for_timeout(500)
     print('I admin:', pg.locator('#tab-ajustes .card').first.inner_text().replace('\n', ' | ')[:200])
     pg.screenshot(path=str(shots / 'admin-combo.png'), full_page=True)
     # muda a língua para inglês em Ajustes → Preferências (a página recarrega com o app.en.js)
@@ -2935,7 +2938,7 @@ with sync_playwright() as pw:
         return bad
     left = []
     for tab, subs in [('hoje', ['lineup', 'porque', 'comparar']), ('run', ['premios', 'dias', 'analise', 'historico']), ('plantel', ['plantel', 'forma', 'lesoes', 'comprar', 'colecao']), ('grupo', ['classif', 'lineups', 'emprestimos']), ('ajustes', ['perfil', 'prefs', 'admin', 'dados'])]:
-        pg.click('#meBtn' if tab == 'ajustes' else '#t-' + tab); pg.wait_for_timeout(400)
+        (go_aj(pg) if tab == 'ajustes' else go_run(pg) if tab == 'run' else pg.click('#t-' + tab)); pg.wait_for_timeout(400)
         for sub in subs:
             loc = pg.locator('#tab-' + tab + ' button[data-action="sub"][data-sub="' + sub + '"]')
             if not loc.count(): continue
@@ -2943,19 +2946,46 @@ with sync_playwright() as pw:
             left += pt_left(tab + '/' + sub)
             pg.screenshot(path=str(shots / ('en-' + tab + '-' + sub + '.png')), full_page=True)
     pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="plantel"]'); pg.wait_for_timeout(400)
-    for v in ['plano', 'valor']:
-        pg.click('#plBody button[data-action="pl-view"][data-v="' + v + '"]'); pg.wait_for_timeout(400); left += pt_left('plantel/' + v)
-    pg.locator('#plBody .mx-row:not(.head)').first.click(); pg.wait_for_timeout(400); left += pt_left('ficha do plantel'); pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
+    left += pt_left('plantel')
+    pg.locator('#plBody .pl-card').first.click(); pg.wait_for_timeout(400); left += pt_left('ficha do plantel'); pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     pg.click('#t-hoje'); pg.wait_for_timeout(300); pg.click('#tab-hoje button[data-action="sub"][data-sub="lineup"]'); pg.wait_for_timeout(400)
     pg.locator('#tab-hoje button[data-action="player"]').first.click(); pg.wait_for_timeout(400); left += pt_left('ficha do jogador')
     pg.screenshot(path=str(shots / 'en-ficha.png'), full_page=True); pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     pg.locator('#tab-hoje .hero button[data-action="opcoes"]').click(); wait_opcoes(pg); left += pt_left('opções'); pg.screenshot(path=str(shots / 'en-opcoes.png'), full_page=True); pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     pg.locator('#tab-hoje button[data-action="help"]').first.click(); pg.wait_for_timeout(300); left += pt_left('ajuda'); pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     print('J restos em português:', sorted(set(left)) or 'nenhum', '· largura', width(pg))
-    pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="prefs"]'); pg.wait_for_timeout(300)
+    go_aj(pg); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="sub"][data-sub="prefs"]'); pg.wait_for_timeout(300)
     pg.click('#tab-ajustes button[data-action="lang"][data-v="pt"]'); pg.wait_for_timeout(2500)
     if pg.locator('#auEmail').count(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
     print('J de volta ao português:', pg.evaluate('document.documentElement.lang'), '·', pg.locator('#t-hoje').inner_text())
+    pg.close()
+
+    # P (30 nov): a aba Packs (lida pelo leitor) e o perfil com a run em resumo (a aba Run saiu da barra)
+    PK = {'v': 1, 'at': '2026-10-29T12:00:00Z', 'n': 2, 'list': [
+        {'t': 'Pack Barato', 'price': 900, 'avail': 0, 'la': 1000, 'n': 3, 'ev': 400, 'tot': 5000, 'left': 1200, 'asp': 950, 'listed': 40, 'slots': 3, 'evSlots': 3, 'top': []},
+        {'t': 'Pack Bom', 'img': 'https://site.test/icon-180.png', 'price': 1500, 'avail': 30, 'la': 2500, 'n': 5, 'ev': 3200, 'tot': 10000, 'left': 2500, 'asp': 2100, 'listed': 12, 'slots': 5, 'evSlots': 5,
+         'top': [['LeBron James', 'Metallic Gold', 'MOMENT_TIER_LEGENDARY', 45000, 52000, 25, 7, 400]]}]}
+    dP = seeded(); dP['tables']['members'].append({'user_id': 'u-eu', 'role': 'admin'}); dP['tables']['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'}); pg = new_page(b, dP)
+    pg.add_init_script("try { localStorage.setItem('fb-packs', " + json.dumps(json.dumps(PK)) + "); } catch (e) {}")
+    pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    tabs = [t for t in pg.locator('.tabbar .tab:visible').all_inner_texts()]
+    pg.click('#t-packs'); pg.wait_for_timeout(500)
+    names = pg.locator('#tab-packs .pk-card .pk-h b').all_inner_texts(); tags = pg.locator('#tab-packs .pk-card .tag').all_inner_texts()
+    good = pg.locator('#tab-packs .note.info').inner_text() if pg.locator('#tab-packs .note.info').count() else ''
+    pg.locator('#tab-packs .pk-card summary').first.click(); pg.wait_for_timeout(300)
+    more = ' '.join(pg.locator('#tab-packs .pk-card').first.inner_text().split())
+    pg.screenshot(path=str(shots / 'packs.png'), full_page=True)
+    okP = 'Run' not in tabs and 'Packs' in tabs and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
+    print('P packs:', tabs, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
+    pg.click('#meBtn'); pg.wait_for_timeout(400)
+    sh = ' '.join(pg.locator('#sheetPanel').inner_text().split())
+    pg.screenshot(path=str(shots / 'perfil.png'))
+    pg.click('#sheetPanel button[data-action="goto"][data-tab="run"][data-sub="dias"]'); pg.wait_for_timeout(500)
+    okM = 'A tua run' in sh and 'Prémios e vitórias' in sh and 'Perfil e Ajustes' in sh and pg.locator('#tab-run').is_visible() and not pg.locator('#t-run').is_visible()
+    print('P perfil com a run:', sh[:160], '· abre a run:', pg.locator('#tab-run').is_visible(), '· ok' if okM else '· ERRO')
     pg.close()
     b.close()
 
