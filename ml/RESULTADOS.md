@@ -99,3 +99,17 @@ Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_
 - As probabilidades ficaram **mais certas** que as do motor: com 7 dias, diz 30,0% e ganha 30,5% (o motor diz 34%
   e ganha 30%, por cima).
 - A ESPN só dá os jogos de quem está hoje no catálogo: os retirados faltam nas épocas antigas.
+
+## 2026-11-30 · o modelo no site (ml/prever.py), testado no passado
+
+`python3 ml/prever.py /tmp/ml.json --corte 2026-11-12`: treina só com o que se sabia até 12 nov (36 colunas + motor),
+prevê os jogos dos 14 dias seguintes como o site os vai receber (calendário, viagens e descanso dos jogos que aí vêm,
+equipa atual de cada jogador) e compara com o que aconteceu (2 056 jogos de jogadores):
+
+| Estatística | pts | reb | ast | fg3 | fg3a | fgm | fga | ftm | fta | stl | blk | tov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Melhoria do desvio | +2,4% | +3,0% | +2,7% | +1,7% | +3,9% | +2,6% | +3,0% | +2,4% | +2,7% | +3,1% | +0,9% | +3,0% |
+
+Melhor que o motor nas 12. Na tarefa diária (1.ª vez a 30 nov), a guarda (treino até há 4 semanas, medido nessas 4
+semanas) deu +3,8% de média (de +1,8% nos desarmes a +7,0% nos lançamentos tentados); sem melhoria, a tarefa não
+publica e o site fica com as médias.

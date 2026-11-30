@@ -136,7 +136,7 @@ def main():
     # (se não, não escreve o ficheiro e o site fica com as médias)
     ini = corte - pd.Timedelta(days=28)
     melh = []
-    for s in STATS:
+    for s in ([] if corte_teste else STATS):  # no teste no passado mede-se no fim, com os jogos que houve
         a, b = t[(t.stat == s) & (t.data < ini)], t[(t.stat == s) & (t.data >= ini)]
         if len(b) < 500:
             continue

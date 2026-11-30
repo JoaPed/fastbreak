@@ -1,7 +1,8 @@
 """Quanto ajuda cada grupo de colunas novas: treina com e sem cada grupo e compara (de trimestre a trimestre, desde
-o fim de 2024, para ser mais rápido que o treinar.py). Uso: python3 ml/importancia.py  (demora ~1 hora)
+o fim de 2024, para ser mais rápido que o treinar.py). Uso: python3 ml/importancia.py [--grupos]  (demora ~1 hora; com --grupos, ~2 horas)
 Escreve o resultado no ecrã e acrescenta-o a ml/RESULTADOS.md.
 """
+import sys
 from datetime import date
 
 import numpy as np
@@ -22,7 +23,8 @@ def melhoria(P):
 def main():
     t = ler()
     variantes = [('as de antes (17 colunas + motor)', ANTIGAS)]
-    variantes += [('+ ' + g, ANTIGAS + cols) for g, cols in colunas.GRUPOS.items()]
+    if '--grupos' in sys.argv:  # cada grupo à parte (mais 3 treinos; sem isto, só as de antes contra todas)
+        variantes += [('+ ' + g, ANTIGAS + cols) for g, cols in colunas.GRUPOS.items()]
     variantes += [('todas', colunas.NOMES + ['motor'])]
     res = []
     for nome, cols in variantes:
