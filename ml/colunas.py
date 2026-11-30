@@ -267,11 +267,15 @@ COLUNAS = [
     col_minutos_5, col_minutos_epoca, col_por_minuto_epoca, col_dias_sem_jogar,
     col_casa, col_jogou_ontem, col_adversario_jogou_ontem, col_jogos_ultimos_7_dias,
     col_adversario_concede, col_adversario_ritmo, col_antecedencia,
-    # novas (29 nov): viagem e cansaço, o jogo, o jogador e os colegas
+    # novas (29 nov): o jogador e os colegas — o único grupo que ajudou (+2,94% → +3,14%; ver RESULTADOS.md)
+    col_colegas_em_falta, col_tendencia_minutos, col_jogos_desde_paragem, col_irregularidade,
+]
+# testadas a 30 nov e postas de parte (não ajudaram: viagem e cansaço +2,89%, o jogo +2,96%, contra +2,94% sem elas).
+# Para voltar a testar: junta-as à lista COLUNAS e corre tabela.py e importancia.py --grupos.
+POR_TESTAR = [
     col_descanso, col_descanso_adversario, col_diferenca_descanso, col_tres_em_quatro, col_quatro_em_seis,
     col_km_viagem, col_fusos_viagem, col_fusos_de_casa, col_jogo_na_viagem, col_outra_conferencia, col_altitude,
     col_diferenca_forca, col_desequilibrio, col_ritmo_jogo, col_mes,
-    col_colegas_em_falta, col_tendencia_minutos, col_jogos_desde_paragem, col_irregularidade,
 ]
 # grupos (para medir quanto ajuda cada um: python3 ml/importancia.py)
 GRUPOS = {

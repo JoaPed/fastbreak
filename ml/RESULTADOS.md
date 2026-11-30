@@ -113,3 +113,19 @@ equipa atual de cada jogador) e compara com o que aconteceu (2 056 jogos de joga
 Melhor que o motor nas 12. Na tarefa diária (1.ª vez a 30 nov), a guarda (treino até há 4 semanas, medido nessas 4
 semanas) deu +3,8% de média (de +1,8% nos desarmes a +7,0% nos lançamentos tentados); sem melhoria, a tarefa não
 publica e o site fica com as médias.
+
+## 2026-11-30 · quanto ajuda cada grupo de colunas (de trimestre a trimestre, desde out 2024)
+
+| Colunas | N.º | Melhoria média | pts | reb | ast | fg3 | fg3a | fgm | fga | ftm | fta | stl | blk | tov |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| as de antes (17 colunas + motor) | 18 | +2.94% | +4.5 | +3.7 | +2.9 | +1.9 | +3.0 | +4.3 | +5.2 | +2.1 | +2.3 | +2.0 | +0.6 | +2.7 |
+| + viagem e cansaço | 29 | +2.89% | +4.4 | +3.6 | +3.0 | +1.9 | +3.0 | +4.3 | +5.0 | +2.0 | +2.2 | +2.1 | +0.6 | +2.7 |
+| + o jogo | 22 | +2.96% | +4.6 | +3.7 | +3.0 | +1.9 | +3.0 | +4.4 | +5.4 | +2.0 | +2.2 | +2.0 | +0.6 | +2.7 |
+| + colegas e minutos | 22 | +3.14% | +4.7 | +4.0 | +3.2 | +2.0 | +3.4 | +4.6 | +5.7 | +2.2 | +2.3 | +2.1 | +0.6 | +2.9 |
+| todas | 37 | +3.12% | +4.7 | +3.9 | +3.1 | +2.0 | +3.4 | +4.6 | +5.7 | +2.0 | +2.2 | +2.1 | +0.7 | +2.9 |
+
+**Leitura (30 nov):** das colunas novas, só o grupo **colegas e minutos** (colegas em falta no último jogo, tendência
+dos minutos, jogos desde uma paragem, irregularidade) ajuda: +2,94% → +3,14%, melhor em quase todas as estatísticas.
+Viagens (km, fusos, jogos seguidos fora, outra conferência, altitude) e o jogo (diferença de força, ritmo, mês) não
+mexem: o calendário já entra pelas colunas antigas (jogou ontem, jogos nos últimos 7 dias) e o resto é ruído.
+Ficam no modelo as 17 de antes + as 4 dos colegas (21 + motor); as outras ficam em `colunas.py` (POR_TESTAR).
