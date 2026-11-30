@@ -14,7 +14,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 47; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 48; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -25,15 +25,17 @@ if (Array.isArray(job.do) && job.do.includes('sonda')) {
   // a caixa fica pequena, em cima à direita, para não tapar a barra do Top Shot (Market, Packs…); toca nela para a encolher
   Object.assign(box.style, { top: '8px', bottom: 'auto', left: 'auto', right: '8px', maxWidth: '230px', padding: '8px 10px', font: '12px/1.35 system-ui,sans-serif', opacity: '.92' });
   let seen = []; try { seen = JSON.parse(sessionStorage.getItem('fb-sonda') || '[]'); } catch (e) {} const of = window.fetch; // fica guardado se a página mudar
-  // a caixa desenha-se uma vez (antes redesenhava-se a cada pedido e o toque no botão perdia-se); só o número muda
+  // a caixa desenha-se uma vez; "Acabar" é um link a sério (no iPhone um toque num link nunca se perde) com o endereço
+  // de volta sempre atualizado; e o texto do que foi apanhado fica também na caixa, para copiar à mão se for preciso
   let small = false;
-  const finish = () => { try { localStorage.removeItem('fb-lugares'); sessionStorage.removeItem('fb-sonda'); } catch (er) {} location.href = (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranks=' + B64.enc({ v: 1, do: ['sonda'], at: new Date().toISOString(), accs: [], sonda: seen }); };
-  box.innerHTML = '<b id="fblSondaT" style="color:#f80">Sonda ligada · <span id="fblSondaN">0</span></b><div id="fblSondaB"><div style="margin-top:4px">Vai a <b>Packs</b> e abre a página de um pack. Toca no título para encolher.</div>' +
-    '<button id="fblSondaOk" type="button" style="margin-top:6px;padding:8px 12px;border-radius:8px;border:0;background:#f80;color:#111;font-weight:700">Acabar e voltar</button></div>';
-  const nEl = box.querySelector('#fblSondaN'), bEl = box.querySelector('#fblSondaB'), ok = box.querySelector('#fblSondaOk');
-  const show = () => { nEl.textContent = String(seen.length); };
-  let done = false; const fin = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (!done) { done = true; ok.textContent = 'A voltar…'; finish(); } };
-  ok.addEventListener('click', fin); ok.addEventListener('touchend', fin);
+  const backUrl = () => (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranks=' + B64.enc({ v: 1, do: ['sonda'], at: new Date().toISOString(), accs: [], sonda: seen });
+  const asText = () => seen.map(x => x.m + ' ' + x.st + ' ' + (x.body || '') + (x.keys ? ' [' + x.keys + ']' : '')).join('\n');
+  box.innerHTML = '<b id="fblSondaT" style="color:#f80">Sonda v' + VER + ' · <span id="fblSondaN">0</span></b><div id="fblSondaB"><div style="margin-top:4px">Vai a <b>Packs</b> e abre a página de um pack. Toca no título para encolher.</div>' +
+    '<a id="fblSondaOk" href="#" style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:8px;background:#f80;color:#111;font-weight:700;text-decoration:none">Acabar e voltar</a>' +
+    '<textarea id="fblSondaX" readonly style="display:block;width:100%;height:70px;margin-top:6px;font:10px monospace;background:#000;color:#ccc;border:1px solid #444;border-radius:6px"></textarea></div>';
+  const nEl = box.querySelector('#fblSondaN'), bEl = box.querySelector('#fblSondaB'), ok = box.querySelector('#fblSondaOk'), tx = box.querySelector('#fblSondaX');
+  const show = () => { nEl.textContent = String(seen.length); ok.href = backUrl(); tx.value = asText(); };
+  ok.addEventListener('click', () => { try { localStorage.removeItem('fb-lugares'); sessionStorage.removeItem('fb-sonda'); } catch (er) {} ok.href = backUrl(); });
   box.querySelector('#fblSondaT').addEventListener('click', e => { e.stopPropagation(); small = !small; bEl.style.display = small ? 'none' : ''; });
   window.fetch = async function (u, o) {
     const url = String((u && u.url) || u || ''), r = await of.apply(this, arguments);
