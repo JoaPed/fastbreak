@@ -191,23 +191,22 @@ function cupCard(date) {
   const day = (S.days || []).find(d => d.date === date);
   if (!(date === CUP.sfDate || date === CUP.fDate) || !cupTbd(day)) return '';
   const B = cupBracket(), lvl = date === CUP.sfDate ? 'qf' : 'sf';
-  const when = (dt, team) => { const di = S.days.findIndex(d => d.date === dt), g = di >= 0 && team ? FB.gameOf(S.days[di], team) : null;
-    return dWeek(dt) + ', ' + dShort(dt) + (g && g[2] ? ' · ' + hm(g[2]) : '') + (di >= 0 ? ' · dia ' + (di + 1) : ''); };
-  const btn = (l, g, t, p) => { const on = g.sure === t, out = g.done && !(p > 0);
-    return '<button type="button" class="cup-t' + (on ? ' on' : '') + (out ? ' out' : '') + '" data-action="cup-pick" data-l="' + l + '" data-i="' + g.i + '" data-t="' + t + '"' + (g.done ? ' disabled' : '') + ' aria-pressed="' + on + '">' + teamTag(t) + '<small class="num">' + (g.done ? (p > 0 ? 'passou' : 'fora') : on ? 'de certeza' : pct(p)) + '</small></button>'; };
-  const qfRow = g => '<div class="cup-gw"><span class="small muted cup-dt">Quarto · ' + when(g.dt, g.h) + (g.done ? ' · acabou' : '') + '</span><div class="cup-g">' + btn('qf', g, g.a, g.pw[g.a]) + '<span class="muted small">vs</span>' + btn('qf', g, g.h, g.pw[g.h]) + '</div></div>';
-  // cada lado do quadro: os dois quartos e a meia (com a hipótese de cada equipa chegar à final)
+  // só a data e o dia da run (sem horas nem dia da semana)
+  const when = dt => { const di = S.days.findIndex(d => d.date === dt); return dShort(dt) + (di >= 0 ? ' · dia ' + (di + 1) : ''); };
+  const btn = (l, g, t, p, side) => { const on = g.sure === t, out = g.done && !(p > 0), lab = g.done ? (p > 0 ? 'passou' : 'fora') : on ? '✓' : pct(p);
+    return '<button type="button" class="cup-t' + (side ? ' ' + side : '') + (on ? ' on' : '') + (out ? ' out' : '') + '" data-action="cup-pick" data-l="' + l + '" data-i="' + g.i + '" data-t="' + t + '"' + (g.done ? ' disabled' : '') + ' aria-pressed="' + on + '" aria-label="' + t + ' ' + lab + '">' +
+      teamLogo(t) + '<span class="cup-tn">' + t + '</span><b class="num">' + lab + '</b></button>'; };
+  const qfRow = g => '<div class="cup-m">' + btn('qf', g, g.a, g.pw[g.a], 'l') + '<span class="cup-vs">vs</span>' + btn('qf', g, g.h, g.pw[g.h], 'r') + '</div>';
+  // cada lado do quadro: os dois quartos e a meia (a hipótese de cada equipa chegar à final)
   const half = (s, k) => { const [i, j] = CUP.sf[k];
-    return '<div class="cup-half"><div class="cup-qfs">' + qfRow(B.qf[i]) + qfRow(B.qf[j]) + '</div>' +
-      '<div class="cup-gw cup-semi"><span class="small muted cup-dt">↳ Meia · ' + when(CUP.sfDate) + (s.done ? ' · acabou' : '') + ' · chegar à final</span><div class="cup-g4">' +
-      s.teams.slice().sort((a, b) => s.reach[b] - s.reach[a]).map(t => btn('sf', s, t, s.reach[t])).join('') + '</div></div></div>'; };
-  const fin = '<div class="cup-final small"><b>Final</b> · ' + when(CUP.fDate) + '</div>';
-  // o que o plano fez com isto: quem guarda e o lineup de cada cenário
+    return '<div class="cup-half"><div class="cup-lbl">Quartos <span>' + when(B.qf[i].dt) + (B.qf[i].dt !== B.qf[j].dt ? ' e ' + when(B.qf[j].dt) : '') + '</span></div>' + qfRow(B.qf[i]) + qfRow(B.qf[j]) +
+      '<div class="cup-lbl">Meia <span>' + when(CUP.sfDate) + ' · chegar à final</span></div><div class="cup-semi">' +
+      s.teams.slice().sort((a, b) => s.reach[b] - s.reach[a]).map(t => btn('sf', s, t, s.reach[t], 'c')).join('') + '</div></div>'; };
   const v = view(), d = v && v.days.find(x => x.date === date), sc = (d && d.scen) || [];
   const scHtml = sc.length ? '<div class="cup-sc"><div class="small"><b>Guardados</b>: ' + d.lineup.map(id => esc(lastName(id))).join(', ') + ' · vitória <b>' + pct(d.P) + '</b></div>' +
     sc.slice(0, 3).map(x => '<div class="cup-sr small"><span class="num muted">' + pct(x.p) + '</span><span class="cup-sl">' + x.teams.map(esc).join('·') + ' <span class="muted">' + (x.lineup.length ? x.lineup.map(id => esc(lastName(id))).join(', ') : '—') + '</span></span><b class="num">' + pct(x.P) + '</b></div>').join('') + '</div>' : '';
-  return '<div class="card pad cup-card"><div class="cup-h"><b>NBA Cup</b><span class="small muted">este dia: ' + (lvl === 'qf' ? 'as meias' : 'a final') + '</span></div>' +
-    B.sf.map(half).join('') + fin +
+  return '<div class="card pad cup-card"><div class="cup-h"><b>NBA Cup</b><span class="small muted">' + (lvl === 'qf' ? 'meias' : 'final') + ' · ' + when(date) + '</span></div>' +
+    B.sf.map(half).join('') +
     '<div class="small muted">Toca numa equipa se tens a certeza que passa.</div>' + scHtml + '</div>';
 }
 const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts() }, (c => (c ? { cup: c.cup, cupScen: c.scen } : {}))(cupOpts()), h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
@@ -1427,7 +1426,7 @@ function publishSummary() {
     days, next_p: v.days[0] ? Math.round(v.days[0].P * 1000) / 1000 : null,
   };
   const share = shareDoc(), accs = accSummaries();
-  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {}, S.packsMine && S.packsMine.at && Date.now() - Date.parse(S.packsMine.at) < 3 * 864e5 ? { packs: S.packsMine } : {});
+  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {}, S.packsMine && S.packsMine.at && Date.now() - Date.parse(S.packsMine.at) < 3 * 864e5 ? { packs: packsLite(S.packsMine) } : {});
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
   if (key === S.lastSummary) return;
@@ -4014,6 +4013,13 @@ function opUse(i) {
 // ---- Run ----
 // ---------- Packs (30 nov): os packs do Top Shot, lidos pelo leitor (Ler os packs), com o valor esperado ----------
 try { S.packsMine = JSON.parse(localStorage.getItem('fb-packs') || 'null'); } catch (e) { S.packsMine = null; }
+// para o grupo vai só um resumo (para o site não ficar pesado a abrir): os 80 packs com mais valor que ainda têm o
+// que abrir, com os 3 melhores jogadores de cada; a lista toda fica só neste telemóvel
+function packsLite(P) {
+  const r = x => { const v = packVal(x); return v ? v.r : -9; };
+  const L = (P.list || []).filter(x => x.left == null || x.left > 0).sort((a, b) => r(b) - r(a)).slice(0, 80).map(x => Object.assign({}, x, { top: (x.top || []).slice(0, 3) }));
+  return Object.assign({}, P, { list: L, lite: (P.list || []).length });
+}
 S.pkView = { sort: 'valor', show: 'todos', max: 0 }; try { Object.assign(S.pkView, JSON.parse(localStorage.getItem('fb-pkv') || '{}')); } catch (e) {}
 // a leitura mais recente do grupo (a minha ou a partilhada por alguém)
 function groupPacks() {

@@ -1520,14 +1520,22 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .s-g.w3 { border-color: color-mix(in srgb, var(--accent) 60%, var(--faint)); }
 .pk-note { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 0; margin-bottom: 12px; }
 .pk-tools { grid-template-columns: 1fr 1fr 1fr; padding: 0 0 10px; } .pk-tools select { font-size: 13px; }
-.cup-card { display: grid; gap: 10px; margin-bottom: 12px; } .cup-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.cup-games { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cup-g { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
-.cup-t { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
-.cup-t.on { border-color: var(--ball); background: color-mix(in srgb, var(--ball) 12%, var(--surface)); box-shadow: inset 0 0 0 1px var(--ball); }
-.cup-t:disabled { cursor: default; opacity: .75; } .cup-t small { color: var(--muted); }
-.cup-gw { display: grid; gap: 4px; } .cup-dt { text-align: center; }
-.cup-1col { grid-template-columns: 1fr; } .cup-g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .cup-t.out { opacity: .45; }
 .cup-sc { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 10px; } .cup-sr { display: grid; grid-template-columns: 42px 1fr auto; gap: 8px; align-items: start; }
-.cup-half { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px dashed var(--rule); } .cup-qfs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cup-semi .cup-dt { text-align: left; } .cup-final { text-align: center; padding: 2px 0 4px; }
 .cup-sl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* NBA Cup: o quadro (quartos → meias), com os logos */
+.cup-card { display: grid; gap: 12px; margin-bottom: 12px; }
+.cup-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cup-half { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.cup-lbl { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.cup-lbl span { font-weight: 400; letter-spacing: 0; text-transform: none; }
+.cup-m { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.cup-vs { font-size: 11px; color: var(--faint); }
+.cup-t { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; }
+.cup-t .tlogo, .cup-t .tlogo img { width: 28px; height: 28px; }
+.cup-t .cup-tn { font-weight: 600; }
+.cup-t b { margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 600; }
+.cup-t.r { flex-direction: row-reverse; } .cup-t.r b { margin-left: 0; margin-right: auto; }
+.cup-t.on { border-color: var(--ball); background: color-mix(in srgb, var(--ball) 14%, var(--surface)); } .cup-t.on b { color: var(--ball); }
+.cup-t:disabled { cursor: default; } .cup-t.out { opacity: .4; }
+.cup-semi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cup-t.c { flex-direction: column; gap: 2px; padding: 6px 4px; } .cup-t.c b { margin: 0; } .cup-t.c .cup-tn { font-size: 12px; }

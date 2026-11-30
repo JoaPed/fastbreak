@@ -3770,5 +3770,11 @@
  "<div class=\"note\">O Top Shot tem ": "<div class=\"note\">Top Shot has ",
  " dias e só ": " days and only ",
  " têm data.</div>": " have a date.</div>",
- " no dia a seguir com jogos da NBA. Confirma as datas.</div>": " to the next day with NBA games. Check the dates.</div>"
+ " no dia a seguir com jogos da NBA. Confirma as datas.</div>": " to the next day with NBA games. Check the dates.</div>",
+ "<span class=\"cup-vs\">vs</span>": null,
+ "<div class=\"cup-half\"><div class=\"cup-lbl\">Quartos <span>": "<div class=\"cup-half\"><div class=\"cup-lbl\">Quarter-finals <span>",
+ "<div class=\"cup-lbl\">Meia <span>": "<div class=\"cup-lbl\">Semi-final <span>",
+ " · chegar à final</span></div><div class=\"cup-semi\">": " · reach the final</span></div><div class=\"cup-semi\">",
+ "<div class=\"card pad cup-card\"><div class=\"cup-h\"><b>NBA Cup</b><span class=\"small muted\">": null,
+ "final": "final"
 }
