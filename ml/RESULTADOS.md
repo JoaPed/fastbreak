@@ -175,3 +175,48 @@ Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_
 todas as épocas e antecedências melhores) e nos dias das runs continua a ganhar mais vezes que o motor, com
 probabilidades muito mais certas (diz ~30% e ganha ~30%; o motor diz 34% e ganha 30%). Decisão: **o site passa a
 usá-lo nos dias sem odds** (tarefa diária "Modelo (ML) - previsões"; pode desligar-se nas Preferências).
+
+## 2026-11-30 · teste de apostas (só no papel)
+
+Fonte: odds guardadas no site (consenso + margem de 4,5%), previsões de 1 dia antes. 4447 linhas com resultado, 38 dias (2026-10-20 a 2026-11-28).
+
+As casas diziam "mais" em 48.0% e saiu 46.3%.
+
+| Limiar do valor esperado | Apostas (modelo) | Acertou | ROI modelo | Apostas (motor) | ROI motor |
+|---|---|---|---|---|---|
+| ≥ 0% | 3545 | 54% | +3.3% ± 1.6 | 3560 | +1.9% ± 1.6 |
+| ≥ 3% | 2935 | 54% | +3.8% ± 1.8 | 3053 | +3.1% ± 1.8 |
+| ≥ 5% | 2596 | 54% | +4.4% ± 1.9 | 2702 | +3.7% ± 1.9 |
+| ≥ 10% | 1808 | 54% | +6.3% ± 2.3 | 1987 | +4.9% ± 2.2 |
+| ≥ 15% | 1244 | 54% | +8.4% ± 2.9 | 1405 | +5.7% ± 2.7 |
+
+Com o modelo e limiar de 5%, por mercado e lado:
+
+| Mercado | Lado | Apostas | Acertou | ROI |
+|---|---|---|---|---|
+| ast | mais | 181 | 50% | +4.4% ± 7.9 |
+| ast | menos | 252 | 54% | +3.4% ± 6.1 |
+| blk | mais | 22 | 64% | +45.4% ± 25.7 |
+| blk | menos | 94 | 76% | +20.8% ± 7.4 |
+| fg3 | mais | 131 | 51% | +11.6% ± 9.9 |
+| fg3 | menos | 226 | 58% | +8.8% ± 6.3 |
+| fg3a | menos | 60 | 47% | +1.0% ± 11.7 |
+| fga | menos | 42 | 43% | -10.8% ± 14.4 |
+| fgm | menos | 44 | 61% | +19.7% ± 14.0 |
+| pts | mais | 371 | 50% | -2.4% ± 5.1 |
+| pts | menos | 562 | 53% | +1.1% ± 4.0 |
+| reb | mais | 198 | 48% | +1.0% ± 7.5 |
+| reb | menos | 330 | 53% | -0.1% ± 5.2 |
+| stl | mais | 22 | 77% | +80.9% ± 24.5 |
+| stl | menos | 48 | 58% | +5.4% ± 13.6 |
+
+As maiores "vantagens" do modelo (para ver se são notícias que lhe faltavam):
+
+- 2026-11-27 Andrew Wiggins fg3 mais 0.5 · modelo 1.4 · valor +118% · fez 1
+- 2026-11-20 Tre Jones stl mais 0.5 · modelo 1.1 · valor +116% · fez 1
+- 2026-11-27 Derrick Jones Jr. fg3 mais 0.5 · modelo 1.4 · valor +110% · fez 1
+- 2026-11-25 Jabari Walker ast mais 0.5 · modelo 1.3 · valor +109% · fez 1
+- 2026-11-20 Jamison Battle ast menos 1.5 · modelo 0.8 · valor +108% · fez 0
+- 2026-11-20 Bilal Coulibaly stl mais 0.5 · modelo 1.2 · valor +99% · fez 2
+- 2026-11-27 Bobby Portis fg3 mais 0.5 · modelo 1.3 · valor +95% · fez 1
+- 2026-11-18 John Collins blk mais 0.5 · modelo 1.0 · valor +93% · fez 1

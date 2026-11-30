@@ -63,6 +63,11 @@ modelo previam para os 14 dias seguintes (`previsoes/`). Para ver se o modelo es
 git fetch origin ml-historico && git worktree add /tmp/hist origin/ml-historico
 python3 ml/medir.py /tmp/hist          # com --runs, só os dias das runs
 ```
+Guarda também as odds lidas (`odds/`: o consenso e o preço de cada casa), para as picks e para o teste de apostas:
+```
+python3 ml/apostas.py                   # nos dias de odds já guardados no site
+python3 ml/apostas.py --historico /tmp/hist   # com o preço real da melhor casa, desde 30 nov
+```
 As lesões guardadas servem, daqui a umas semanas, para treinar o modelo com quem vai faltar.
 
 ## As colunas (o que o modelo sabe)

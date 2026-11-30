@@ -387,7 +387,7 @@ export function booksFromEvent(ev) {
       for (const p of Object.values(pairs)) {
         const a = implied(p.over), b = implied(p.under); if (a == null || b == null) continue;
         const po = Math.round(a / (a + b) * 1000) / 1000, slot = ((out[p.who] = out[p.who] || {})[stat] = (out[p.who] || {})[stat] || {});
-        if (!slot[bk.key] || Math.abs(po - 0.5) < Math.abs(slot[bk.key][1] - 0.5)) slot[bk.key] = [p.line, po];
+        if (!slot[bk.key] || Math.abs(po - 0.5) < Math.abs(slot[bk.key][1] - 0.5)) slot[bk.key] = [p.line, po, p.over, p.under]; // + preços (teste de apostas)
       }
     }
   }
@@ -406,7 +406,7 @@ export function booksFromSGO(ev) {
       const y = ub[bk], line = +(x.overUnder ?? o.bookOverUnder), a = implied(x.odds), b = y && y.available !== false ? implied(y.odds) : null;
       if (!isFinite(line) || a == null || b == null || (y.overUnder != null && +y.overUnder !== line)) continue;
       const who = sgoName(ev, pid);
-      (((out[who] = out[who] || {})[stat] = (out[who] || {})[stat] || {}))[bk] = [line, Math.round(a / (a + b) * 1000) / 1000];
+      (((out[who] = out[who] || {})[stat] = (out[who] || {})[stat] || {}))[bk] = [line, Math.round(a / (a + b) * 1000) / 1000, +x.odds, +y.odds]; // + preços (teste de apostas)
     }
   }
   return out;
