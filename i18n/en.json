@@ -3620,5 +3620,13 @@
  ". Nos dias com odds, mandam as odds.": ". On days with odds, the odds decide.",
  "Ainda sem previsões do modelo: o plano usa as médias.": "No model forecasts yet: the plan uses the averages.",
  "Dias sem odds: o plano usa o modelo (ML).": "Days without odds: the plan uses the model (ML).",
- "Dias sem odds: o plano usa só as médias.": "Days without odds: the plan uses averages only."
+ "Dias sem odds: o plano usa só as médias.": "Days without odds: the plan uses averages only.",
+ " apostas</span>": " bets</span>",
+ " bateram · previsto ": " hit · expected ",
+ "Primeiro desta run": "First of this run",
+ "<div class=\"card db-card x10-card\"><div class=\"pk-top\"><span class=\"eyebrow\">x10 do dia ": "<div class=\"card db-card x10-card\"><div class=\"pk-top\"><span class=\"eyebrow\">Daily x10 ",
+ "x10": null,
+ "</b></div><div style=\"text-align:right\"><div class=\"small muted\">Baterem todas</div><b class=\"num\">": "</b></div><div style=\"text-align:right\"><div class=\"small muted\">All hit</div><b class=\"num\">",
+ "x10 do dia": "Daily x10",
+ "<ul class=\"help-list\"><li>De 3 a 6 apostas de <b>jogos diferentes</b> (quem ganha, handicap ou a linha de um jogador) que juntas pagam perto de 10 (entre 9 e 11,5).</li><li>Escolhe-se na leitura das odds, como a dobradinha: a hipótese de cada uma vem da odd justa e fica a combinação que menos perde para a margem das casas. Cada aposta paga pelo menos 1,20.</li><li>Basta uma falhar para falhar tudo: a hipótese é baixa (à volta de 10%). É para pouco dinheiro.</li></ul>": "<ul class=\"help-list\"><li>3 to 6 bets from <b>different games</b> (moneyline, spread or a player line) that together pay about 10 (between 9 and 11.5).</li><li>Picked in the odds read, like the daily double: each bet's chance comes from the fair odds and the combination that loses least to the bookmakers' margin is kept. Each bet pays at least 1.20.</li><li>One miss and it all misses: the chance is low (around 10%). Keep it small.</li></ul>"
 }

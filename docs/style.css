@@ -1013,6 +1013,10 @@ p, .note { text-wrap: pretty; }
 .db-card { padding: 12px 16px 14px; border-color: color-mix(in srgb, #f59e0b 40%, var(--line)); }
 .db-card .eyebrow { color: #f59e0b; }
 .db-chip { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, #f59e0b 18%, transparent); color: #f59e0b; }
+/* x10 do dia: o mesmo cartão da dobradinha, em roxo */
+.db-card.x10-card { border-color: color-mix(in srgb, #8b5cf6 40%, var(--line)); }
+.db-card.x10-card .eyebrow { color: #8b5cf6; }
+.x10-card .db-chip:not(.ok):not(.ko) { background: color-mix(in srgb, #8b5cf6 18%, transparent); color: #8b5cf6; }
 .db-chip.ok { background: var(--good-bg); color: var(--good); } .db-chip.ko { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
 .db-leg { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .db-leg:first-of-type { margin-top: 6px; }

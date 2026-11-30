@@ -7,7 +7,7 @@
 //      node scripts/sync-odds.mjs --pre   (de hora a hora à noite: só lê hoje, uma vez, quando faltam ≤ 2 h para o
 //      1.º jogo; é a única leitura que avisa o grupo no Telegram)
 import { supa, must, etDate, addDays, marketsForStat, consensusFromEvent, consensusFromSGO, booksFromEvent, booksFromSGO, sgoName, norm, espnTeam, fetchJson, parseEspnBox, MARKET_STAT, matchPlayers, getState, setState, oddsReadyText } from './lib.mjs';
-import { sgoLegs, pickDouble, settleDouble, espnScores } from './dobra.mjs';
+import { sgoLegs, pickDouble, pickParlay, settleDouble, espnScores } from './dobra.mjs';
 
 const KEY = process.env.ODDS_API_KEY, SGO = (process.env.SGO_API_KEY || '').trim(), ONLY_SGO = process.env.ODDS_ONLY_SGO === '1';
 if (!KEY && !SGO) { console.log('Sem SGO_API_KEY nem ODDS_API_KEY nos segredos do GitHub: nada a fazer.'); process.exit(0); }
@@ -42,7 +42,12 @@ for (const r of rows) for (const o of r.objectives || []) for (const m of market
 // na SportsGameOdds também há linhas das próprias (ressaltos ofensivos, tentados…): guarda-se a estatística e as parecidas
 const needStats = {};
 for (const r of rows) for (const o of r.objectives || []) for (const x of String(o.stat || '').split(/[+-]/)) (needStats[r.date] = needStats[r.date] || new Set()).add(x);
-if (!Object.keys(need).length) { console.log('Nenhum objetivo definido para', dates.join(', '), '— não gasto créditos.'); process.exit(0); }
+if (!Object.keys(need).length) {
+  // sem objetivos (run ainda por ler): só a SportsGameOdds de hoje, para a dobradinha e o x10 do dia (poucos jogos)
+  if (!SGO || PRE) { console.log('Nenhum objetivo definido para', dates.join(', '), '— não gasto créditos.'); process.exit(0); }
+  console.log('Nenhum objetivo definido para', dates.join(', '), '— só leio os jogos de hoje para a dobradinha e o x10.');
+  need[today] = new Set();
+}
 
 const catalog = await must(sb.from('nba_players').select('id,name,team'));
 const now = Date.now();
@@ -128,7 +133,8 @@ async function dobradinha() {
   // 1) as dos dias anteriores que ainda não têm resultado: placar e fichas da ESPN
   const past = await must(sb.from('odds_days').select('date,players').gte('date', addDays(today, -4)).lte('date', today));
   for (const row of past) {
-    const d = row.players && row.players._dobra; if (!d || d.res) continue;
+   for (const key of ['_dobra', '_x10']) {
+    const d = row.players && row.players[key]; if (!d || d.res) continue;
     if (d.legs.some(l => Date.parse(l.tip) > Date.now() - 3 * 36e5)) continue; // ainda a jogar
     const { json } = await fetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + row.date.replace(/-/g, ''));
     const scores = espnScores(json), box = {};
@@ -137,32 +143,42 @@ async function dobradinha() {
       if (!d.legs.some(l => l.k === 'pr' && (ab.includes(l.home) || ab.includes(l.away)))) continue;
       try { const r = await fetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + ev.id); Object.assign(box, parseEspnBox(r.json)); } catch (e) {}
     }
-    const res = settleDouble(d, scores, box);
-    if (!res) { console.log('Dobradinha ' + row.date + ': ainda sem resultado'); continue; }
+    const res = settleDouble(d, scores, box), nome = key === '_x10' ? 'x10' : 'Dobradinha';
+    if (!res) { console.log(nome + ' ' + row.date + ': ainda sem resultado'); continue; }
     d.res = res; d.settled = new Date().toISOString();
-    await save(row.date, { _dobra: d }, null);
-    console.log('::notice title=Dobradinha ' + row.date + '::' + (res === 'win' ? 'bateu ✓' : 'falhou ✗'));
+    await save(row.date, { [key]: d }, null);
+    console.log('::notice title=' + nome + ' ' + row.date + '::' + (res === 'win' ? 'bateu ✓' : 'falhou ✗'));
+   }
   }
   // 2) a de hoje: a 1.ª data com jogos por começar e sem dobradinha (escolhe-se uma vez e fica)
   const date = Object.keys(sgoDay).sort().find(x => sgoDay[x].length); if (!date) return;
   const prev = await must(sb.from('odds_days').select('players').eq('date', date).maybeSingle());
   // ODDS_DOBRA_REDO=1 escolhe outra vez (só à mão, antes dos jogos)
-  if (prev && prev.players && prev.players._dobra && process.env.ODDS_DOBRA_REDO !== '1') { console.log('Dobradinha de ' + date + ' já escolhida.'); return; }
+  const redo = process.env.ODDS_DOBRA_REDO === '1', has = k => !!(prev && prev.players && prev.players[k]);
+  if (has('_dobra') && has('_x10') && !redo) { console.log('Dobradinha e x10 de ' + date + ' já escolhidos.'); return; }
   const inj = new Set((await must(sb.from('injuries').select('id,status'))).filter(x => ['out', 'ofs', 'doubtful', 'questionable', 'dtd'].includes(x.status)).map(x => x.id));
   const byNorm = new Map(catalog.map(p => [norm(p.name), p.id]));
   const legs = sgoDay[date].flatMap(ev => sgoLegs(ev, sgoName)), teamOf = new Map(catalog.map(p => [p.id, p.team]));
   // linhas de jogadores: o id e a equipa dele pelo catálogo (a SportsGameOdds às vezes põe o jogador no jogo errado)
   legs.forEach(l => { if (l.k !== 'pr') return; l.id = byNorm.get(norm(l.who)); const t = l.id && teamOf.get(l.id); if (t && !l.tm.includes(t)) l.tm.push(t); });
   const soon = Date.now() + 30 * 6e4;
-  const best = pickDouble(legs, { skip: l => Date.parse(l.tip) < soon || (l.k === 'pr' && (inj.has(norm(l.who)) || !byNorm.has(norm(l.who)))) });
-  if (!best) { console.log('Dobradinha de ' + date + ': nenhum par perto de 2 (' + legs.length + ' apostas)'); return; }
-  best.at = new Date().toISOString(); best.n = legs.length;
-  await save(date, { _dobra: best }, null);
-  console.log('::notice title=Dobradinha ' + date + '::odd ' + best.o + ' · ' + Math.round(best.p * 100) + '% · ' + best.legs.map(l => (l.k === 'pr' ? l.who + ' ' + l.side + ' ' + l.line + ' ' + l.stat : l.t + ' ' + l.k + (l.line != null ? ' ' + l.line : '')) + ' [' + l.tm.join('·') + ' @' + l.o + ']').join(' + '));
+  const skip = l => Date.parse(l.tip) < soon || (l.k === 'pr' && (inj.has(norm(l.who)) || !byNorm.has(norm(l.who))));
+  const desc = b => 'odd ' + b.o + ' · ' + Math.round(b.p * 100) + '% · ' + b.legs.map(l => (l.k === 'pr' ? l.who + ' ' + l.side + ' ' + l.line + ' ' + l.stat : l.t + ' ' + l.k + (l.line != null ? ' ' + l.line : '')) + ' [' + l.tm.join('·') + ' @' + l.o + ']').join(' + ');
+  if (!has('_dobra') || redo) {
+    const best = pickDouble(legs, { skip });
+    if (!best) console.log('Dobradinha de ' + date + ': nenhum par perto de 2 (' + legs.length + ' apostas)');
+    else { best.at = new Date().toISOString(); best.n = legs.length; await save(date, { _dobra: best }, null); console.log('::notice title=Dobradinha ' + date + '::' + desc(best)); }
+  }
+  // x10 do dia: 3 a 6 apostas de jogos diferentes com odd junta perto de 10 (pedido do grupo, 30 nov)
+  if (!has('_x10') || redo) {
+    const x = pickParlay(legs, { skip });
+    if (!x) console.log('x10 de ' + date + ': nenhuma combinação perto de 10 (' + legs.length + ' apostas)');
+    else { x.at = new Date().toISOString(); x.n = legs.length; await save(date, { _x10: x }, null); console.log('::notice title=x10 ' + date + '::' + desc(x)); }
+  }
 }
 
 // ---------- 2.º The Odds API: só nas datas que ficaram sem linhas ----------
-const rest = Object.keys(need).filter(d => !done[d]);
+const rest = Object.keys(need).filter(d => !done[d] && need[d].size); // sem mercados (só dobradinha): nada a pedir
 if (rest.length && (!KEY || ONLY_SGO)) console.log('The Odds API não usada' + (ONLY_SGO ? ' (só SportsGameOdds nesta leitura)' : ' (sem chave)') + ': ficam sem linhas', rest.join(', '));
 const events = rest.length && KEY && !ONLY_SGO ? await (async () => {
   const evRes = await fetch(API + '/events?apiKey=' + KEY);

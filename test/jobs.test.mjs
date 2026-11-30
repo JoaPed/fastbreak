@@ -177,7 +177,7 @@ ok('nomes com e sem acentos ligam ao catálogo', m.players['nikola-jokic'] && m.
   ok('SportsGameOdds: liga ao catálogo', !matchPlayers(g, [{ id: 'nj', name: 'Nikola Jokić' }, { id: 'sga', name: 'Shai Gilgeous-Alexander' }]).unmatched.length);
 }
 { // dobradinha: pernas da SportsGameOdds, o par de jogos diferentes perto de 2, o resultado e a escada
-  const { sgoLegs, pickDouble, settleDouble, ladder, sgoTeam } = await import('../scripts/dobra.mjs');
+  const { sgoLegs, pickDouble, pickParlay, settleDouble, ladder, sgoTeam } = await import('../scripts/dobra.mjs');
   const ev = (h, a, odds) => ({ teams: { home: { names: { long: h } }, away: { names: { long: a } } }, status: { startsAt: '2026-11-20T00:30:00Z' }, players: { NIKOLA_JOKIC_1_NBA: { name: 'Nikola Jokić' } }, odds });
   const o = (id, x) => [id, Object.assign({ oddID: id, periodID: 'game', available: true, byBookmaker: { a: { odds: x.bookOdds, available: true }, b: { odds: x.bookOdds, available: true } } }, x)];
   const e1 = ev('Memphis Grizzlies', 'Oklahoma City Thunder', Object.fromEntries([
@@ -198,6 +198,15 @@ ok('nomes com e sem acentos ligam ao catálogo', m.players['nikola-jokic'] && m.
   ok('dobradinha: nunca uma perna abaixo de 1,2', pickDouble([fav, alt], { lo: 1, hi: 3 }) === null && pickDouble([Object.assign({}, fav, { o: 1.2 }), alt], { lo: 1, hi: 3 }) !== null);
   const grant = { g: 'MIN-NYK', tm: ['MIN', 'NYK', 'POR'], k: 'pr', o: 1.5, p: 0.7, tip: '2026-11-20T00:00:00Z' }, por = { g: 'MIL-POR', tm: ['MIL', 'POR'], k: 'ml', o: 1.4, p: 0.72, tip: '2026-11-20T00:00:00Z' };
   ok('dobradinha: nem a mesma equipa (jogador posto noutro jogo)', pickDouble([grant, por]) === null);
+  { // x10 do dia: 3 a 6 pernas de jogos (e equipas) diferentes, odd junta entre 9 e 11,5, maior valor esperado
+    const T = ['ATL', 'BOS', 'CHI', 'DAL', 'DEN', 'GSW', 'HOU', 'LAL', 'MIA', 'NYK', 'PHX', 'SAS'];
+    const legsX = T.flatMap((t, i) => i % 2 ? [] : [{ g: t + '-' + T[i + 1], tm: [t, T[i + 1]], k: 'ml', t, o: 1.5 + i * 0.05, p: 0.66 - i * 0.01 }, { g: t + '-' + T[i + 1], tm: [t, T[i + 1]], k: 'pr', o: 1.9, p: 0.55 }]);
+    const x = pickParlay(legsX);
+    const games = x && new Set(x.legs.map(l => l.g));
+    ok('x10: odd entre 9 e 11,5, de 3 a 6 pernas, todas de jogos diferentes', x && x.o >= 9 && x.o <= 11.5 && x.legs.length >= 3 && x.legs.length <= 6 && games.size === x.legs.length && Math.abs(x.p - x.legs.reduce((a, l) => a * l.p, 1)) < 1e-3, x);
+    ok('x10: sem jogos que cheguem, nada', pickParlay(legsX.slice(0, 4)) === null);
+    ok('x10: resultado como a dobradinha (falha uma, falha tudo)', settleDouble({ legs: [{ k: 'ml', t: 'OKC', home: 'MEM', away: 'OKC' }, { k: 'ml', t: 'DEN', home: 'DEN', away: 'PHX' }, { k: 'ml', t: 'BOS', home: 'BOS', away: 'NYK' }] }, { OKC: 110, MEM: 100, DEN: 120, PHX: 100, BOS: 90, NYK: 100 }, {}) === 'loss');
+  }
   const okc = best.legs.find(l => l.k === 'ml'), jok = best.legs.find(l => l.k === 'pr');
   ok('dobradinha: bate, falha, ou espera', settleDouble(best, { OKC: 118, MEM: 101 }, { 'nikola jokic': { reb: 13 } }) === 'win' && settleDouble(best, { OKC: 118, MEM: 101 }, { 'nikola jokic': { reb: 9 } }) === 'loss' && settleDouble(best, { OKC: 99, MEM: 101 }, { 'nikola jokic': { reb: 13 } }) === 'loss' && settleDouble(best, {}, {}) === null, [okc, jok]);
   const one = sgoLegs(ev('Memphis Grizzlies', 'Oklahoma City Thunder', { 'points-away-game-ml-away': { oddID: 'points-away-game-ml-away', periodID: 'game', statID: 'points', statEntityID: 'away', betTypeID: 'ml', sideID: 'away', bookOdds: '-110', fairOdds: '-105', byBookmaker: { a: { odds: '-110' } } } }), nameOf);

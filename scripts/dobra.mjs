@@ -70,6 +70,27 @@ export function pickDouble(legs, { lo = 1.9, hi = 2.2, minP = 0.5, minO = 1.2, s
   return best;
 }
 
+// o x10 do dia: 3 a 6 apostas de jogos diferentes (nem a mesma equipa) com odd junta perto de 10 (lo–hi); escolhe a de
+// maior valor esperado (hipótese × odd − 1) e, em empate, a mais provável. Pesquisa por camadas: em cada uma juntam-se
+// pernas às melhores combinações até aí (beam), sem passar de hi.
+export function pickParlay(legs, { lo = 9, hi = 11.5, minP = 0.5, minO = 1.2, maxLegs = 6, beam = 400, skip = () => false } = {}) {
+  const L = legs.filter(x => x.p >= minP && x.o >= minO - 1e-9 && !skip(x)).sort((a, b) => b.p * b.o - a.p * a.o).slice(0, 120);
+  let layer = L.map((x, i) => ({ ix: [i], o: x.o, p: x.p })).filter(c => c.o <= hi), best = null;
+  const clash = (c, x) => c.ix.some(i => L[i].g === x.g || (L[i].tm || []).some(t => (x.tm || []).includes(t)));
+  for (let k = 2; k <= maxLegs && layer.length; k++) {
+    const next = [];
+    for (const c of layer) for (let j = c.ix[c.ix.length - 1] + 1; j < L.length; j++) {
+      const x = L[j]; const o = c.o * x.o; if (o > hi || clash(c, x)) continue;
+      const n = { ix: c.ix.concat(j), o, p: c.p * x.p };
+      if (o >= lo && k >= 3) { const ev = n.p * o - 1; if (!best || ev > best.ev + 1e-9 || (Math.abs(ev - best.ev) < 1e-9 && n.p > best.p)) best = { legs: n.ix.map(i => L[i]), o: Math.round(o * 100) / 100, p: Math.round(n.p * 1000) / 1000, ev: Math.round(ev * 1000) / 1000 }; }
+      if (o < lo) next.push(n);
+    }
+    next.sort((a, b) => b.p * b.o - a.p * a.o);
+    layer = next.slice(0, beam);
+  }
+  return best;
+}
+
 // resultado de uma perna: scores = {sigla: pontos}, box = {nomeNormalizado: {pts, reb…}}; null = ainda não se sabe
 export function settleLeg(leg, scores, box) {
   if (leg.k === 'ml' || leg.k === 'sp') {

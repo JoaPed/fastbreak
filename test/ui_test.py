@@ -698,8 +698,10 @@ with sync_playwright() as pw:
     T['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in roster['players']}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
     dob = {'legs': [{'k': 'ml', 't': 'POR', 'g': 'POR@MIL', 'home': 'MIL', 'away': 'POR', 'tip': '2026-10-22T00:00:00Z', 'o': 1.62, 'p': 0.62},
                     {'k': 'pr', 'who': 'Nikola Jokic', 'id': 'jokic', 'stat': 'reb', 'side': 'over', 'line': 11.5, 'g': 'DEN@PHX', 'home': 'PHX', 'away': 'DEN', 'tip': '2026-10-22T02:00:00Z', 'o': 1.27, 'p': 0.79}], 'o': 2.05, 'p': 0.49}
+    x10 = {'legs': [dict(dob['legs'][0]), dict(dob['legs'][1]), {'k': 'ml', 't': 'BOS', 'g': 'BOS@NYK', 'home': 'NYK', 'away': 'BOS', 'tip': '2026-10-21T23:30:00Z', 'o': 1.9, 'p': 0.5},
+                    {'k': 'ml', 't': 'LAL', 'g': 'GSW@LAL', 'home': 'LAL', 'away': 'GSW', 'tip': '2026-10-22T02:30:00Z', 'o': 2.1, 'p': 0.46}], 'o': 8.21 * 1.2, 'p': 0.11}
     for r in T['odds_days']:
-        if r['date'] == '2026-10-21': r['players'] = dict(r['players'], _dobra=dob)
+        if r['date'] == '2026-10-21': r['players'] = dict(r['players'], _dobra=dob, _x10=x10)
     T['odds_days'] = [r for r in T['odds_days'] if r['date'] != '2026-10-20'] + [{'date': '2026-10-20', 'players': {'_dobra': dict(dob, res='win')}, 'updated_at': '2026-10-20T07:00:00Z'}]
     pg = new_page(b, db); pg.set_viewport_size({'width': 390, 'height': 844})
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
@@ -711,6 +713,10 @@ with sync_playwright() as pw:
     bold = c.first.locator('.db-leg .small b').all_inner_texts() if c.count() else []
     print('C5 dobradinha: equipas a negrito:', bold, '· ok' if bold[:2] == ['POR', 'DEN'] else '· ERRO')
     print('C5 dobradinha:', ct[:160], '· ok' if 'Degrau 2 de 8' in ct and 'Jokić +11,5 ressaltos' in ct and '2,05' in ct and 'POR' in ct and above else '· ERRO')
+    xc = pg.locator('#tab-hoje .x10-card'); xt = xc.first.inner_text().replace('\n', ' | ') if xc.count() else ''
+    after = pg.evaluate("(() => { const a = document.querySelector('#tab-hoje .db-card:not(.x10-card)'), b = document.querySelector('#tab-hoje .x10-card'); return !!(a && b && (a.compareDocumentPosition(b) & 4)); })()")
+    if xc.count(): xc.first.screenshot(path=str(shots / 'x10.png'))
+    print('C5 x10 do dia:', xt[:160], '· ok' if 'x10 do dia' in xt and '4 apostas' in xt and '9,85' in xt and 'BOS' in xt and 'Baterem todas' in xt and after else '· ERRO')
     pg.close()
 
     # ---------- D: admin apaga as runs de teste ----------

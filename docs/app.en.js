@@ -275,10 +275,10 @@ function dobraLadder(upTo) {
     n++; pSum += x.p; if (x.res === 'win') { hit++; best = Math.max(best, step); step = step >= 8 ? 1 : step + 1; } else { best = Math.max(best, step - 1); restarts++; step = 1; } });
   return { step, best, restarts, n, hit, pSum };
 }
-function dobraCard(date) {
-  const D = S.dobra && S.dobra[date]; if (!D || !Array.isArray(D.legs)) return '';
-  const L = dobraLadder(date), dec = v => { const t = (+v).toFixed(2); return LANG === 'en' ? t : t.replace('.', ','); };
-  const leg = l => {
+const dbDec = v => { const t = (+v).toFixed(2); return LANG === 'en' ? t : t.replace('.', ','); };
+function dbLeg(l) {
+  const dec = dbDec;
+  {
     // a equipa da aposta (ou a do jogador) a negrito no jogo
     const mine = l.k === 'pr' ? teamFix(((l.id && S.players.get(l.id)) || {}).team || '') : l.t, tb = x => (x === mine ? '<b>' + esc(x) + '</b>' : esc(x));
     const sub = tb(l.away) + ' @ ' + tb(l.home) + (l.tip ? ' · ' + hm(l.tip) : '');
@@ -286,7 +286,21 @@ function dobraCard(date) {
     const what = l.k === 'ml' ? '<b>' + esc(l.t) + '</b> wins' : l.k === 'sp' ? '<b>' + esc(l.t) + '</b> ' + (l.line > 0 ? '+' : '−') + f1(Math.abs(l.line)) :
       '<b>' + esc(l.id ? nameOf(l.id) : l.who) + '</b> ' + (l.side === 'over' ? '+' + f1(l.line) + ' ' + esc(st) : 'under ' + f1(l.line) + ' ' + esc(st));
     return '<div class="db-leg">' + (l.k === 'pr' ? (l.id ? face(l.id, 'sm') : '<span class="face sm"></span>') : teamLogo(teamFix(l.t))) + '<div style="min-width:0;flex:1"><div class="db-what">' + what + '</div><div class="small muted">' + sub + '</div></div><div class="db-o"><b class="num">' + dec(l.o) + '</b><small class="muted">' + pct(l.p) + '</small></div></div>';
-  };
+  }
+}
+// x10 do dia: 3 a 6 apostas de jogos diferentes com odd junta perto de 10 (escolhido na leitura das odds)
+function x10Card(date) {
+  const X = S.x10 && S.x10[date]; if (!X || !Array.isArray(X.legs)) return '';
+  const past = S.days.filter(d => d.date < date).map(d => S.x10[d.date]).filter(x => x && x.res), hit = past.filter(x => x.res === 'win').length;
+  const res = X.res === 'win' ? '<span class="db-chip ok">Hit ✓</span>' : X.res === 'loss' ? '<span class="db-chip ko">Missed ✗</span>' : '<span class="db-chip">' + X.legs.length + ' bets</span>';
+  const stats = past.length ? 'This run: ' + hit + ' of ' + past.length + ' hit · expected ' + Math.round(100 * past.reduce((a, x) => a + x.p, 0) / past.length) + '%' : 'First of this run';
+  return '<div class="card db-card x10-card"><div class="pk-top"><span class="eyebrow">Daily x10 ' + helpBtn('x10') + '</span>' + res + '</div>' + X.legs.map(dbLeg).join('') +
+    '<div class="db-tot"><div><div class="small muted">Total odds</div><b class="num">' + dbDec(X.o) + '</b></div><div style="text-align:right"><div class="small muted">All hit</div><b class="num">' + pct(X.p) + '</b></div></div>' +
+    '<div class="small muted" style="margin-top:6px">' + stats + '</div></div>';
+}
+function dobraCard(date) {
+  const D = S.dobra && S.dobra[date]; if (!D || !Array.isArray(D.legs)) return '';
+  const L = dobraLadder(date), dec = dbDec, leg = dbLeg;
   const res = D.res === 'win' ? '<span class="db-chip ok">Hit ✓</span>' : D.res === 'loss' ? '<span class="db-chip ko">Missed ✗</span>' : '<span class="db-chip">Step ' + L.step + ' of 8</span>';
   const stair = '<div class="db-stair" aria-label="Step ' + L.step + ' of 8">' + [1, 2, 3, 4, 5, 6, 7, 8].map(k => '<i class="' + (k < L.step ? 'w' : k === L.step ? 'c' : '') + '" style="height:' + (30 + (k - 1) * 10) + '%"><b>' + k + '</b></i>').join('') + '</div>';
   const stats = L.n ? 'This run: ' + L.hit + ' of ' + L.n + ' hit (' + Math.round(100 * L.hit / L.n) + '%) · expected ' + Math.round(100 * L.pSum / L.n) + '%' : 'First of this run';
@@ -455,6 +469,7 @@ const HELP = {
   premios: ['Prizes', 'Each ring is the chance of finishing the run with at least that many wins: full means certain. Green likely, yellow a toss-up, red hard. The plan picks the lineups to raise these chances.'],
   dist: ['Wins at the end', 'The chance of each win total at the end of the run. The colours mark the prize tiers; the outline is the most likely total.'],
   contas: ['Accounts', 'The plan pools your accounts’ collections as if they were one and picks each account’s lineup. Tap an account to see its prizes.'],
+  x10: ['Daily x10', '<ul class="help-list"><li>3 to 6 bets from <b>different games</b> (moneyline, spread or a player line) that together pay about 10 (between 9 and 11.5).</li><li>Picked in the odds read, like the daily double: each bet\'s chance comes from the fair odds and the combination that loses least to the bookmakers\' margin is kept. Each bet pays at least 1.20.</li><li>One miss and it all misses: the chance is low (around 10%). Keep it small.</li></ul>'],
   dobra: ['Daily double', '<ul class="help-list"><li>Two bets from <b>different games</b> (moneyline, spread or a player line) that together pay close to 2 (between 1.90 and 2.20).</li>' +
     '<li>Picked at 7am in the odds reading (SportsGameOdds): each chance comes from the fair odds (without the bookmakers\' margin) and both together is the product. It keeps the pair that loses least to the margin (chance × odds) and, on a tie, the most likely.</li>' +
     '<li>Left out: players doubtful in the injury report, whole-number lines (can push) and games about to start.</li>' +
@@ -755,7 +770,7 @@ function pickRun() {
   return S.runs[0] ? S.runs[0].id : null;
 }
 async function loadRun(runId) {
-  S.runId = runId; S.days = []; S.odds = {}; S.dobra = {}; S.tv = {}; S.prevGames = {}; S.board = null; S.mine = { roster: {}, plan: {} }; S.mineLoaded = false; S.pendingUses = {}; S.lastSummary = '';
+  S.runId = runId; S.days = []; S.odds = {}; S.dobra = {}; S.x10 = {}; S.tv = {}; S.prevGames = {}; S.board = null; S.mine = { roster: {}, plan: {} }; S.mineLoaded = false; S.pendingUses = {}; S.lastSummary = '';
   S.group = { profiles: [], summaries: [], members: [], chain: [] }; S.chainGames = [];
   try { localStorage.setItem('fb-run', runId || ''); localStorage.setItem('fb-run-act', (S.runs.find(r => r.active) || {}).id || ''); } catch (e) {}
   if (!runId) { schedule(); return; }
@@ -806,6 +821,8 @@ async function loadOdds() {
   if (runId !== S.runId) return false;
   let changed = false;
   (rows || []).forEach(o => { if (o.players && o.players._dobra) { S.dobra[o.date] = o.players._dobra; o = Object.assign({}, o, { players: Object.assign({}, o.players) }); delete o.players._dobra; }
+    // x10 do dia (como a dobradinha, odd perto de 10)
+    if (o.players && o.players._x10) { if (JSON.stringify((S.x10 || {})[o.date]) !== JSON.stringify(o.players._x10)) changed = true; (S.x10 = S.x10 || {})[o.date] = o.players._x10; o = Object.assign({}, o, { players: Object.assign({}, o.players) }); delete o.players._x10; }
     // Prime Video tirado do placar da ESPN (tarefa dos canais): S.primeDay[data] = ['FORA@CASA', …]
     if (o.players && o.players._prime) { (S.primeDay = S.primeDay || {})[o.date] = o.players._prime; o = Object.assign({}, o, { players: Object.assign({}, o.players) }); delete o.players._prime; }
     if (o.players && o.players._tv) { const tv = o.players._tv; if (JSON.stringify((S.tv || {})[o.date] || {}) !== JSON.stringify(tv)) { (S.tv = S.tv || {})[o.date] = tv; changed = true; } o = Object.assign({}, o, { players: Object.assign({}, o.players) }); delete o.players._tv; }
@@ -3168,7 +3185,7 @@ function renderJornada(el) {
   const luAt = html.length; // o lineup vem logo a seguir ao placar (sem ter de descer)
   // por baixo do plantel: primeiro o que há para fazer, depois a dobradinha e o pick do dia
   if (isCur) html.push(todoCard(r, v, d, md, nd, live, tips));
-  if (isCur && !live) html.push(dobraCard(nd.date) + picksCard());
+  if (isCur && !live) html.push(dobraCard(nd.date) + x10Card(nd.date) + picksCard());
   // ao vivo: o plano sugere mudar quem ainda não jogou
   if (live && d.live && (d.live.out.length || d.live.in.length || swapOpts(md, d, nd))) {
     const pSub = lineupP(md, d.live.submitted);
