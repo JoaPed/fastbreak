@@ -1573,3 +1573,13 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .me-rows { margin-bottom: 14px; overflow: hidden; } .me-rows .me-row { width: 100%; }
 .me-back { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; } .me-back .btn { padding-left: 0; } .me-back b { font-size: 15px; }
 .me-rows .me-row { padding: 14px 16px; border-top: 1px solid var(--rule); } .me-rows .me-row:first-child { border-top: 0; }
+/* "Tu" com várias contas: uma linha por conta */
+.me-accs { display: grid; gap: 6px; margin-top: 8px; }
+.me-acc { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+.me-acc-n { display: flex; flex-direction: column; min-width: 0; } .me-acc-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .me-acc-n small { font-size: 11px; }
+.me-acc-r { font-family: var(--font-display); font-size: 22px; font-weight: 800; }
+.me-acc-p { display: flex; gap: 4px; } .me-pz { display: flex; flex-direction: column; align-items: center; min-width: 40px; line-height: 1.1; } .me-pz small { font-size: 10px; color: var(--muted); } .me-pz b { font-size: 14px; }
+/* o número de cada dia no plantel: quanto do alvo o jogador faz (em %) */
+.pl-days .pc { height: 22px; }
+.pl-days .pc > i { height: 18px; font-style: normal; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; }
+.pl-days .pc > i.s-on { color: #0B1018; } .pl-days .pc > i.s-on.w1 { color: var(--ink); }

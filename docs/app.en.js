@@ -4170,7 +4170,12 @@ function renderMe() {
   const r = S.result ? mainResult() : null, v = r && r.normal, P = r ? r.prizes : [], left = r ? r.model.days.length : 0, done = r ? r.wins + r.losses : 0;
   const tone = x => (x >= 0.6 ? 'good' : x >= 0.25 ? 'warn' : 'bad');
   const head = '<div class="me-who">' + avatar(S.session.user.id, me.display_name) + '<div><b>' + esc(me.display_name || 'You') + '</b><div class="small muted">' + esc(me.topshot_username ? '@' + me.topshot_username : '') + '</div></div></div>' +
-    (r ? '<div class="me-run"><div class="me-top"><b>' + esc(runShort(curRun()) || 'Your run') + '</b><span class="small muted">' + (left ? plural(left, 'day to play', 'days to play') : 'run finished') + '</span></div>' +
+    // com várias contas: uma linha por conta (nome, vitórias–derrotas, esperadas e a % de cada prémio)
+    (r && S.multi ? '<div class="me-run"><div class="me-top"><b>' + esc(runShort(curRun()) || 'Your run') + '</b><span class="small muted">' + (left ? plural(left, 'day to play', 'days to play') : 'run finished') + '</span></div>' +
+      '<div class="me-accs">' + accounts().map(a => { const R = S.multi.byKey[a.id]; if (!R) return ''; const V = R.normal;
+        return '<div class="me-acc"><span class="me-acc-n"><b>' + esc(a.label) + '</b><small class="muted">expected ' + f1(R.wins + V.expected) + '</small></span><b class="me-acc-r num">' + R.wins + '–' + R.losses + '</b>' +
+          '<span class="me-acc-p">' + (R.prizes || []).map((p, i) => '<span class="me-pz c-' + tone(V.prizeProbs[i]) + '"><small>' + p.wins + 'W</small><b class="num">' + pct(V.prizeProbs[i]) + '</b></span>').join('') + '</span></div>'; }).join('') + '</div></div>' :
+     r ? '<div class="me-run"><div class="me-top"><b>' + esc(runShort(curRun()) || 'Your run') + '</b><span class="small muted">' + (left ? plural(left, 'day to play', 'days to play') : 'run finished') + '</span></div>' +
       '<div class="me-rec num">' + r.wins + '–' + r.losses + ' <span class="small muted">expected ' + f1(r.wins + v.expected) + ' wins</span></div>' +
       (P.length ? '<div class="me-prz">' + P.map((p, i) => '<div><small>' + p.wins + ' wins</small><b class="num c-' + tone(v.prizeProbs[i]) + '">' + pct(v.prizeProbs[i]) + '</b></div>').join('') + '</div>' : '') + '</div>' : '');
   const row = (lab, tab, sub, extra) => '<button class="row me-row" type="button" data-action="goto" data-tab="' + tab + '" data-sub="' + sub + '"><span>' + lab + '</span><span class="muted">' + (extra || '') + ' ›</span></button>';
@@ -4651,12 +4656,15 @@ function plToolbar(counts, fk, withFilter) {
 function plDays(ctx, p) {
   const { days, nd, planned, played, elsewhere } = ctx, set = planned[p.id] || new Set(), pi = ctx.r.model.pIndex.get(p.id), par = 1 / (ctx.size || 5);
   // peso no dia: o que faz do alvo a dividir pela parte de um jogador (1/5): forte ≥ 1,2 · médio ≥ 0,8 · fraco
-  const lvl = day => { const md = ctx.mdOf && ctx.mdOf.get(day.date), sh = md && pi != null ? shareOf(md, pi) : null; return sh == null ? '' : sh / par >= 1.2 ? ' w3' : sh / par >= 0.8 ? ' w2' : ' w1'; };
+  // e o número: quanto do alvo do dia ele faz, em % (20 = a parte de um jogador num lineup de 5)
+  const shOf = day => { const md = ctx.mdOf && ctx.mdOf.get(day.date); return md && pi != null ? shareOf(md, pi) : null; };
+  const lvl = sh => (sh == null ? '' : sh / par >= 1.2 ? ' w3' : sh / par >= 0.8 ? ' w2' : ' w1');
   return '<span class="pl-days" style="--nd:' + days.length + '">' + days.map(day => {
     const pl = played[day.date], nx = nd && nd.date === day.date ? ' nx' : '', oth = (elsewhere[p.id] || {})[day.date];
     const k = pl && pl.done ? ((pl.lineup || []).includes(p.id) ? 'u' : 'p') : set.has(day.date) ? 'on' : oth ? 'ot' : FB.teamsOn(day).has(p.team) ? 'g' : 'n';
     const t = { u: 'used', on: 'in the plan', ot: oth ? 'plays for ' + oth.join(' and ') : '', g: 'has a game' }[k];
-    return '<span class="pc"' + (t ? ' title="Day ' + (day.idx + 1) + ': ' + esc(t) + '"' : '') + '><i class="s-' + k + nx + (k === 'on' || k === 'g' ? lvl(day) : '') + '"></i></span>';
+    const sh = k === 'on' || k === 'g' ? shOf(day) : null;
+    return '<span class="pc"' + (t ? ' title="Day ' + (day.idx + 1) + ': ' + esc(t) + (sh != null ? ' · ' + Math.round(sh * 100) + '% of the target' : '') + '"' : '') + '><i class="s-' + k + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
   }).join('') + '</span>';
 }
 const plDayHead = ctx => '<div class="pl-dhead" aria-hidden="true"><span class="pl-days" style="--nd:' + ctx.days.length + '">' + ctx.days.map((d, i) => '<span class="pc' + (ctx.nd && ctx.nd.date === d.date ? ' nx' : '') + '">' + (i + 1) + '</span>').join('') + '</span></div>';

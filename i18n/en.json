@@ -3812,5 +3812,8 @@
  "afterbegin": null,
  "<div class=\"me-back\"><button class=\"btn link\" type=\"button\" data-action=\"goto\" data-tab=\"me\">‹ Tu</button><b>": "<div class=\"me-back\"><button class=\"btn link\" type=\"button\" data-action=\"goto\" data-tab=\"me\">‹ You</button><b>",
  "<h2 class=\"sec-h me-h\">Esta run</h2><div class=\"card me-rows\">": "<h2 class=\"sec-h me-h\">This run</h2><div class=\"card me-rows\">",
- "<h2 class=\"sec-h me-h\">Conta</h2><div class=\"card me-rows\">": "<h2 class=\"sec-h me-h\">Account</h2><div class=\"card me-rows\">"
+ "<h2 class=\"sec-h me-h\">Conta</h2><div class=\"card me-rows\">": "<h2 class=\"sec-h me-h\">Account</h2><div class=\"card me-rows\">",
+ "</b><small class=\"muted\">esperadas ": "</b><small class=\"muted\">expected ",
+ "V</small><b class=\"num\">": "W</small><b class=\"num\">",
+ "% do alvo": "% of the target"
 }
