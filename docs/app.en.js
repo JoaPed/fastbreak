@@ -200,16 +200,16 @@ function cupCard(date) {
   // cada lado do quadro: os dois quartos e a meia (com a hipótese de cada equipa chegar à final)
   const half = (s, k) => { const [i, j] = CUP.sf[k];
     return '<div class="cup-half"><div class="cup-qfs">' + qfRow(B.qf[i]) + qfRow(B.qf[j]) + '</div>' +
-      '<div class="cup-gw cup-semi"><span class="small muted cup-dt">↳ Semi-final · ' + when(CUP.sfDate) + (s.done ? ' · finished' : '') + ' · who reaches the final</span><div class="cup-g4">' +
+      '<div class="cup-gw cup-semi"><span class="small muted cup-dt">↳ Semi-final · ' + when(CUP.sfDate) + (s.done ? ' · finished' : '') + ' · reach the final</span><div class="cup-g4">' +
       s.teams.slice().sort((a, b) => s.reach[b] - s.reach[a]).map(t => btn('sf', s, t, s.reach[t])).join('') + '</div></div></div>'; };
   const fin = '<div class="cup-final small"><b>Final</b> · ' + when(CUP.fDate) + '</div>';
   // o que o plano fez com isto: quem guarda e o lineup de cada cenário
   const v = view(), d = v && v.days.find(x => x.date === date), sc = (d && d.scen) || [];
-  const scHtml = sc.length ? '<div class="cup-sc"><div class="small"><b>The plan keeps ' + plural(d.lineup.length, 'Moment', 'Moments') + '</b> for ' + (lvl === 'qf' ? 'the semi-finals' : 'the final') + ': ' + d.lineup.map(id => esc(lastName(id))).join(', ') + '. Win counting everything: <b>' + pct(d.P) + '</b>.</div>' +
-    sc.slice(0, 4).map(x => '<div class="cup-sr small"><span class="num muted">' + pct(x.p) + '</span><span>' + x.teams.map(esc).join(' · ') + '<br><span class="muted">' + (x.lineup.length ? x.lineup.map(id => esc(lastName(id))).join(', ') : 'none of yours plays') + '</span></span><b class="num">' + pct(x.P) + '</b></div>').join('') + '</div>' : '';
+  const scHtml = sc.length ? '<div class="cup-sc"><div class="small"><b>Kept</b>: ' + d.lineup.map(id => esc(lastName(id))).join(', ') + ' · win <b>' + pct(d.P) + '</b></div>' +
+    sc.slice(0, 3).map(x => '<div class="cup-sr small"><span class="num muted">' + pct(x.p) + '</span><span class="cup-sl">' + x.teams.map(esc).join('·') + ' <span class="muted">' + (x.lineup.length ? x.lineup.map(id => esc(lastName(id))).join(', ') : '—') + '</span></span><b class="num">' + pct(x.P) + '</b></div>').join('') + '</div>' : '';
   return '<div class="card pad cup-card"><div class="cup-h"><b>NBA Cup</b><span class="small muted">this day: ' + (lvl === 'qf' ? 'the semi-finals' : 'the final') + '</span></div>' +
     B.sf.map(half).join('') + fin +
-    '<div class="small muted">The % is the chance of winning the quarter-final and, in the semi, of reaching the final (odds or team form). The plan counts on the most likely scenarios and keeps the Moments that fit most of them. Tap a team if you are sure it goes through.</div>' + scHtml + '</div>';
+    '<div class="small muted">Tap a team if you are sure it goes through.</div>' + scHtml + '</div>';
 }
 const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts() }, (c => (c ? { cup: c.cup, cupScen: c.scen } : {}))(cupOpts()), h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
 // prioridade entre contas (com smurfs): a conta escolhida, ou a mais bem classificada na Geral (Automática); cada

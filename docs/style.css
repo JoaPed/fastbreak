@@ -1530,3 +1530,4 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .cup-sc { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 10px; } .cup-sr { display: grid; grid-template-columns: 42px 1fr auto; gap: 8px; align-items: start; }
 .cup-half { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px dashed var(--rule); } .cup-qfs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cup-semi .cup-dt { text-align: left; } .cup-final { text-align: center; padding: 2px 0 4px; }
+.cup-sl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
