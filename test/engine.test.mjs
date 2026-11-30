@@ -332,6 +332,24 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   ok('lineup mantido: um cadeado de verdade ganha ao lineup mantido (sem aviso)', k2.normal.days.find(x => x.date === other.date).lineup.includes(id) && !k2.normal.days.find(x => x.date === d.date).lineup.includes(id) && k2.model.droppedLocks.length === 0, k2.model.droppedLocks);
 }
 
+// modelo (ML): o fator multiplica a média nos dias sem odds; com a linha das odds não mexe
+{
+  const md0 = FB.buildModel(run, roster, {}, {}, { now: NOW }), day = md0.days[0], date = day.day.date;
+  const pi = day.elig[0], pid = md0.players[pi].id, k = 0, stat = day.objs[k].stat;
+  const ml = { stats: ['pts', 'reb', 'ast', 'fg3', 'fg3a', 'fgm', 'fga', 'ftm', 'fta', 'stl', 'blk', 'tov'], dias: { [date]: { [pid]: Array(12).fill(1.2) } } };
+  const md1 = FB.buildModel(run, roster, {}, {}, { now: NOW, ml });
+  const a = md0.days[0].info[pi][k], b = md1.days[0].info[pi][k];
+  ok('modelo (ML): sem odds, a média do jogador sobe pelo fator (1,2)', Math.abs(b.muIf / a.muIf - 1.2) < 1e-6 && b.ml && Math.abs(b.ml.f - 1.2) < 1e-6, [stat, a.muIf, b.muIf, b.ml]);
+  const other = md1.days[0].info[day.elig[1]][k], other0 = md0.days[0].info[day.elig[1]][k];
+  ok('modelo (ML): quem não tem fator fica igual', Math.abs(other.muIf - other0.muIf) < 1e-9 && !other.ml);
+  const big = { stats: ml.stats, dias: { [date]: { [pid]: Array(12).fill(9) } } }, md2 = FB.buildModel(run, roster, {}, {}, { now: NOW, ml: big });
+  ok('modelo (ML): o fator nunca passa de 2', Math.abs(md2.days[0].info[pi][k].muIf / a.muIf - 2) < 1e-6);
+  const single = String(stat).split('+')[0], line = { [date]: { players: { [pid]: { [single]: { line: 20.5, over: -110, under: -110 } } } } };
+  const o0 = FB.buildModel(run, roster, { days: line }, {}, { now: NOW }), o1 = FB.buildModel(run, roster, { days: line }, {}, { now: NOW, ml });
+  const x0 = o0.days[0].info[pi][k].parts.find(q => q.stat === single), x1 = o1.days[0].info[pi][k].parts.find(q => q.stat === single);
+  ok('modelo (ML): com a linha das odds, manda a linha', x1.src === 'odds' && Math.abs(x1.mu - x0.mu) < 1e-9, [x0, x1]);
+}
+
 // jogos seguidos (back-to-back), regularidade de cada jogador e Moments emprestados (só alguns dias)
 {
   const dates = run.days.map(d => d.date);

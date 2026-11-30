@@ -64,6 +64,20 @@ const injuredInRoster = () => Object.keys((S.mine || {}).roster || {}).filter(id
 // jogos seguidos (back-to-back): ajustar ou não (fica neste aparelho)
 let b2bOn = true;
 try { b2bOn = localStorage.getItem('fb-b2b') !== '0'; } catch (e) {}
+// modelo (ML) nos dias sem odds: usar ou não (fica neste aparelho); as previsões vêm de data/ml.json (tarefa diária)
+let mlOn = true;
+try { mlOn = localStorage.getItem('fb-ml') !== '0'; } catch (e) {}
+async function loadMl() { try { const r = await fetch('data/ml.json', { cache: 'no-cache' }); S.ml = r.ok ? await r.json() : null; } catch (e) { S.ml = null; } }
+// previsões com mais de 4 dias não contam (a tarefa parou)
+const mlFresh = () => !!(S.ml && S.ml.dias && S.ml.stats && Date.now() - Date.parse(S.ml.at) < 4 * 864e5);
+let mlMemo = null;
+const mlOpts = () => {
+  if (!mlOn || !mlFresh()) return null;
+  if (mlMemo && mlMemo.src === S.ml && mlMemo.days === S.days) return mlMemo.out;
+  const dias = {}; (S.days || []).forEach(d => { if (S.ml.dias[d.date]) dias[d.date] = S.ml.dias[d.date]; });
+  mlMemo = { src: S.ml, days: S.days, out: { stats: S.ml.stats, dias } };
+  return mlMemo.out;
+};
 try { if (localStorage.getItem('fb-luview') === 'pessoa') S.luView = 'pessoa'; } catch (e) {}
 // aspeto: automático (segue o telemóvel), claro ou escuro (fica neste aparelho)
 let theme = 'auto';
@@ -111,7 +125,7 @@ function matesMap() {
     (m[c.team] = m[c.team] || []).push({ id: String(id), team: c.team, avg: Object.assign({}, a, { hist: undefined, sem: undefined, espn: undefined, form: f ? { n10: f.n10, n5: f.n5, l10: f.l10, l5: f.l5, last: f.last } : undefined }) }); });
   matesMemo = { p: S.players, m }; return m;
 }
-const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
+const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
 // prioridade entre contas (com smurfs): a conta escolhida, ou a mais bem classificada na Geral (Automática); cada
 // vitória esperada dela vale PRIO_W no plano conjunto. 'eq' = iguais
 const PRIO_W = 1.2;
@@ -476,7 +490,7 @@ const HELP = {
   partilha: ['Sharing', 'The group sees the lineup your plan suggests and your players’ uses, and can ask you for Moments on days you don’t use them. Your roster and plan stay yours.'],
   smurf: ['Smurf accounts', 'Up to 2 extra accounts of yours. The plan pools the collections and tells you which Moments to send to which account before each night (a Moment only plays for one account each night).'],
   flow: ['Flow address', 'Your Dapper wallet address: 0x and 16 letters or numbers (it’s in Dapper and in your Top Shot profile). It’s used to read your Moments and your results from the blockchain.'],
-  avancado: ['Calculation', '<b>Back-to-backs</b>: we measured 1,800 games and players on the 2nd night of a back-to-back produce the same; the plan only adjusts those who did differently in those games last season. <b>Form</b>: without odds, the season average is blended with the last 10 and 5 games, with a weight specific to each stat (points 25% and 12%; steals and blocks almost nothing, because a hot streak there is nearly all luck). The odds already account for both.'],
+  avancado: ['Calculation', '<b>Model (ML)</b>: on days without odds yet, a model trained on 5 seasons of games corrects each player\'s averages (rest, travel, opponent, missing teammates, form). Tested on our run days: it picks lineups that win more often and gives more accurate probabilities. Updated every morning. <b>Back-to-backs</b>: we measured 1,800 games and players on the 2nd night of a back-to-back produce the same; the plan only adjusts those who did differently in those games last season. <b>Form</b>: without odds, the season average is blended with the last 10 and 5 games, with a weight specific to each stat (points 25% and 12%; steals and blocks almost nothing, because a hot streak there is nearly all luck). The odds already account for both.'],
   dados: ['Data', 'Updated automatically: schedule and averages in the morning, odds in the afternoon and early evening (Lisbon time), blockchain and injuries every 30 minutes.'],
 };
 const helpBtn = k => '<button class="help-btn" type="button" data-action="help" data-k="' + k + '" aria-label="' + esc('Help: ' + (HELP[k] || ['?'])[0]) + '">?</button>';
@@ -663,6 +677,7 @@ async function loadShared() {
     q(sb.from('chain_runs').select('*').order('run_start', { ascending: false }).limit(40)),
     q(sb.from('nba_teams').select('id,stats')).catch(() => []), // o que cada equipa concede (sem a tabela: vazio)
     loadInjuries(),
+    loadMl(),
   ]);
   S.teams = {}; (teams || []).forEach(t => { S.teams[t.id] = t.stats || {}; });
   S.runs = runs || [];
@@ -5654,6 +5669,8 @@ function renderAjustes() {
       '<div class="small muted">' + (p === 'auto' ? (au && au.fresh ? 'New run: the best Moments go first to <b>' + esc(accLabel(au.id)) + '</b> until there are ranks for this run.' : au ? 'The best Moments go first to <b>' + esc(accLabel(au.id)) + '</b>, the best ranked (' + esc(ord(au.rank)) + ' in the Overall).' : 'No places read yet: no priority.') : p === 'eq' ? 'No priority: the plan can put the best Moments in either account.' : 'The best Moments go first to <b>' + esc(accLabel(p)) + '</b>.') + '</div></div>');
   }
   if (sub === 'prefs') html.push('<div class="card panel"><h2>Calculation without odds ' + helpBtn('avancado') + '</h2>' +
+    '<div class="label">Forecast for days without odds</div><div class="seg acc-seg" role="group" aria-label="Forecast for days without odds"><button type="button" data-action="ml-on" data-v="1" aria-pressed="' + mlOn + '">Model (ML)</button><button type="button" data-action="ml-on" data-v="0" aria-pressed="' + !mlOn + '">Averages only</button></div>' +
+    '<div class="small muted">' + (mlFresh() ? 'Model forecasts made ' + esc(ago(S.ml.at)) + '. On days with odds, the odds decide.' : 'No model forecasts yet: the plan uses the averages.') + '</div>' +
     '<div class="label">Back-to-backs</div><div class="seg acc-seg" role="group" aria-label="Back-to-backs"><button type="button" data-action="b2b" data-v="1" aria-pressed="' + b2bOn + '">Adjust</button><button type="button" data-action="b2b" data-v="0" aria-pressed="' + !b2bOn + '">Don’t adjust</button></div>' +
     '<div class="label">Weight of recent form</div><div class="seg acc-seg" role="group" aria-label="Form weight">' + FORM_LEVELS.map(([k, l]) => '<button type="button" data-action="form-level" data-level="' + k + '" aria-pressed="' + (formLevel === k) + '">' + l + '</button>').join('') + '</div></div>');
   if (sub === 'prefs') html.push(telegramHtml()); // avisos no grupo do Telegram (os avisos pessoais, alertsHtml, ficam guardados)
@@ -8090,6 +8107,7 @@ document.addEventListener('click', async e => {
     case 'spec-scope': S.spec.scope = b.dataset.v; renderPlantel(); break;
     case 'buy-run': b.disabled = true; await buyRun(null); if (b.isConnected) b.disabled = false; break;
     case 'buy-pick': await buyRun(id); break;
+    case 'ml-on': mlOn = b.dataset.v === '1'; try { localStorage.setItem('fb-ml', mlOn ? '1' : '0'); } catch (e) {} schedule(); renderAjustes(); toast(mlOn ? 'Days without odds: the plan uses the model (ML).' : 'Days without odds: the plan uses averages only.'); break;
     case 'b2b': b2bOn = b.dataset.v === '1'; try { localStorage.setItem('fb-b2b', b2bOn ? '1' : '0'); } catch (e) {} schedule(); renderAjustes(); toast(b2bOn ? 'Back-to-backs: the plan adjusts.' : 'Back-to-backs: no adjustment.'); break;
     case 'form-level': formLevel = b.dataset.level; try { localStorage.setItem('fb-form', formLevel); } catch (e) {} FB.setForm(+formLevel); schedule(); renderAjustes(); toast('Weight of form: ' + FORM_LEVELS.find(x => x[0] === formLevel)[1] + '.'); break;
     case 'sm-add': smurfReadInputs(); S.smDraft.push({}); renderAjustes(); break;

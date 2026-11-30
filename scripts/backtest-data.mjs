@@ -4,7 +4,7 @@
 // Uso: node scripts/backtest-data.mjs [pasta de destino]
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { supa, must, fetchJson, pool, etDate, espnTeam } from './lib.mjs';
+import { supa, must, fetchJson, pool, etDate, espnTeam, addDays, parseEspnScoreboard } from './lib.mjs';
 
 const DEST = process.argv[2] || '/tmp/bt';
 const ESPN_GAMELOG = (year, id) => 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/' + id + '/gamelog?season=' + year;
@@ -59,6 +59,13 @@ for (let year = curYear - NS + 1; year <= curYear; year++) {
   });
 }
 console.log('Jogos de jogadores:', rows.length, '· fichas falhadas:', fails);
+// calendário dos próximos 16 dias (o modelo do ml/ prevê os jogos que aí vêm): [data, casa, fora]
+const sched = [], today = etDate(now);
+for (let i = 0; i < 16; i++) {
+  const d = addDays(today, i);
+  try { const { json } = await fetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + d.replace(/-/g, ''), {}, 3); for (const [away, home] of parseEspnScoreboard(json)) sched.push([d, home, away]); } catch (e) { console.log('Calendário de', d, 'falhou:', String(e.message || e).slice(0, 80)); }
+}
+console.log('Jogos nos próximos 16 dias:', sched.length);
 console.log('Exemplo dos campos de um jogo na ESPN:', sampleMeta ? Object.keys(sampleMeta).join(', ') : '(nenhum)');
 
 // odds guardadas (todas as datas) e os dias das runs a sério
@@ -82,6 +89,6 @@ for (const r of await must(sb.from('user_runs').select('run_id,plan'))) {
 console.log('Dias com odds:', Object.keys(odds).length, '· com odds por casa:', Object.keys(books).length, '· dias de runs:', days.length, '· lineups jogados:', played.length);
 
 fs.mkdirSync(DEST, { recursive: true });
-const out = { v: 1, at: now.toISOString(), curYear, keys: ['p', 'season', 'date', 'eid', 'team', 'opp', 'home', 'win', 'diff'].concat(KEYS), players: list.map(p => [p.id, p.name, p.team]), games: rows, odds, books, runs, days, played };
+const out = { v: 1, at: now.toISOString(), curYear, keys: ['p', 'season', 'date', 'eid', 'team', 'opp', 'home', 'win', 'diff'].concat(KEYS), players: list.map(p => [p.id, p.name, p.team]), games: rows, sched, odds, books, runs, days, played };
 fs.writeFileSync(DEST + '/dados.json.gz', zlib.gzipSync(JSON.stringify(out)));
 console.log('Escrito:', DEST + '/dados.json.gz', Math.round(fs.statSync(DEST + '/dados.json.gz').size / 1024) + ' KB');

@@ -63,6 +63,20 @@ const injuredInRoster = () => Object.keys((S.mine || {}).roster || {}).filter(id
 // jogos seguidos (back-to-back): ajustar ou não (fica neste aparelho)
 let b2bOn = true;
 try { b2bOn = localStorage.getItem('fb-b2b') !== '0'; } catch (e) {}
+// modelo (ML) nos dias sem odds: usar ou não (fica neste aparelho); as previsões vêm de data/ml.json (tarefa diária)
+let mlOn = true;
+try { mlOn = localStorage.getItem('fb-ml') !== '0'; } catch (e) {}
+async function loadMl() { try { const r = await fetch('data/ml.json', { cache: 'no-cache' }); S.ml = r.ok ? await r.json() : null; } catch (e) { S.ml = null; } }
+// previsões com mais de 4 dias não contam (a tarefa parou)
+const mlFresh = () => !!(S.ml && S.ml.dias && S.ml.stats && Date.now() - Date.parse(S.ml.at) < 4 * 864e5);
+let mlMemo = null;
+const mlOpts = () => {
+  if (!mlOn || !mlFresh()) return null;
+  if (mlMemo && mlMemo.src === S.ml && mlMemo.days === S.days) return mlMemo.out;
+  const dias = {}; (S.days || []).forEach(d => { if (S.ml.dias[d.date]) dias[d.date] = S.ml.dias[d.date]; });
+  mlMemo = { src: S.ml, days: S.days, out: { stats: S.ml.stats, dias } };
+  return mlMemo.out;
+};
 try { if (localStorage.getItem('fb-luview') === 'pessoa') S.luView = 'pessoa'; } catch (e) {}
 // aspeto: automático (segue o telemóvel), claro ou escuro (fica neste aparelho)
 let theme = 'auto';
@@ -110,7 +124,7 @@ function matesMap() {
     (m[c.team] = m[c.team] || []).push({ id: String(id), team: c.team, avg: Object.assign({}, a, { hist: undefined, sem: undefined, espn: undefined, form: f ? { n10: f.n10, n5: f.n5, l10: f.l10, l5: f.l5, last: f.last } : undefined }) }); });
   matesMemo = { p: S.players, m }; return m;
 }
-const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
+const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
 // prioridade entre contas (com smurfs): a conta escolhida, ou a mais bem classificada na Geral (Automática); cada
 // vitória esperada dela vale PRIO_W no plano conjunto. 'eq' = iguais
 const PRIO_W = 1.2;
@@ -475,7 +489,7 @@ const HELP = {
   partilha: ['Partilhar', 'O grupo vê o lineup que o teu plano sugere e os usos dos teus jogadores, e pode pedir-te Moments nos dias em que não os usas. O plantel e o plano continuam só teus.'],
   smurf: ['Contas smurf', 'Até 2 contas extra tuas. O plano junta as coleções e diz que Moments mandar para que conta antes de cada noite (um Moment só joga por uma conta em cada noite).'],
   flow: ['Endereço Flow', 'O endereço da tua carteira Dapper: 0x e 16 letras ou números (está na Dapper e no perfil do Top Shot). Serve para ler os teus Moments e os teus resultados da blockchain.'],
-  avancado: ['Cálculo', '<b>Jogos seguidos</b>: medimos em 1 800 jogos e quem joga o 2.º de dois dias seguidos rende o mesmo; o plano só mexe em quem rendeu diferente nesses jogos na época passada. <b>Forma</b>: sem odds, a época mistura-se com os últimos 10 e 5 jogos, com um peso próprio de cada estatística (pontos 25% e 12%; roubos e desarmes quase nada, porque uma boa fase aí é quase só sorte). As odds já contam com as duas coisas.'],
+  avancado: ['Cálculo', '<b>Modelo (ML)</b>: nos dias ainda sem odds, um modelo treinado com 5 épocas de jogos corrige as médias de cada jogador (descanso, viagens, adversário, colegas em falta, forma). Testado nos dias das nossas runs: escolhe lineups que ganham mais vezes e dá probabilidades mais certas. Atualiza-se todas as manhãs. <b>Jogos seguidos</b>: medimos em 1 800 jogos e quem joga o 2.º de dois dias seguidos rende o mesmo; o plano só mexe em quem rendeu diferente nesses jogos na época passada. <b>Forma</b>: sem odds, a época mistura-se com os últimos 10 e 5 jogos, com um peso próprio de cada estatística (pontos 25% e 12%; roubos e desarmes quase nada, porque uma boa fase aí é quase só sorte). As odds já contam com as duas coisas.'],
   dados: ['Dados', 'Atualizados sozinhos: calendário e médias de manhã, odds à tarde e ao início da noite (hora de Lisboa), blockchain e lesões de 30 em 30 minutos.'],
 };
 const helpBtn = k => '<button class="help-btn" type="button" data-action="help" data-k="' + k + '" aria-label="' + esc('Ajuda: ' + (HELP[k] || ['?'])[0]) + '">?</button>';
@@ -662,6 +676,7 @@ async function loadShared() {
     q(sb.from('chain_runs').select('*').order('run_start', { ascending: false }).limit(40)),
     q(sb.from('nba_teams').select('id,stats')).catch(() => []), // o que cada equipa concede (sem a tabela: vazio)
     loadInjuries(),
+    loadMl(),
   ]);
   S.teams = {}; (teams || []).forEach(t => { S.teams[t.id] = t.stats || {}; });
   S.runs = runs || [];
@@ -5653,6 +5668,8 @@ function renderAjustes() {
       '<div class="small muted">' + (p === 'auto' ? (au && au.fresh ? 'Run nova: os melhores Moments vão primeiro para a <b>' + esc(accLabel(au.id)) + '</b> até haver lugares desta run.' : au ? 'Os melhores Moments vão primeiro para a <b>' + esc(accLabel(au.id)) + '</b>, a mais bem classificada (' + esc(ord(au.rank)) + ' na Geral).' : 'Ainda sem lugares lidos: sem prioridade.') : p === 'eq' ? 'Sem prioridade: o plano pode pôr os melhores Moments em qualquer uma das contas.' : 'Os melhores Moments vão primeiro para a <b>' + esc(accLabel(p)) + '</b>.') + '</div></div>');
   }
   if (sub === 'prefs') html.push('<div class="card panel"><h2>Cálculo sem odds ' + helpBtn('avancado') + '</h2>' +
+    '<div class="label">Previsão dos dias sem odds</div><div class="seg acc-seg" role="group" aria-label="Previsão dos dias sem odds"><button type="button" data-action="ml-on" data-v="1" aria-pressed="' + mlOn + '">Modelo (ML)</button><button type="button" data-action="ml-on" data-v="0" aria-pressed="' + !mlOn + '">Só médias</button></div>' +
+    '<div class="small muted">' + (mlFresh() ? 'Previsões do modelo feitas ' + esc(ago(S.ml.at)) + '. Nos dias com odds, mandam as odds.' : 'Ainda sem previsões do modelo: o plano usa as médias.') + '</div>' +
     '<div class="label">Jogos seguidos</div><div class="seg acc-seg" role="group" aria-label="Jogos seguidos"><button type="button" data-action="b2b" data-v="1" aria-pressed="' + b2bOn + '">Ajustar</button><button type="button" data-action="b2b" data-v="0" aria-pressed="' + !b2bOn + '">Não ajustar</button></div>' +
     '<div class="label">Peso da forma recente</div><div class="seg acc-seg" role="group" aria-label="Peso da forma">' + FORM_LEVELS.map(([k, l]) => '<button type="button" data-action="form-level" data-level="' + k + '" aria-pressed="' + (formLevel === k) + '">' + l + '</button>').join('') + '</div></div>');
   if (sub === 'prefs') html.push(telegramHtml()); // avisos no grupo do Telegram (os avisos pessoais, alertsHtml, ficam guardados)
@@ -8089,6 +8106,7 @@ document.addEventListener('click', async e => {
     case 'spec-scope': S.spec.scope = b.dataset.v; renderPlantel(); break;
     case 'buy-run': b.disabled = true; await buyRun(null); if (b.isConnected) b.disabled = false; break;
     case 'buy-pick': await buyRun(id); break;
+    case 'ml-on': mlOn = b.dataset.v === '1'; try { localStorage.setItem('fb-ml', mlOn ? '1' : '0'); } catch (e) {} schedule(); renderAjustes(); toast(mlOn ? 'Dias sem odds: o plano usa o modelo (ML).' : 'Dias sem odds: o plano usa só as médias.'); break;
     case 'b2b': b2bOn = b.dataset.v === '1'; try { localStorage.setItem('fb-b2b', b2bOn ? '1' : '0'); } catch (e) {} schedule(); renderAjustes(); toast(b2bOn ? 'Jogos seguidos: o plano ajusta.' : 'Jogos seguidos: sem ajuste.'); break;
     case 'form-level': formLevel = b.dataset.level; try { localStorage.setItem('fb-form', formLevel); } catch (e) {} FB.setForm(+formLevel); schedule(); renderAjustes(); toast('Peso da forma: ' + FORM_LEVELS.find(x => x[0] === formLevel)[1] + '.'); break;
     case 'sm-add': smurfReadInputs(); S.smDraft.push({}); renderAjustes(); break;

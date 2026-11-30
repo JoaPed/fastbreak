@@ -1,0 +1,35 @@
+name: Modelo (ML) - previsões
+# Todas as manhãs: junta os jogos (ESPN, 5 épocas) e o calendário dos próximos dias, treina o modelo do ml/ e escreve
+# docs/data/ml.json (um fator por jogador, dia e estatística). O site usa-o nos dias sem odds. Não gasta créditos das odds.
+on:
+  schedule:
+    - cron: '41 7 * * *'   # 07:41 UTC (os jogos da noite já acabaram)
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: ml, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      EPOCAS: '5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev
+      - name: Jogos e calendário
+        run: node scripts/backtest-data.mjs ml
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pandas scikit-learn
+      - name: Tabela de treino
+        run: cd ml && python3 tabela.py
+      - name: Treinar e prever
+        run: cd ml && python3 prever.py ../docs/data/ml.json
+      - name: Guardar no site
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/ml.json && git commit -q -m "Modelo (ML): previsões dos próximos dias" && git pull -q --rebase && git push -q || echo "sem mudanças"
