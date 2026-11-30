@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      45
+// @version      46
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,7 +24,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 45; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 46; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -32,10 +32,14 @@ if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a par
 // sonda (do: ['sonda']): regista os pedidos que a PRÓPRIA página do Top Shot faz aos packs (o endereço, o corpo e os
 // campos da resposta; nunca os cabeçalhos nem a sessão) enquanto abres um pack; "Acabar" volta ao site com eles
 if (Array.isArray(job.do) && job.do.includes('sonda')) {
+  // a caixa fica pequena, em cima à direita, para não tapar a barra do Top Shot (Market, Packs…); toca nela para a encolher
+  Object.assign(box.style, { top: '8px', bottom: 'auto', left: 'auto', right: '8px', maxWidth: '230px', padding: '8px 10px', font: '12px/1.35 system-ui,sans-serif', opacity: '.92' });
   let seen = []; try { seen = JSON.parse(sessionStorage.getItem('fb-sonda') || '[]'); } catch (e) {} const of = window.fetch; // fica guardado se a página mudar
-  const show = () => say('<b>Sonda ligada.</b> Abre <b>Packs</b> no Top Shot e toca num pack (a página dele, com as odds). Pedidos dos packs apanhados: <b>' + seen.length + '</b><br>' +
-    seen.slice(-6).map(x => '<div style="font-size:12px;color:#aaa">' + x.m.replace(/</g, '') + ' ' + x.st + '</div>').join('') +
-    '<button id="fblSondaOk" style="margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#f80;color:#111;font-weight:700">Acabar e voltar ao site</button>');
+  let small = false;
+  const show = () => { box.innerHTML = small ? '<b id="fblSondaT" style="color:#f80">Sonda · ' + seen.length + '</b>' :
+    '<b id="fblSondaT" style="color:#f80">Sonda ligada · ' + seen.length + ' pedidos</b><div style="margin-top:4px">Vai a <b>Packs</b> e abre a página de um pack. Toca aqui no título para encolher.</div>' +
+    '<button id="fblSondaOk" style="margin-top:6px;padding:6px 10px;border-radius:8px;border:0;background:#f80;color:#111;font-weight:700">Acabar e voltar</button>'; };
+  document.addEventListener('click', e => { if (e.target && e.target.id === 'fblSondaT') { small = !small; show(); } }, true);
   window.fetch = async function (u, o) {
     const url = String((u && u.url) || u || ''), r = await of.apply(this, arguments);
     try {
