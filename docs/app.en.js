@@ -3011,7 +3011,8 @@ function histOpts(H, day, C) {
   const base = own ? own.mean : 0, paid = ev.filter(e => e.usd > 0 && e.mean >= base + 2);
   const cheap = paid.slice().sort((p, q) => (q.mean - base) / q.usd - (p.mean - base) / p.usd)[0] || null;
   const mid = top ? paid.filter(e => e.mean >= base + 0.6 * (top.mean - base)).sort((p, q) => p.usd - q.usd)[0] || null : null;
-  const out = [['own', 'Only what you own', own], ['cheap', 'Cheap', cheap], ['mid', 'Balanced', mid], ['top', 'The best', top]].filter(x => x[2]).map(([k, name, e]) => Object.assign({ k, name }, e));
+  // a mesma equipa em duas opções (ex.: a barata já é a equilibrada): fica só a primeira
+  const seenT = new Set(), out = [['own', 'Only what you own', own], ['cheap', 'Cheap', cheap], ['mid', 'Balanced', mid], ['top', 'The best', top]].filter(x => { if (!x[2]) return false; const t = x[2].ids.slice().sort().join(); if (seenT.has(t)) return false; seenT.add(t); return true; }).map(([k, name, e]) => Object.assign({ k, name }, e));
   C.optK = k0; C.opts = out; return out;
 }
 function histOptsHtml(H, day, C) {
