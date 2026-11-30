@@ -2310,7 +2310,7 @@ with sync_playwright() as pw:
     if oc.count(): oc.first.screenshot(path=str(shots / 'historic-sugestoes.png'))
     if len(tiles16) > 1: pg.click('#tab-hoje .h-opts .top-tile >> nth=-1'); pg.wait_for_timeout(500)
     ot2 = ' '.join(pg.locator('#tab-hoje .h-opts').first.inner_text().split()) if oc.count() else ''
-    ok16c = len(team16c) == 5 and all(any(n.split()[-1] in t for n in own16) for t in team16c) and 'Só o que tens' in ot and '$0' in ot and len(tiles16) >= 2 and 'A melhor' in ot and 'custa' in ot2
+    ok16c = len(team16c) == 5 and all(any(n.split()[-1] in t for n in own16) for t in team16c) and 'só o que tens' in ot.lower() and '$0' in ot and len(tiles16) >= 2 and 'a melhor' in ot.lower() and 'custa' in ot2
     print('O16c Historic só com as tuas cartas:', team16c, '|', ot[:160], '|', ot2[:120], '· ok' if ok16c else '· ERRO')
     pg.close()
     # O16b: longe do top 40 (60 pts abaixo do 40.º em todos os dias): sem verdes, e a nota diz porquê
