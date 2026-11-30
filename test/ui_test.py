@@ -2983,10 +2983,10 @@ with sync_playwright() as pw:
     pg.select_option('#pkSort', 'lendario'); pg.wait_for_timeout(300); o1 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.select_option('#pkShow', 'valem'); pg.wait_for_timeout(300); o2 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.select_option('#pkShow', 'todos'); pg.select_option('#pkMax', '1000'); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
-    odds = ' '.join(pg.locator('#tab-mercado .pk-card').first.inner_text().split())
+    oddsP = ' '.join(pg.locator('#tab-mercado .pk-card').first.inner_text().split())
     pg.select_option('#pkMax', '0'); pg.select_option('#pkSort', 'valor'); pg.wait_for_timeout(300)
-    okF = o1 == ['Pack Barato', 'Pack Bom'] and o2 == ['Pack Bom'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in odds and 'Legendary 20%' in odds
-    print('P filtros dos packs:', o1, o2, o3, '·', odds[:120], '· ok' if okF else '· ERRO')
+    okF = o1 == ['Pack Barato', 'Pack Bom'] and o2 == ['Pack Bom'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in oddsP and 'Legendary 20%' in oddsP
+    print('P filtros dos packs:', o1, o2, o3, '·', oddsP[:120], '· ok' if okF else '· ERRO')
     okP = tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
     print('P packs (Jogadores → Packs, aviso na Jornada):', tabs, '·', note, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
     pg.click('#meBtn'); pg.wait_for_timeout(400)
@@ -2995,6 +2995,8 @@ with sync_playwright() as pw:
     pg.click('#sheetPanel button[data-action="goto"][data-tab="run"][data-sub="dias"]'); pg.wait_for_timeout(500)
     okM = 'A tua run' in sh and 'Prémios e vitórias' in sh and 'Perfil e Ajustes' in sh and pg.locator('#tab-run').is_visible() and not pg.locator('#t-run').is_visible()
     print('P perfil com a run:', sh[:160], '· abre a run:', pg.locator('#tab-run').is_visible(), '· ok' if okM else '· ERRO')
+    pg.close()
+
     # Q (30 nov): NBA Cup com "TBD": escolhe-se quem passa (por defeito a favorita); o plano conta com essas equipas
     # a jogar com as médias normais; a escolha fica no plano e troca com um toque
     dQ = seeded(); TQ = dQ['tables']; TQ['members'].append({'user_id': 'u-eu', 'role': 'admin'}); TQ['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'})
