@@ -76,6 +76,7 @@ def new_page(b, db):
         ct = {'html': 'text/html', 'js': 'application/javascript', 'css': 'text/css', 'webmanifest': 'application/manifest+json'}.get(ext, 'text/plain')
         route.fulfill(status=200, content_type=ct + '; charset=utf-8', body=f.read_text())
     pg.route('https://site.test/**', serve)
+    pg.route('**/data/ml.json', lambda r: r.fulfill(status=404, body=''))  # previsões do modelo (ML): fora dos testes, que ficam iguais todos os dias
     pg.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=fake))
     pg.route('https://fonts.googleapis.com/**', lambda r: r.abort())
     pg.route('https://fonts.gstatic.com/**', lambda r: r.abort())
@@ -1098,6 +1099,13 @@ with sync_playwright() as pw:
     wx = [pg.evaluate("(t => { document.getAnimations().forEach(a => { a.pause(); a.currentTime = t }); return document.documentElement.scrollWidth - innerWidth })(" + str(ms) + ")") for ms in (0, 5000, 11000, 20000)]
     print('G modo Natal sem deslizar para o lado:', wx, '· ok' if max(wx) <= 0 else '· ERRO')
     pg.click('#tab-ajustes button[data-action="xmas"][data-v="off"]'); pg.wait_for_timeout(300)
+    # modelo (ML) nos dias sem odds: opção nas Preferências (fica neste aparelho)
+    mlt = pg.locator('#tab-ajustes').inner_text()
+    pg.click('#tab-ajustes button[data-action="ml-on"][data-v="0"]'); pg.wait_for_timeout(300)
+    mloff = pg.evaluate('localStorage.getItem("fb-ml")')
+    pg.click('#tab-ajustes button[data-action="ml-on"][data-v="1"]'); pg.wait_for_timeout(300)
+    mlok = 'Previsão dos dias sem odds' in mlt and 'Ainda sem previsões do modelo' in mlt and mloff == '0' and pg.evaluate('localStorage.getItem("fb-ml")') == '1'
+    print('G modelo (ML) nas Preferências:', mloff, '· ok' if mlok else '· ERRO')
     xo = pg.evaluate('[document.documentElement.classList.contains("xmas"), localStorage.getItem("fb-xmas")]')
     pg.click('#tab-ajustes button[data-action="xmas"][data-v="auto"]'); pg.wait_for_timeout(200)
     xa = pg.evaluate('document.documentElement.classList.contains("xmas")')  # por defeito fica desligado
