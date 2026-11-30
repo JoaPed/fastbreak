@@ -129,3 +129,49 @@ dos minutos, jogos desde uma paragem, irregularidade) ajuda: +2,94% → +3,14%, 
 Viagens (km, fusos, jogos seguidos fora, outra conferência, altitude) e o jogo (diferença de força, ritmo, mês) não
 mexem: o calendário já entra pelas colunas antigas (jogou ontem, jogos nos últimos 7 dias) e o resto é ruído.
 Ficam no modelo as 17 de antes + as 4 dos colegas (21 + motor); as outras ficam em `colunas.py` (POR_TESTAR).
+
+## 2026-11-30 · de mês a mês, 2023-12 a 2026-11 (501 dias de jogos)
+
+Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_10, minutos_5, minutos_epoca, por_minuto_epoca, dias_sem_jogar, casa, jogou_ontem, adversario_jogou_ontem, jogos_ultimos_7_dias, adversario_concede, adversario_ritmo, antecedencia, colegas_em_falta, tendencia_minutos, jogos_desde_paragem, irregularidade, motor
+
+| Estatística | Previsões | Erro médio motor | Erro médio modelo | Desvio motor | Desvio modelo | Melhoria |
+|---|---|---|---|---|---|---|
+| pts | 219696 | 4.748 | 4.739 | 4.0747 | 3.8933 | +4.5% |
+| reb | 219696 | 1.955 | 1.952 | 1.7213 | 1.6563 | +3.8% |
+| ast | 219696 | 1.378 | 1.384 | 1.4803 | 1.4375 | +2.9% |
+| fg3 | 219696 | 0.903 | 0.914 | 1.2265 | 1.2054 | +1.7% |
+| fg3a | 219696 | 1.542 | 1.546 | 1.3515 | 1.3123 | +2.9% |
+| fgm | 219696 | 1.823 | 1.819 | 1.6339 | 1.5626 | +4.4% |
+| fga | 219696 | 2.904 | 2.886 | 1.9809 | 1.8769 | +5.3% |
+| ftm | 219696 | 1.346 | 1.357 | 1.9713 | 1.9341 | +1.9% |
+| fta | 219696 | 1.627 | 1.639 | 2.3006 | 2.2528 | +2.1% |
+| stl | 219696 | 0.718 | 0.723 | 1.1720 | 1.1508 | +1.8% |
+| blk | 219696 | 0.527 | 0.541 | 0.9568 | 0.9517 | +0.5% |
+| tov | 219696 | 0.909 | 0.909 | 1.2142 | 1.1822 | +2.6% |
+
+| Época | Previsões por estatística | Melhoria média |
+|---|---|---|
+| 2023-24 | 50175 | +1.3% |
+| 2024-25 | 71901 | +2.9% |
+| 2025-26 | 79177 | +3.4% |
+| 2026-27 | 18443 | +4.3% |
+
+| Antecedência | Previsões por estatística | Melhoria média |
+|---|---|---|
+| 1 dia(s) | 73712 | +2.6% |
+| 7 dia(s) | 73229 | +2.8% |
+| 13 dia(s) | 72755 | +3.2% |
+
+### Dias ganhos (node ml/decisao.cjs) · 37 dias das runs desde 20 out · 300 plantéis por dia · 21 colunas + motor
+
+| Quem escolhe o lineup | Alvos reais | Alvos 0,97 × top 5 |
+|---|---|---|
+| Motor atual (só médias) | 29,8% (dizia 34,2%) | 38,9% (dizia 42,3%) |
+| Modelo, 1 dia antes | 30,7% (+0,9% ± 0,4) · dizia 31,0% | 39,6% (+0,7% ± 0,5) |
+| Modelo, 7 dias antes | 30,2% (+0,4% ± 0,3) · dizia 29,8% | 39,6% (+0,7% ± 0,4) |
+| Modelo, 13 dias antes | 30,1% (+0,3% ± 0,5) · dizia 28,4% | 39,6% (+0,7% ± 0,7) |
+
+**Leitura (30 nov):** com as 4 colunas dos colegas, o erro desce mais do que com as 17 (pontos +4,5% em vez de +4,2%;
+todas as épocas e antecedências melhores) e nos dias das runs continua a ganhar mais vezes que o motor, com
+probabilidades muito mais certas (diz ~30% e ganha ~30%; o motor diz 34% e ganha 30%). Decisão: **o site passa a
+usá-lo nos dias sem odds** (tarefa diária "Modelo (ML) - previsões"; pode desligar-se nas Preferências).
