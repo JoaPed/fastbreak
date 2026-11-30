@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — Historic: joga-se só com as lendas de que a conta principal tem carta (pela carteira) e só para a principal. Em «Comprar», sugestões como no Pro: só o que tens, barata, equilibrada e a melhor, com o preço das cartas que faltam.
 - **João** — Plano: nos dias da NBA Cup ainda com "TBD" (meias a 8 dez e final a 11 dez), os jogadores das equipas dos quartos entram com a hipótese de a equipa lá chegar (odds dos quartos ou diferença de pontos), para o plano não gastar nem guardar usos às cegas.
 - **João** — Pro: a leitura da run e dos preços aparece em todos os aparelhos do grupo, mesmo quando foi feita com o site ainda na run anterior.
 - **João** — Dobradinha: o degrau da escada continua do dia anterior, mesmo quando começa uma run nova.

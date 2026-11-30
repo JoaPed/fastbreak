@@ -1717,11 +1717,9 @@ with sync_playwright() as pw:
     pg.select_option('#jmode', 'historic'); pg.wait_for_timeout(800)
     print('O historic:', ' · '.join(pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()), '|', pg.locator('#tab-hoje .h-hero .gb').inner_text().replace('\n', ' '), '| dias:', pg.locator('#tab-hoje .day-strip .ds:not([disabled])').count(), 'de', pg.locator('#tab-hoje .day-strip .ds').count())
     pg.screenshot(path=str(shots / 'historic.png'), full_page=True)
-    hp_ = pg.locator('#tab-hoje .h-hero .h-port').inner_text()
-    print('O smurf e o grupo (uma equipa por conta):', pg.locator('#tab-hoje .h-accs').inner_text().replace('\n', ' '), '|', hp_, '· ok' if re.search(r'Equipa n\.º \d de 3 do grupo · alguém nos prémios: \d+%', hp_) else '· ERRO')
-    t1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts(); pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(400)
-    t2 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts(); pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(400)
-    print('O equipas diferentes:', len(set(t2) - set(t1)), 'lendas mudam', '· ok' if t2 and set(t2) != set(t1) else '· ERRO')
+    hp_ = pg.locator('#tab-hoje .h-hero .h-port').inner_text() if pg.locator('#tab-hoje .h-hero .h-port').count() else ''
+    # só a conta principal joga o Historic (30 nov): sem botões das contas
+    print('O Historic só da conta principal:', pg.locator('#tab-hoje .h-accs').count(), '|', hp_, '· ok' if pg.locator('#tab-hoje .h-accs').count() == 0 and pg.locator('#tab-hoje .h-hero .nm').count() == 5 else '· ERRO')
     pg.click('#tab-hoje .h-tabs button[data-v="lendas"]'); pg.wait_for_timeout(500)
     first = pg.locator('#tab-hoje .h-hero .nm').first.inner_text()
     pg.locator('#tab-hoje .h-hero button[data-action="h-card"]').first.click(); pg.wait_for_timeout(300)
@@ -2296,6 +2294,32 @@ with sync_playwright() as pw:
     hb16 = str([nt16, hero16, alt16, lend16, rows16, ch16, pr25, foc16]) + ' ' + hb16[hb16.find('As cartas'):][:300]
     print('O16 Historic vale a pena comprar:', nb16, hb16[:400], '· ok' if ok16 else '· ERRO')
     print('O16 preços sem NaN:', '· ok' if 'NaN' not in pg.locator('#tab-hoje').inner_text() and '$1,50' in pg.locator('#tab-hoje').inner_text() else '· ERRO')
+    pg.close()
+    # O16c: só com as cartas que tens (30 nov): a equipa só leva lendas da carteira da principal; «Comprar» mostra as
+    # sugestões (só o que tens $0, barata, equilibrada, a melhor) com o preço das cartas que faltam
+    own16 = ['Jarrett Jack', 'Mike Bibby', 'Jason Williams', 'Jason Terry', 'Metta World Peace', 'Rudy Gay']
+    d16c = seeded(); T16c = d16c['tables']; T16c['runs'][0]['fictitious'] = False
+    T16c['members'].append({'user_id': 'u-eu', 'role': 'admin'})
+    T16c['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco', 'flow_address': '0x' + A16,
+                             'collection': {'at': '2026-10-29T10:00:00Z', 'lg': {n.lower(): {'c': {'main': ['k' + str(i)]}} for i, n in enumerate(own16)}}})
+    T16c['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
+    T16c['chain_results'] = []; T16c['injuries'] = []
+    pg = new_page(b, d16c)
+    pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(H16)) + "); localStorage.setItem('fb-jmode', 'historic'); localStorage.setItem('fb-htab', 'equipa'); } catch (e) {}")
+    pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.wait_for_timeout(1500)
+    team16c = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
+    pg.click('#tab-hoje .h-tabs button[data-v="comprar"]'); pg.wait_for_timeout(3000)
+    oc = pg.locator('#tab-hoje .h-opts'); ot = ' '.join(oc.first.inner_text().split()) if oc.count() else ''
+    tiles16 = pg.locator('#tab-hoje .h-opts .top-tile').all_inner_texts()
+    if oc.count(): oc.first.screenshot(path=str(shots / 'historic-sugestoes.png'))
+    if len(tiles16) > 1: pg.click('#tab-hoje .h-opts .top-tile >> nth=-1'); pg.wait_for_timeout(500)
+    ot2 = ' '.join(pg.locator('#tab-hoje .h-opts').first.inner_text().split()) if oc.count() else ''
+    ok16c = len(team16c) == 5 and all(any(n.split()[-1] in t for n in own16) for t in team16c) and 'Só o que tens' in ot and '$0' in ot and len(tiles16) >= 2 and 'A melhor' in ot and 'custa' in ot2
+    print('O16c Historic só com as tuas cartas:', team16c, '|', ot[:160], '|', ot2[:120], '· ok' if ok16c else '· ERRO')
     pg.close()
     # O16b: longe do top 40 (60 pts abaixo do 40.º em todos os dias): sem verdes, e a nota diz porquê
     H16b = json.loads(HISTJ)

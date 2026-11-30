@@ -3631,5 +3631,16 @@
  "<li><b>Escada</b>: quando bate sobe um degrau (até 8); quando falha volta ao 1. Continua de uma run para a seguinte. No dia seguinte, às 7h, vê-se pelo placar e pelas fichas da ESPN se bateu.</li>": "<li><b>Ladder</b>: a hit goes up one step (up to 8); a miss goes back to 1. It carries over from one run to the next. The next day at 7am the ESPN scores and box scores say whether it hit.</li>",
  " de jogar — NBA Cup: a equipa dele só joga este dia se passar a eliminatória anterior (": " to play — NBA Cup: his team only plays this day if it wins the previous round (",
  ", pelas odds ou pela diferença de pontos das equipas).": ", from the odds or the teams' point differential).",
- "<span class=\"pill duv\" title=\"NBA Cup: a equipa ainda tem de passar a eliminatória anterior\">Cup ": "<span class=\"pill duv\" title=\"NBA Cup: the team still has to win the previous round\">Cup "
+ "<span class=\"pill duv\" title=\"NBA Cup: a equipa ainda tem de passar a eliminatória anterior\">Cup ": "<span class=\"pill duv\" title=\"NBA Cup: the team still has to win the previous round\">Cup ",
+ "own": null,
+ "Só o que tens": "Only what you own",
+ " <small class=\"muted\">tens</small>": " <small class=\"muted\">owned</small>",
+ "<div class=\"card h-opts\"><div class=\"list-head\"><h2>Sugestões de compra</h2><span class=\"small muted\">conta principal</span></div>": "<div class=\"card h-opts\"><div class=\"list-head\"><h2>What to buy</h2><span class=\"small muted\">main account</span></div>",
+ " pts esperados · top 40 <b>": " expected pts · top 40 <b>",
+ " · custa <b class=\"num\">": " · costs <b class=\"num\">",
+ " · sem comprar nada": " · nothing to buy",
+ "</ul><div class=\"pad small muted\">Cada lenda que não tens: a carta mais barata à venda": "</ul><div class=\"pad small muted\">Each legend you don't own: the cheapest card for sale",
+ ". Depois de comprar, lê a carteira para o site a contar.</div></div>": ". After buying, read your wallet so the site counts it.</div></div>",
+ "<div class=\"note\">Com as tuas cartas não há 5 lendas deste dia que caibam no orçamento. Vê o que comprar:</div>": "<div class=\"note\">With your cards there are no 5 legends for this day within the budget. See what to buy:</div>",
+ "<div class=\"note h-own-note\">Lê a carteira (Coleção → Ler carteira) para o site saber que lendas tens: o Historic joga-se só com as tuas cartas.</div>": "<div class=\"note h-own-note\">Read your wallet (Collection → Read wallet) so the site knows which legends you own: Historic is played only with your cards.</div>"
 }
