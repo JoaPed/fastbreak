@@ -3815,5 +3815,6 @@
  "<span class=\"pk-chip\">Low ask <b class=\"num\">": null,
  "<span class=\"pk-ev\"><span class=\"pk-evv\"><small>vale em média</small><b class=\"num\">": "<span class=\"pk-ev\"><span class=\"pk-evv\"><small>average value</small><b class=\"num\">",
  "<span class=\"pk-evv\"><small>custa (": "<span class=\"pk-evv\"><small>costs (",
- "<div class=\"small\">Num pack: ": "<div class=\"small\">In one pack: "
+ "<div class=\"small\">Num pack: ": "<div class=\"small\">In one pack: ",
+ "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>Os melhores</span><span>low ask · ASP</span><span>faltam</span></div>": "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>The best</span><span>low ask · ASP</span><span>left</span></div>"
 }
