@@ -3802,5 +3802,18 @@
  "<div class=\"btns\"><button class=\"btn primary\" type=\"button\" data-action=\"sonda-copy\">Copiar</button></div>": "<div class=\"btns\"><button class=\"btn primary\" type=\"button\" data-action=\"sonda-copy\">Copy</button></div>",
  "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"sonda\">Sonda dos packs</button><span class=\"small muted\">Liga a sonda, abre a página de um pack no Top Shot e toca em Acabar: apanha os pedidos que a página faz, para acertar o leitor.</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"sonda\">Packs probe</button><span class=\"small muted\">Turn on the probe, open a pack page on Top Shot and tap Finish: it catches the requests the page makes, to fix the reader.</span></div>",
  "Copiado.": "Copied.",
- "Não deu para copiar: faz uma captura.": "Could not copy: take a screenshot."
+ "Não deu para copiar: faz uma captura.": "Could not copy: take a screenshot.",
+ "common": null,
+ "uncommon": null,
+ "fandom": null,
+ "rare": null,
+ "legendary": null,
+ "ultimate": null,
+ " por abrir de ": " left to open of ",
+ "<span class=\"pk-chip\">Loja <b class=\"num\">": "<span class=\"pk-chip\">Shop <b class=\"num\">",
+ " · esgotado": " · sold out",
+ "<span class=\"pk-chip\">Low ask <b class=\"num\">": null,
+ "<span class=\"pk-ev\"><span class=\"pk-evv\"><small>vale em média</small><b class=\"num\">": "<span class=\"pk-ev\"><span class=\"pk-evv\"><small>average value</small><b class=\"num\">",
+ "<span class=\"pk-evv\"><small>custa (": "<span class=\"pk-evv\"><small>costs (",
+ "<div class=\"small\">Num pack: ": "<div class=\"small\">In one pack: "
 }

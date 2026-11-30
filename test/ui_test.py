@@ -1591,7 +1591,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 49 e o mesmo código:', '· ok' if '// @version      49' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 50 e o mesmo código:', '· ok' if '// @version      50' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
@@ -2978,7 +2978,7 @@ with sync_playwright() as pw:
     # P (30 nov): a aba Packs (lida pelo leitor) e o perfil com a run em resumo (a aba Run saiu da barra)
     PK = {'v': 1, 'at': '2026-10-29T12:00:00Z', 'n': 2, 'list': [
         {'t': 'Pack Barato', 'price': 900, 'avail': 0, 'la': 1000, 'n': 3, 'ev': 400, 'tot': 5000, 'left': 1200, 'asp': 950, 'listed': 40, 'slots': 3, 'evSlots': 3, 'pR': 0.9, 'pL': 0.2, 'top': []},
-        {'t': 'Pack Bom', 'img': 'https://site.test/icon-180.png', 'price': 1500, 'avail': 30, 'la': 2500, 'n': 5, 'ev': 3200, 'tot': 10000, 'left': 2500, 'asp': 2100, 'listed': 12, 'slots': 5, 'evSlots': 5, 'pR': 0.45, 'pL': 0.02,
+        {'t': 'Pack Bom', 'img': 'https://site.test/icon-180.png', 'price': 1500, 'avail': 30, 'la': 2500, 'n': 5, 'ev': 3200, 'tot': 10000, 'left': 2500, 'asp': 2100, 'listed': 12, 'slots': 5, 'evSlots': 5, 'pR': 0.45, 'pL': 0.02, 'byT0': {'common': 2866, 'fandom': 15, 'rare': 115, 'legendary': 4}, 'byT': {'common': 2632, 'fandom': 15, 'rare': 106, 'legendary': 4},
          'top': [['LeBron James', 'Metallic Gold', 'MOMENT_TIER_LEGENDARY', 45000, 52000, 25, 7, 400]]}]}
     dP = seeded(); dP['tables']['members'].append({'user_id': 'u-eu', 'role': 'admin'}); dP['tables']['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'}); dP['tables']['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]; pg = new_page(b, dP)
     pg.add_init_script("try { localStorage.setItem('fb-packs', " + json.dumps(json.dumps(PK)) + "); } catch (e) {}")
@@ -2998,11 +2998,11 @@ with sync_playwright() as pw:
     pg.select_option('#pkSort', 'lendario'); pg.wait_for_timeout(300); o1 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.select_option('#pkShow', 'valem'); pg.wait_for_timeout(300); o2 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.select_option('#pkShow', 'todos'); pg.select_option('#pkMax', '1000'); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
-    oddsP = ' '.join(pg.locator('#tab-mercado .pk-card').first.inner_text().split())
+    oddsP = ' '.join(pg.locator('#tab-mercado .pk-card').first.text_content().split())
     pg.select_option('#pkMax', '0'); pg.select_option('#pkSort', 'valor'); pg.wait_for_timeout(300)
     okF = o1 == ['Pack Barato', 'Pack Bom'] and o2 == ['Pack Bom'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in oddsP and 'Legendary 20%' in oddsP
     print('P filtros dos packs:', o1, o2, o3, '·', oddsP[:120], '· ok' if okF else '· ERRO')
-    okP = tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
+    okP = 'RARE' in more and '106 de 115' in more and tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
     print('P packs (Jogadores → Packs, aviso na Jornada):', tabs, '·', note, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
     pg.click('#meBtn'); pg.wait_for_timeout(400)
     sh = ' '.join(pg.locator('#sheetPanel').inner_text().split())
@@ -3024,16 +3024,6 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(4000)
     nz = pg.evaluate("(() => { try { return (JSON.parse(localStorage.getItem('fb-packs') || 'null') || {list: []}).list.length; } catch (e) { return -1; } })()")
     print('Pz leitura comprimida:', nz, '· ok' if nz == 2 else '· ERRO')
-    pg.close()
-
-    # Ps (30 nov): a sonda dos packs volta com os pedidos que a página do Top Shot fez e o site mostra-os
-    sz = base64.urlsafe_b64encode(json.dumps({'v': 1, 'do': ['sonda'], 'at': '2026-10-29T13:00:00Z', 'accs': [], 'sonda': [{'m': '/atlas.v1.DistributionService/GetDistributionPackOdds', 'body': '{"distributionId":"x1"}', 'st': 200, 'keys': 'slots,packCount'}]}).encode()).decode().rstrip('=')
-    pg = new_page(b, dZ); pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
-    pg.goto('https://site.test/#fbranks=' + sz); pg.wait_for_timeout(800)
-    if pg.locator('#auEmail').is_visible(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit')
-    pg.wait_for_timeout(4000)
-    shs = pg.locator('#sheet').inner_text() if pg.locator('#sheet').is_visible() else ''
-    print('Ps sonda dos packs:', ' '.join(shs.split())[:120], '· ok' if 'Sonda dos packs' in shs and 'GetDistributionPackOdds' in shs and 'slots,packCount' in shs else '· ERRO')
     pg.close()
 
     # P2 (30 nov): os packs lidos pelo admin ficam na tabela packs_reads; um membro vê-os em Mercado → Packs (sem o

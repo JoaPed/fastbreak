@@ -14,44 +14,11 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 49; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 50; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
 // precisam da sessão: para essas espera que toques em Leaderboard (a página põe a autorização nos pedidos dela)
-// sonda (do: ['sonda']): regista os pedidos que a PRÓPRIA página do Top Shot faz aos packs (o endereço, o corpo e os
-// campos da resposta; nunca os cabeçalhos nem a sessão) enquanto abres um pack; "Acabar" volta ao site com eles
-if (Array.isArray(job.do) && job.do.includes('sonda')) {
-  // a caixa fica pequena, em cima à direita, para não tapar a barra do Top Shot (Market, Packs…); toca nela para a encolher
-  Object.assign(box.style, { top: '8px', bottom: 'auto', left: 'auto', right: '8px', maxWidth: '230px', padding: '8px 10px', font: '12px/1.35 system-ui,sans-serif', opacity: '.92' });
-  let seen = []; try { seen = JSON.parse(sessionStorage.getItem('fb-sonda') || '[]'); } catch (e) {} const of = window.fetch; // fica guardado se a página mudar
-  // a caixa desenha-se uma vez; "Acabar" é um link a sério (no iPhone um toque num link nunca se perde) com o endereço
-  // de volta sempre atualizado; e o texto do que foi apanhado fica também na caixa, para copiar à mão se for preciso
-  let small = false;
-  const backUrl = () => (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranks=' + B64.enc({ v: 1, do: ['sonda'], at: new Date().toISOString(), accs: [], sonda: seen });
-  const asText = () => seen.map(x => x.m + ' ' + x.st + ' ' + (x.body || '') + (x.keys ? ' [' + x.keys + ']' : '')).join('\n');
-  box.innerHTML = '<b id="fblSondaT" style="color:#f80">Sonda v' + VER + ' · <span id="fblSondaN">0</span></b><div id="fblSondaB"><div style="margin-top:4px">Vai a <b>Packs</b> e abre a página de um pack. Toca no título para encolher.</div>' +
-    '<a id="fblSondaOk" href="#" style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:8px;background:#f80;color:#111;font-weight:700;text-decoration:none">Acabar e voltar</a>' +
-    '<textarea id="fblSondaX" readonly style="display:block;width:100%;height:70px;margin-top:6px;font:10px monospace;background:#000;color:#ccc;border:1px solid #444;border-radius:6px"></textarea></div>';
-  const nEl = box.querySelector('#fblSondaN'), bEl = box.querySelector('#fblSondaB'), ok = box.querySelector('#fblSondaOk'), tx = box.querySelector('#fblSondaX');
-  const show = () => { nEl.textContent = String(seen.length); ok.href = backUrl(); tx.value = asText(); };
-  ok.addEventListener('click', () => { try { localStorage.removeItem('fb-lugares'); sessionStorage.removeItem('fb-sonda'); } catch (er) {} ok.href = backUrl(); });
-  box.querySelector('#fblSondaT').addEventListener('click', e => { e.stopPropagation(); small = !small; bEl.style.display = small ? 'none' : ''; });
-  window.fetch = async function (u, o) {
-    const url = String((u && u.url) || u || ''), r = await of.apply(this, arguments);
-    try {
-      if (/Distribution|Pack/i.test(url) && seen.length < 40) {
-        const m = url.replace(/^https?:\/\/[^/]+/, ''), bb = o && o.body; let body = typeof bb === 'string' ? bb : bb && (bb instanceof Uint8Array || bb instanceof ArrayBuffer) ? new TextDecoder().decode(bb) : (u && u.method ? '(Request)' : ''); body = String(body || '').slice(0, 400);
-        let keys = ''; try { const j = await r.clone().json(); keys = Object.keys(j || {}).slice(0, 15).join(','); } catch (e) {}
-        seen.push({ m, body, st: r.status, keys }); try { sessionStorage.setItem('fb-sonda', JSON.stringify(seen)); } catch (e) {} show();
-      }
-    } catch (e) {}
-    return r;
-  };
-  show();
-  // (o botão tem o seu próprio toque)
-  return;
-}
 const needTok = Array.isArray(job.do) && (job.do.includes('tr') || job.do.includes('pk') || job.do.includes('pkt')); // os packs vão pela API com a sessão (a pública não foi testada)
 say(needTok ? 'Toca uma vez em <b>Leaderboard</b> (ou muda de separador) para eu começar…' : 'A começar…');
 // a sessão: o cabeçalho que a própria página põe nos pedidos à API (fica só aqui, em memória)

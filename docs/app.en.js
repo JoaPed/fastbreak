@@ -1008,8 +1008,6 @@ function takeRanksHash() {
     S.pickNote = !d || !Array.isArray(d.accs) || (Array.isArray(d.do) && !d.do.includes('picks')) ? null : d.picks && Array.isArray(d.picks.ev) ? ' Picks: ' + d.picks.ev.length + ' games.' : d.picksErr ? ' Picks: failed (' + d.picksErr + ').' : (+d.sv || 0) < 8 ? ' Picks: the Top Shot script is old — if you use the automatic one (Tampermonkey/Userscripts), reinstall it or turn it off and use the bookmark.' : ' Picks: none open.';
     if (d && d.picks && Array.isArray(d.picks.ev)) { S.picksMine = d.picks; try { localStorage.setItem('fb-picks', JSON.stringify(d.picks)); } catch (e) {} delete d.picks; }
     if (d && d.hist && Array.isArray(d.hist.days)) { histTake(d.hist); delete d.hist; }
-    // sonda dos packs (Admin): os pedidos que a página do Top Shot fez (sem cabeçalhos nem sessão), para acertar o leitor
-    if (d && Array.isArray(d.sonda)) { try { localStorage.setItem('fb-sonda', JSON.stringify(d.sonda)); } catch (e) {} const sL = d.sonda; setTimeout(() => sondaSheet(sL), 900); delete d.sonda; }
     if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; S.packsShared = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} if (S.role === 'admin' && !d.packs.test) q(sb.from('packs_reads').upsert({ id: 'nba', doc: d.packs, updated_at: new Date().toISOString() })).catch(e => toast('The packs were not saved for the group: ' + errText(e))); S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
     else if (d && d.packsErr) S.pickNote = (S.pickNote || '') + ' Packs: failed (' + d.packsErr + ').';
     if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + plural(d.prorun.days.length, 'day', 'days') + ' with the rules.'; S.lastSummary = ''; delete d.prorun; }
@@ -4050,12 +4048,6 @@ function packsNote() {
   return '<button class="note info pk-note" type="button" data-action="goto" data-tab="mercado" data-sub="packs"><span><b>' + (g.length === 1 ? 'One pack is well worth it' : g.length + ' packs are well worth it') + '</b>: ' + g.slice(0, 2).map(x => esc(x.t)).join(', ') + '</span><span aria-hidden="true">›</span></button>';
 }
 // Jogadores → Packs (30 nov: era uma aba; passou para junto de Comprar e Vender)
-function sondaSheet(L) {
-  const txt = (L || []).map(x => x.m + ' → ' + x.st + '\n  ' + (x.body || '') + (x.keys ? '\n  [' + x.keys + ']' : '')).join('\n');
-  openSheet('<h3>Packs probe</h3><div class="small muted">' + plural((L || []).length, 'request caught', 'requests caught') + ' on the Top Shot page. Send this to Claude (copy or screenshot).</div>' +
-    '<pre class="sonda-pre">' + esc(txt || 'No pack requests. Open a pack page before finishing.') + '</pre>' +
-    '<div class="btns"><button class="btn primary" type="button" data-action="sonda-copy">Copy</button></div>');
-}
 // para o admin: quantos detalhes chegaram em cada pedido (e o 1.º erro), para ver se a leitura deu
 function packDiag(P) {
   if (S.role !== 'admin' || !P.diag) return '';
@@ -4081,13 +4073,22 @@ function packsHtml() {
   const pctS = r => (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + '%';
   const leftTxt = x => x.tot ? (x.left != null ? plural(x.left, 'pack to open', 'packs to open') + ' of ' + x.tot.toLocaleString('en-GB') + ' (' + Math.round(100 * x.left / x.tot) + '%)' : x.tot.toLocaleString('en-GB') + ' packs') : '';
   const top = x => (x.top || []).length ? '<table class="pk-top-t"><thead><tr><th>Best pulls</th><th>low ask</th><th>ASP</th><th>left</th></tr></thead><tbody>' + x.top.map(t => '<tr><td><b>' + esc(t[0]) + '</b><small class="muted"> ' + esc([t[1], String(t[2] || '').replace(/^MOMENT_TIER_/, '').toLowerCase()].filter(Boolean).join(' · ')) + '</small></td><td class="num">' + gcMoney(t[3]) + '</td><td class="num">' + (t[4] != null ? gcMoney(t[4]) : '—') + '</td><td class="num">' + (t[6] != null ? t[6] + (t[5] ? ' of ' + t[5] : '') : '—') + '</td></tr>').join('') + '</tbody></table>' : '';
+  // quanto há de cada raridade e quanto falta sair (como no Top Shot): {common: n, …} ou [{tier, count}]
+  const tierMap = o => { const m = {}; (Array.isArray(o) ? o.map(z => [z.tier || z.label || z.name, z.count != null ? z.count : z.value]) : Object.entries(o || {})).forEach(([k, n]) => { const t = String(k || '').replace(/^MOMENT_TIER_/i, '').toLowerCase(); if (t && +n > 0) m[t] = (m[t] || 0) + +n; }); return m; };
+  const TIERS = ['common', 'uncommon', 'fandom', 'rare', 'legendary', 'ultimate'];
+  const tiers = x => { const T0 = tierMap(x.byT0), T = tierMap(x.byT), ks = Object.keys(T0).sort((a, b) => TIERS.indexOf(a) - TIERS.indexOf(b)); if (!ks.length) return '';
+    return '<div class="pk-tiers">' + ks.map(k => { const t0 = T0[k], t = T[k] || 0, f = t0 ? t / t0 : 0;
+      return '<div class="pk-tier t-' + k + '"><div class="pk-tier-h"><b>' + k.toUpperCase() + '</b><span class="num">' + t.toLocaleString('en-GB') + ' of ' + t0.toLocaleString('en-GB') + ' · ' + Math.round(f * 100) + '%</span></div><div class="pk-bar"><i style="width:' + Math.round(f * 100) + '%"></i></div></div>'; }).join('') + '</div>'; };
+  const leftBar = x => x.tot && x.left != null ? '<div class="pk-left"><div class="pk-bar"><i style="width:' + Math.max(1, Math.round(100 * x.left / x.tot)) + '%"></i></div><span class="small muted num">' + x.left.toLocaleString('en-GB') + ' left to open of ' + x.tot.toLocaleString('en-GB') + ' (' + Math.round(100 * x.left / x.tot) + '%)</span></div>' : '';
   const card = x => { const v = x.v, pr = packPrice(x);
-    const tag = v ? '<span class="tag ' + (v.good ? 'g' : v.r >= 0 ? 'n' : 'b') + '">' + pctS(v.r) + '</span>' : '<span class="tag n">no value</span>';
-    return '<details class="pk-card"><summary class="pk-sum">' + (x.img ? '<img class="pk-img" src="' + esc(x.img) + '" alt="" loading="lazy" width="56" height="56">' : '<span class="pk-img pk-noimg" aria-hidden="true"></span>') +
-      '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span>' +
-      '<span class="small muted">' + [x.price ? 'store ' + gcMoney(x.price) + (x.avail === 0 ? ' (sold out)' : '') : '', x.la ? 'low ask ' + gcMoney(x.la) : '', x.n ? plural(x.n, 'Moment', 'Moments') : ''].filter(Boolean).join(' · ') + '</span>' +
-      (x.ev ? '<span class="pk-ev"><span class="small muted">worth on average</span> <b class="num">' + gcMoney(x.ev) + '</b>' + (pr ? '<span class="small muted"> · costs ' + gcMoney(pr.c) + ' (' + pr.w + ')</span>' : '') + '</span>' : '') + (odds(x) ? '<span class="small muted">' + odds(x) + '</span>' : '') + '</span></summary>' +
-      '<div class="pk-more small">' + [leftTxt(x), x.asp ? 'pack ASP ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' listed on the market' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'value from ' + x.evSlots + ' of ' + x.slots + ' slots (prices missing)' : ''].filter(Boolean).join(' · ') + top(x) + '</div></details>'; };
+    const tag = v ? '<span class="tag ' + (v.good ? 'g' : v.r >= 0 ? 'n' : 'b') + '">' + pctS(v.r) + '</span>' : '';
+    const chips = [x.price ? '<span class="pk-chip">Shop <b class="num">' + gcMoney(x.price) + '</b>' + (x.avail === 0 ? ' · sold out' : '') + '</span>' : '', x.la ? '<span class="pk-chip">Low ask <b class="num">' + gcMoney(x.la) + '</b></span>' : '', x.n ? '<span class="pk-chip">' + plural(x.n, 'Moment', 'Moments') + '</span>' : ''].join('');
+    return '<details class="pk-card"><summary class="pk-sum">' + (x.img ? '<img class="pk-img" src="' + esc(x.img) + '" alt="" loading="lazy" width="64" height="64">' : '<span class="pk-img pk-noimg" aria-hidden="true"></span>') +
+      '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span><span class="pk-chips">' + chips + '</span>' +
+      (x.ev ? '<span class="pk-ev"><span class="pk-evv"><small>average value</small><b class="num">' + gcMoney(x.ev) + '</b></span>' + (pr ? '<span class="pk-evv"><small>costs (' + pr.w + ')</small><b class="num pk-c">' + gcMoney(pr.c) + '</b></span>' : '') + '</span>' : '') +
+      leftBar(x) + '</span></summary>' +
+      '<div class="pk-more">' + tiers(x) + (odds(x) ? '<div class="small">In one pack: ' + odds(x) + '</div>' : '') +
+      '<div class="small muted">' + [x.asp ? 'pack ASP ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' listed on the market' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'value from ' + x.evSlots + ' of ' + x.slots + ' slots (prices missing)' : ''].filter(Boolean).join(' · ') + '</div>' + top(x) + '</div></details>'; };
   return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + (L.length < all.length ? L.length + ' of ' : '') + plural(all.length, 'pack', 'packs') + ' · read ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
     packDiag(P) +
     (good.length ? '<div class="note info"><b>Well worth it</b> (+30% and $5 or more): ' + good.map(x => esc(x.t)).join(', ') + '.</div>' : '<div class="small muted pk-none">None is worth much more than it costs (+30% and $5).</div>') +
@@ -6212,8 +6213,6 @@ function adminHtml(run) {
     // três leituras (pedido do João): a run quando sai, o dia a dia de manhã, os preços de 3 em 3 dias
     '<div class="ts-read"><button class="btn primary" type="button" data-action="ranks-go" data-do="ranks,picks,lu,hist">Daily</button><span class="small muted">Standings, picks, lineups and Historic. Every morning, 1–2 minutes.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="' + (edOn() ? 'px,ed' : 'px') + ',pro,hpx">Prices</button><span class="small muted">Players' + (edOn() ? ' and cards (ASP)' : '') + ', Pro and Historic legends. Every 3 days, 5–8 minutes.</span></div>' +
-    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="sonda">Packs probe</button><span class="small muted">Turn on the probe, open a pack page on Top Shot and tap Finish: it catches the requests the page makes, to fix the reader.</span></div>' +
-    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pkt">Packs (test)</button><span class="small muted">Details for only 12 packs, to quickly check that value and what is left to open come through. Does not change the group list.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pk">Packs</button><span class="small muted">Every pack for sale, for the whole group (Market → Packs). 3 to 5 minutes.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="run,hist">New run</button><span class="small muted">When a run comes out: Classic, Historic and Pro, with the prizes.</span></div>' +
     '<div class="small muted">On Top Shot tap the <b>FB lugares</b> bookmark and then <b>Leaderboard</b>. <a href="' + siteBase() + 'lugares.html" target="_blank" rel="noopener">How to install</a></div></div>');
@@ -8197,7 +8196,6 @@ document.addEventListener('click', async e => {
     case 'h-card': hCardSheet(b.dataset.day, id); break;
     case 'prio': S.mine.plan.prio = b.dataset.v; saveMine(); schedule(); renderAjustes(); toast('Priority saved: the plan was redone.'); break;
     // NBA Cup: quem passa (o plano conta com essas equipas nos dias com "TBD")
-    case 'sonda-copy': { let L = []; try { L = JSON.parse(localStorage.getItem('fb-sonda') || '[]'); } catch (e) {} const t = L.map(x => x.m + ' → ' + x.st + '\n  ' + (x.body || '') + (x.keys ? '\n  [' + x.keys + ']' : '')).join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch (e) { toast('Could not copy: take a screenshot.'); } break; }
     case 'pk-more': S.pkMore = (S.pkMore || 50) + 50; renderPlantel('mercado'); break;
     case 'cup-pick': { if (!S.mine) break; const c = (S.mine.plan.cup = S.mine.plan.cup || {}), L = (c[b.dataset.l] = (c[b.dataset.l] || []).slice()); const on = L[+b.dataset.i] === b.dataset.t; if (on) L[+b.dataset.i] = null; else L[+b.dataset.i] = b.dataset.t; saveMine(); schedule(); render(); toast(on ? b.dataset.t + ': back to counting on the odds.' : b.dataset.t + ' goes through for sure: the plan was redone.'); break; }
     case 'hold-undo': holdUndoSheet(b.dataset.acc, b.dataset.date, b.dataset.i); break;
