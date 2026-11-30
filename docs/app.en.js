@@ -854,15 +854,18 @@ function autoReadGo() {
 async function loadGroup() {
   if (!S.runId) return;
   const run = S.runs.find(r => r.id === S.runId) || {};
-  const [profiles, summaries, members, chain] = await Promise.all([
+  const [profiles, summaries, members, chain, older] = await Promise.all([
     q(sb.from('profiles').select('user_id,display_name,topshot_username,flow_address,smurfs,share_plan,updated_at,tl:collection->tl')).catch(() => q(sb.from('profiles').select('*'))), // sem as coleções dos outros (pesadas), só os escalões que marcaram
     q(sb.from('summaries').select('*').eq('run_id', S.runId)),
     q(sb.from('members').select('*')),
     run.chain_run_id ? q(sb.from('chain_results').select('*').eq('chain_run_id', run.chain_run_id)) : Promise.resolve([]),
+    // as leituras do Pro (run e preços) partilhadas noutra run: quem leu com o site ainda na run anterior (30 nov)
+    q(sb.from('summaries').select('user_id,run_id,updated_at,prorun:share->prorun,pro:share->pro').neq('run_id', S.runId).order('updated_at', { ascending: false }).limit(40)).catch(() => []),
   ]);
   groupTierLabels(profiles || []);
   takeRanksHash();
-  S.group = { profiles: profiles || [], summaries: (summaries || []).map(x => (x.share && S.alias.size ? Object.assign({}, x, { share: canonDeep(x.share, S.alias) }) : x)), members: members || [], chain: chain || [], loaded: true };
+  S.group = { profiles: profiles || [], summaries: (summaries || []).map(x => (x.share && S.alias.size ? Object.assign({}, x, { share: canonDeep(x.share, S.alias) }) : x)), members: members || [], chain: chain || [], loaded: true,
+    older: (older || []).map(x => ({ prorun: x.prorun || (x.share && x.share.prorun) || null, pro: x.pro || (x.share && x.share.pro) || null })) };
   adoptMine();
   if (S.mineLoaded) syncTierUses(); // raridade e ASP das cartas lidos por alguém do grupo
   if (S.edReview && S.edPending && edOn()) { S.edReview = false; setTimeout(edReviewSheet, 900); }
@@ -2301,7 +2304,7 @@ function groupProRanks() {
   return docs.sort((p, q) => String(q.at).localeCompare(String(p.at)))[0] || null;
 }
 function groupPro() {
-  const docs = [S.proMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.pro)).filter(d => d && d.at && d.p);
+  const docs = [S.proMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.pro), ((S.group || {}).older || []).map(x => x.pro)).filter(d => d && d.at && d.p);
   return docs.sort((p, q) => String(q.at).localeCompare(String(p.at)))[0] || null;
 }
 // ---- Pro a sério: dias, objetivos e regra de cartas lidos no Top Shot (Run e prémios / Preços do Pro) ----
@@ -2310,7 +2313,7 @@ function groupProRun() {
   // a leitura mais recente QUE COINCIDA com a run do site (mesmas datas): uma leitura de outra run ou com o leitor antigo
   // (de qualquer pessoa do grupo) já não esconde as boas
   const ok = d => d && d.at && Array.isArray(d.days) && d.days.some(x => x && x.date && S.days.some(z => z.date === x.date));
-  const docs = [S.proRunMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.prorun)).filter(ok);
+  const docs = [S.proRunMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.prorun), ((S.group || {}).older || []).map(x => x.prorun)).filter(ok);
   return docs.sort((p, q) => String(q.at).localeCompare(String(p.at)))[0] || null;
 }
 const proRunDay = date => { const R = groupProRun(); return R ? R.days.find(d => d.date === date) || null : null; };
@@ -2638,7 +2641,7 @@ function renderPro(el) {
   // sem o Pro desta run lido no Top Shot não há regras: diz quem o lê (e se a leitura que há é de outra run)
   if (!PR) {
     if (!S.days.length) { el.innerHTML = ''; return; } // a run ainda a carregar
-    const old = [S.proRunMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.prorun)).filter(d => d && d.at && Array.isArray(d.days)).sort((p, q) => String(q.at).localeCompare(String(p.at)))[0];
+    const old = [S.proRunMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.prorun), ((S.group || {}).older || []).map(x => x.prorun)).filter(d => d && d.at && Array.isArray(d.days)).sort((p, q) => String(q.at).localeCompare(String(p.at)))[0];
     el.innerHTML = empty('Pro', (old ? 'The Pro reading we have is from another run (' + (old.name || old.id || '') + '). ' : 'This run\'s Pro hasn\'t been read yet. ') + 'The admin reads it in Settings → Admin → New run.');
     return;
   }

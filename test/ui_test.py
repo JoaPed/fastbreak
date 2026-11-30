@@ -2051,6 +2051,18 @@ with sync_playwright() as pw:
     t0 = pg.locator('#tab-hoje').inner_text()
     print('O7 Pro por ler:', ' '.join(t0.split())[:120], '· ok' if 'ainda não foi lido' in t0 and 'nsaio' not in t0 and 'Metallic Gold LE' not in t0 else '· ERRO')
     pg.close()
+    # lido noutro browser com o site ainda noutra run: a leitura vem do resumo dessa run (30 nov)
+    import copy as _cp
+    dpo = _cp.deepcopy(dp); dpo['tables']['summaries'] = list(dpo['tables'].get('summaries') or []) + [{'user_id': 'u-eu', 'run_id': 'run-velha', 'wins': 0, 'losses': 0, 'updated_at': '2026-10-19T11:00:00Z', 'share': {'prorun': pr7}}]
+    pg = new_page(b, dpo)
+    pg.add_init_script("try { localStorage.removeItem('fb-prorun'); localStorage.setItem('fb-jmode', 'pro'); } catch (e) {}")
+    pg.clock.set_fixed_time('2026-10-19T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    t0b = pg.locator('#tab-hoje').inner_text()
+    print('O7 Pro lido noutra run (outro browser):', ' '.join(t0b.split())[:120], '· ok' if 'ainda não foi lido' not in t0b and 'Metallic Gold LE' in t0b else '· ERRO')
+    pg.close()
     pg = new_page(b, dp)
     ed7 = {'at': '2026-10-19T10:00:00Z', 'p': {pid7: [['Metallic Gold LE', '', 'MOMENT_TIER_RARE', 3000, None, None, None, None, None, 4000, []]],
             pb7: [['Base Set', '', 'MOMENT_TIER_COMMON', 200, None, None, None, None, None, 300, ['rookie-year', 'top-shot-debut']]],
