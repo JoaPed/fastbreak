@@ -266,7 +266,7 @@ with sync_playwright() as pw:
     go_run(pg); pg.wait_for_timeout(400)
     print('B run (prémios):', pg.locator('#tab-run .run-board').inner_text().replace('\n', ' | '), '// distribuição:', pg.locator('#tab-run .dist i').count(), 'barras ·', pg.locator('#tab-run .dist-legend').inner_text().replace('\n', ' '))
     pg.screenshot(path=str(shots / 'run-premios.png'), full_page=True)
-    print('B run separadores:', pg.locator('#tab-run [role="tablist"]').first.inner_text().replace('\n', ' | '))
+    print('B run (página Tu):', ' | '.join(pg.locator('#tab-me .me-row').all_inner_texts()) if pg.locator('#tab-me .me-row').count() else pg.locator('#tab-run .me-back').inner_text().replace('\n', ' '))
 
     pg.click('#t-grupo'); pg.wait_for_timeout(2900)
     pg.click('button[data-action="group-refresh"]'); pg.wait_for_timeout(500)
@@ -2957,9 +2957,11 @@ with sync_playwright() as pw:
     for tab, subs in [('hoje', ['lineup', 'porque', 'comparar']), ('run', ['premios', 'dias', 'analise', 'historico']), ('plantel', ['plantel', 'forma', 'lesoes', 'colecao']), ('mercado', ['comprar', 'vender', 'packs']), ('grupo', ['classif', 'lineups', 'emprestimos']), ('ajustes', ['perfil', 'prefs', 'admin', 'dados'])]:
         (go_aj(pg) if tab == 'ajustes' else go_run(pg) if tab == 'run' else pg.click('#t-' + tab)); pg.wait_for_timeout(400)
         for sub in subs:
-            loc = pg.locator('#tab-' + tab + ' button[data-action="sub"][data-sub="' + sub + '"]')
-            if not loc.count(): continue
-            loc.first.click(); pg.wait_for_timeout(700 if sub != 'comprar' else 2500)
+            if tab in ('run', 'ajustes'): go_sub(pg, tab, sub); pg.wait_for_timeout(700)  # pela página "Tu" (sem separadores)
+            else:
+                loc = pg.locator('#tab-' + tab + ' button[data-action="sub"][data-sub="' + sub + '"]')
+                if not loc.count(): continue
+                loc.first.click(); pg.wait_for_timeout(700 if sub != 'comprar' else 2500)
             left += pt_left(tab + '/' + sub)
             pg.screenshot(path=str(shots / ('en-' + tab + '-' + sub + '.png')), full_page=True)
     pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="plantel"]'); pg.wait_for_timeout(400)
