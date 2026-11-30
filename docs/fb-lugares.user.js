@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      44
+// @version      45
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,11 +24,33 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 44; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 45; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
 // precisam da sessão: para essas espera que toques em Leaderboard (a página põe a autorização nos pedidos dela)
+// sonda (do: ['sonda']): regista os pedidos que a PRÓPRIA página do Top Shot faz aos packs (o endereço, o corpo e os
+// campos da resposta; nunca os cabeçalhos nem a sessão) enquanto abres um pack; "Acabar" volta ao site com eles
+if (Array.isArray(job.do) && job.do.includes('sonda')) {
+  let seen = []; try { seen = JSON.parse(sessionStorage.getItem('fb-sonda') || '[]'); } catch (e) {} const of = window.fetch; // fica guardado se a página mudar
+  const show = () => say('<b>Sonda ligada.</b> Abre <b>Packs</b> no Top Shot e toca num pack (a página dele, com as odds). Pedidos dos packs apanhados: <b>' + seen.length + '</b><br>' +
+    seen.slice(-6).map(x => '<div style="font-size:12px;color:#aaa">' + x.m.replace(/</g, '') + ' ' + x.st + '</div>').join('') +
+    '<button id="fblSondaOk" style="margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#f80;color:#111;font-weight:700">Acabar e voltar ao site</button>');
+  window.fetch = async function (u, o) {
+    const url = String((u && u.url) || u || ''), r = await of.apply(this, arguments);
+    try {
+      if (/Distribution|Pack/i.test(url) && seen.length < 40) {
+        const m = url.replace(/^https?:\/\/[^/]+/, ''), body = o && typeof o.body === 'string' ? o.body.slice(0, 400) : (u && u.method ? '(Request)' : '');
+        let keys = ''; try { const j = await r.clone().json(); keys = Object.keys(j || {}).slice(0, 15).join(','); } catch (e) {}
+        seen.push({ m, body, st: r.status, keys }); try { sessionStorage.setItem('fb-sonda', JSON.stringify(seen)); } catch (e) {} show();
+      }
+    } catch (e) {}
+    return r;
+  };
+  show();
+  document.addEventListener('click', e => { if (e.target && e.target.id === 'fblSondaOk') { try { localStorage.removeItem('fb-lugares'); sessionStorage.removeItem('fb-sonda'); } catch (er) {} location.href = (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranks=' + B64.enc({ v: 1, do: ['sonda'], at: new Date().toISOString(), accs: [], sonda: seen }); } }, true);
+  return;
+}
 const needTok = Array.isArray(job.do) && (job.do.includes('tr') || job.do.includes('pk') || job.do.includes('pkt')); // os packs vão pela API com a sessão (a pública não foi testada)
 say(needTok ? 'Toca uma vez em <b>Leaderboard</b> (ou muda de separador) para eu começar…' : 'A começar…');
 // a sessão: o cabeçalho que a própria página põe nos pedidos à API (fica só aqui, em memória)

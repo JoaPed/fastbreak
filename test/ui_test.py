@@ -1591,7 +1591,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 44 e o mesmo código:', '· ok' if '// @version      44' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 45 e o mesmo código:', '· ok' if '// @version      45' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
@@ -3024,6 +3024,16 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(4000)
     nz = pg.evaluate("(() => { try { return (JSON.parse(localStorage.getItem('fb-packs') || 'null') || {list: []}).list.length; } catch (e) { return -1; } })()")
     print('Pz leitura comprimida:', nz, '· ok' if nz == 2 else '· ERRO')
+    pg.close()
+
+    # Ps (30 nov): a sonda dos packs volta com os pedidos que a página do Top Shot fez e o site mostra-os
+    sz = base64.urlsafe_b64encode(json.dumps({'v': 1, 'do': ['sonda'], 'at': '2026-10-29T13:00:00Z', 'accs': [], 'sonda': [{'m': '/atlas.v1.DistributionService/GetDistributionPackOdds', 'body': '{"distributionId":"x1"}', 'st': 200, 'keys': 'slots,packCount'}]}).encode()).decode().rstrip('=')
+    pg = new_page(b, dZ); pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
+    pg.goto('https://site.test/#fbranks=' + sz); pg.wait_for_timeout(800)
+    if pg.locator('#auEmail').is_visible(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit')
+    pg.wait_for_timeout(4000)
+    shs = pg.locator('#sheet').inner_text() if pg.locator('#sheet').is_visible() else ''
+    print('Ps sonda dos packs:', ' '.join(shs.split())[:120], '· ok' if 'Sonda dos packs' in shs and 'GetDistributionPackOdds' in shs and 'slots,packCount' in shs else '· ERRO')
     pg.close()
 
     # P2 (30 nov): os packs lidos pelo admin ficam na tabela packs_reads; um membro vê-os em Mercado → Packs (sem o

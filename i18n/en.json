@@ -3793,5 +3793,14 @@
  "</b>: valor em ": "</b>: value for ",
  " packs. ": " packs. ",
  "low ask ": null,
- "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pkt\">Packs (teste)</button><span class=\"small muted\">Os detalhes só de 12 packs, para ver depressa se o valor e o que falta abrir chegam. Não muda a lista do grupo.</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pkt\">Packs (test)</button><span class=\"small muted\">Details for only 12 packs, to quickly check that value and what is left to open come through. Does not change the group list.</span></div>"
+ "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pkt\">Packs (teste)</button><span class=\"small muted\">Os detalhes só de 12 packs, para ver depressa se o valor e o que falta abrir chegam. Não muda a lista do grupo.</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pkt\">Packs (test)</button><span class=\"small muted\">Details for only 12 packs, to quickly check that value and what is left to open come through. Does not change the group list.</span></div>",
+ "<h3>Sonda dos packs</h3><div class=\"small muted\">": "<h3>Packs probe</h3><div class=\"small muted\">",
+ "pedido apanhado": "request caught",
+ "pedidos apanhados": "requests caught",
+ " na página do Top Shot. Manda isto ao Claude (copia ou captura).</div>": " on the Top Shot page. Send this to Claude (copy or screenshot).</div>",
+ "Nenhum pedido dos packs. Abre a página de um pack antes de acabar.": "No pack requests. Open a pack page before finishing.",
+ "<div class=\"btns\"><button class=\"btn primary\" type=\"button\" data-action=\"sonda-copy\">Copiar</button></div>": "<div class=\"btns\"><button class=\"btn primary\" type=\"button\" data-action=\"sonda-copy\">Copy</button></div>",
+ "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"sonda\">Sonda dos packs</button><span class=\"small muted\">Liga a sonda, abre a página de um pack no Top Shot e toca em Acabar: apanha os pedidos que a página faz, para acertar o leitor.</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"sonda\">Packs probe</button><span class=\"small muted\">Turn on the probe, open a pack page on Top Shot and tap Finish: it catches the requests the page makes, to fix the reader.</span></div>",
+ "Copiado.": "Copied.",
+ "Não deu para copiar: faz uma captura.": "Could not copy: take a screenshot."
 }

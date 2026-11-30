@@ -1539,3 +1539,4 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .cup-t:disabled { cursor: default; } .cup-t.out { opacity: .4; }
 .cup-semi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cup-t.c { flex-direction: column; gap: 2px; padding: 6px 4px; } .cup-t.c b { margin: 0; } .cup-t.c .cup-tn { font-size: 12px; }
+.sonda-pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; max-height: 50vh; overflow: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 8px; }
