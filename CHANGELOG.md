@@ -4,7 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
-- **João** — Packs: os filtros de loja, mercado e preço já funcionam sem o valor; aparece o low ask do pack; leitura de teste (12 packs) no Admin com o diagnóstico de cada pedido. Leitor v46: tenta várias formas dos pedidos dos detalhes e tem uma sonda (Admin) que apanha os pedidos que a página do Top Shot faz aos packs.
+- **João** — Packs: os filtros de loja, mercado e preço já funcionam sem o valor; aparece o low ask do pack; leitura de teste (12 packs) no Admin com o diagnóstico de cada pedido. Leitor v47: tenta várias formas dos pedidos dos detalhes e tem uma sonda (Admin) que apanha os pedidos que a página do Top Shot faz aos packs.
 - **João** — Packs: lê-se no Admin (uma leitura para o grupo todo, guardada à parte e só carregada ao abrir Mercado → Packs); a lista mostra 50 de cada vez («Ver mais»). Correr o `schema.sql` (tabela `packs_reads`).
 - **João** — Leitor v42: lê todos os packs com algum à venda (sem limite) e manda o resultado comprimido quando é grande.
 - **João** — NBA Cup: o quadro mais limpo, com os logos das equipas e só o dia da run. Packs: para o grupo vai só um resumo (os 80 com mais valor), para o site não ficar pesado.
