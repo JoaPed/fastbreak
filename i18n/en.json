@@ -3816,5 +3816,19 @@
  "<span class=\"pk-ev\"><span class=\"pk-evv\"><small>vale em média</small><b class=\"num\">": "<span class=\"pk-ev\"><span class=\"pk-evv\"><small>average value</small><b class=\"num\">",
  "<span class=\"pk-evv\"><small>custa (": "<span class=\"pk-evv\"><small>costs (",
  "<div class=\"small\">Num pack: ": "<div class=\"small\">In one pack: ",
- "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>Os melhores</span><span>low ask · ASP</span><span>faltam</span></div>": "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>The best</span><span>low ask · ASP</span><span>left</span></div>"
+ "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>Os melhores</span><span>low ask · ASP</span><span>faltam</span></div>": "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>The best</span><span>low ask · ASP</span><span>left</span></div>",
+ "muito": null,
+ "Muito a pena": "Well worth it",
+ " big": null,
+ "low asks": null,
+ "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>Os melhores</span><span>vale</span><span>faltam</span></div>": "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>The best</span><span>worth</span><span>left</span></div>",
+ "oferta ": "offer ",
+ "ask ": null,
+ "Valor pelas ": "Value from the ",
+ " de cada Moment que ainda pode sair": " of each Moment that can still come out",
+ "pack vale": "pack is",
+ "packs valem": "packs are",
+ " muito a pena</b> (+30% e $5 ou mais)</span><span aria-hidden=\"true\">Ver ›</span></button>": " well worth it</b> (+30% and $5 or more)</span><span aria-hidden=\"true\">See ›</span></button>",
+ "<div class=\"small muted pk-foot\">Valor esperado = em cada posição do pack, a média do que ainda pode sair, pela melhor oferta de cada Moment (ou o preço médio de venda). Toca num pack para ver tudo.</div>": "<div class=\"small muted pk-foot\">Expected value = for each pack slot, the average of what can still come out, by each Moment's best offer (or average sale price). Tap a pack to see everything.</div>",
+ "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pk\">Packs</button><span class=\"small muted\">Todos os packs à venda, para o grupo todo (Mercado → Packs). 20 a 40 minutos.</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"pk\">Packs</button><span class=\"small muted\">Every pack for sale, for the whole group (Market → Packs). 20 to 40 minutes.</span></div>"
 }

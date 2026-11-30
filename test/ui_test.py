@@ -1591,7 +1591,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 50 e o mesmo código:', '· ok' if '// @version      50' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 51 e o mesmo código:', '· ok' if '// @version      51' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
@@ -2991,18 +2991,20 @@ with sync_playwright() as pw:
     pg.click('#tab-hoje .pk-note'); pg.wait_for_timeout(600)
     names = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts(); tags = pg.locator('#tab-mercado .pk-card .tag').all_inner_texts()
     good = pg.locator('#tab-mercado .note.info').inner_text() if pg.locator('#tab-mercado .note.info').count() else ''
-    pg.locator('#tab-mercado .pk-card summary').first.click(); pg.wait_for_timeout(300)
-    more = ' '.join(pg.locator('#tab-mercado .pk-card').first.inner_text().split())
+    pg.locator('#tab-mercado .pk-card').first.click(); pg.wait_for_timeout(400)  # a ficha abre numa folha
+    more = ' '.join(pg.locator('#sheetPanel').inner_text().split())
+    pg.screenshot(path=str(shots / 'packs-ficha.png'))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.screenshot(path=str(shots / 'packs.png'), full_page=True)
     # filtros juntos e ordem: só os que valem a pena; mais Legendary primeiro; até $10
     pg.select_option('#pkSort', 'lendario'); pg.wait_for_timeout(300); o1 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.select_option('#pkShow', 'valem'); pg.wait_for_timeout(300); o2 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.select_option('#pkShow', 'todos'); pg.select_option('#pkMax', '1000'); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
-    oddsP = ' '.join(pg.locator('#tab-mercado .pk-card').first.text_content().split())
+    pg.locator('#tab-mercado .pk-card').first.click(); pg.wait_for_timeout(400); oddsP = ' '.join(pg.locator('#sheetPanel').inner_text().split()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.select_option('#pkMax', '0'); pg.select_option('#pkSort', 'valor'); pg.wait_for_timeout(300)
     okF = o1 == ['Pack Barato', 'Pack Bom'] and o2 == ['Pack Bom'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in oddsP and 'Legendary 20%' in oddsP
     print('P filtros dos packs:', o1, o2, o3, '·', oddsP[:120], '· ok' if okF else '· ERRO')
-    okP = 'RARE' in more and '106 de 115' in more and tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
+    okP = 'RARE' in more and '106 de 115' in more and tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and '1 pack vale muito a pena' in good and 'LeBron James' in more and 'por abrir' in more
     print('P packs (Jogadores → Packs, aviso na Jornada):', tabs, '·', note, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
     pg.click('#meBtn'); pg.wait_for_timeout(400)
     sh = ' '.join(pg.locator('#sheetPanel').inner_text().split())

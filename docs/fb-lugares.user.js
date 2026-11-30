@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      50
+// @version      51
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,7 +24,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 50; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 51; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -270,6 +270,8 @@ const H_KEYS = ['points', 'rebounds', 'assists', 'steals', 'blocks', 'turnovers'
 // DistributionService (notas/topshot-api.md, sonda de 18 nov). Valor esperado de um pack = soma, por posição no pack,
 // do low ask médio do que ainda pode sair nessa posição (cada Moment pesa pelo que falta dele). Para o site vão só
 // números públicos (preços, quantidades, nomes, a imagem do pack): nada da sessão.
+// a melhor oferta por um Moment, se a resposta a trouxer (os nomes dos campos não são certos)
+const offerOf = o => { for (const k of ['highestOffer', 'highOffer', 'topOffer', 'bestOffer', 'highestBid']) { const c = cents(o, k); if (c > 0) return c; } return null; };
 const cents = (o, k) => { // dinheiro de um campo: ...Cents em cêntimos; sem "Cents", em dólares (número ou texto)
   if (!o) return null; const c = o[k + 'Cents']; if (c != null && c !== '' && isFinite(+c)) return Math.round(+c);
   const v = o[k]; if (v == null || v === '') return null; if (typeof v === 'object') return cents(v, 'value') ?? cents(v, 'amount');
@@ -321,28 +323,33 @@ async function readPacks(test) {
     try { const c = await dc('resumo', 'DistributionService/GetDistributionContentSummary', { distributionId: id }); if (!c) throw 0; const cc = c.summary || c.contentSummary || c; x.left = cc.unopenedCount != null ? +cc.unopenedCount : null; if (cc.totalPackCount != null) x.tot = +cc.totalPackCount; x.byT = cc.remainingByTier || null; x.byT0 = cc.originalCountsByTier || null; } catch (err) {}
     // low ask e ASP de cada Moment do pack (só os que ainda faltam sair)
     const ed = new Map();
-    try { const r = await dc('edições', 'DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }); ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
+    try { const r = await dc('edições', 'DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }); ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (!diag.edKeys) diag.edKeys = Object.keys(e).slice(0, 30).join(','); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), of: offerOf(e), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
     try {
       const o0 = await dc('odds', 'DistributionService/GetDistributionPackOdds', { distributionId: id }); if (!o0) throw new Error('sem odds'); const o = o0.odds || o0.packOdds || o0;
-      let ev = 0, okSlots = 0, noR = 1, noL = 1; const top = new Map();
+      let ev = 0, okSlots = 0, noR = 1, noL = 1, nOf = 0, nAsp = 0; const top = new Map();
+      // o valor de cada Moment: a melhor oferta (o que se recebe já, se houver), senão o preço médio de venda (ASP), e o
+      // low ask só quando não há mais nada (há low asks de $99 999 que não querem dizer nada); nunca acima do low ask
+      const valOf = (m, la) => { const c = [m.of, m.asp].find(z => z > 0); if (c != null) return la > 0 ? Math.min(c, la) : c; return la; };
       const rk = t => (/ULTIMATE/i.test(t) ? 4 : /LEGENDARY/i.test(t) ? 3 : /RARE/i.test(t) ? 2 : 1);
       for (const sl of (o && o.slots) || []) {
         let w = 0, v = 0, wa = 0, wr = 0, wl = 0;
         for (const e of sl.editions || []) {
-          const r = e.remainingCount != null ? +e.remainingCount : +e.count || 0, m = ed.get(e.editionId) || {}, la = m.la ?? cents(e, 'lowAsk');
-          if (r > 0 && la != null) { w += r; v += r * la; }
+          if (!diag.oddsKeys) diag.oddsKeys = Object.keys(e).slice(0, 30).join(',');
+          const r = e.remainingCount != null ? +e.remainingCount : +e.count || 0, m = Object.assign({ of: offerOf(e) }, ed.get(e.editionId) || {}), la = m.la ?? cents(e, 'lowAsk'), val = valOf(m, la);
+          if (r > 0 && val != null) { w += r; v += r * val; if (m.of > 0) nOf++; else if (m.asp > 0) nAsp++; }
           if (r > 0) { const k2 = rk(e.tier || ''); wa += r; if (k2 >= 2) wr += r; if (k2 >= 3) wl += r; }
-          const k = e.editionId; if (k && la != null && !top.has(k)) top.set(k, [e.playerName || '', e.setName || '', e.tier || '', la, m.asp ?? null, m.tot ?? (+e.count || null), m.rem ?? (e.remainingCount != null ? +e.remainingCount : null), e.oneInX != null ? +e.oneInX : null]);
+          const k = e.editionId; if (k && val != null && !top.has(k)) top.set(k, [e.playerName || '', e.setName || '', e.tier || '', la, m.asp ?? null, m.tot ?? (+e.count || null), m.rem ?? (e.remainingCount != null ? +e.remainingCount : null), e.oneInX != null ? +e.oneInX : null, m.of ?? null, val]);
         }
         if (w > 0) { ev += v / w; okSlots++; }
         if (wa > 0) { noR *= 1 - wr / wa; noL *= 1 - wl / wa; }
       }
       if (okSlots) x.ev = Math.round(ev);
+      x.evBy = nOf ? 'ofertas' : nAsp ? 'vendas' : 'low ask';
       // a hipótese de sair pelo menos um Rare (ou melhor) e um Legendary (ou melhor) num pack, pelo que ainda falta sair
       x.pR = +(1 - noR).toFixed(4); x.pL = +(1 - noL).toFixed(4);
       x.evSlots = okSlots; x.slots = ((o && o.slots) || []).length;
-      // os melhores jogadores do pack: os 5 com o low ask mais alto (com o ASP, quantos havia e quantos faltam)
-      x.top = [...top.values()].sort((a, b) => b[3] - a[3]).slice(0, 5);
+      // os melhores jogadores do pack: os 5 que valem mais (com o low ask, o ASP, a oferta, quantos havia e quantos faltam)
+      x.top = [...top.values()].sort((a, b) => b[9] - a[9]).slice(0, 5);
       if (o && o.remainingPackCount != null) x.left = +o.remainingPackCount;
     } catch (err) { x.err = String(err.message || err).slice(0, 60); }
     list.push(x);

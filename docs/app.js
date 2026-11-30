@@ -4063,20 +4063,20 @@ function packsHtml() {
   const all = P.list.map(x => Object.assign({ v: packVal(x) }, x)), good = all.filter(x => x.v && x.v.good), K = S.pkView;
   // filtros (juntam-se) e ordem: o que mostra, preço máximo e como ordena
   const prOf = x => packPrice(x); // o preço (loja ou low ask do mercado), mesmo sem o valor esperado
-  const show = { todos: () => true, valem: x => x.v && x.v.r > 0, loja: x => (prOf(x) || {}).w === 'loja', mercado: x => (prOf(x) || {}).w === 'mercado' };
+  const show = { todos: () => true, muito: x => x.v && x.v.good, valem: x => x.v && x.v.r > 0, loja: x => (prOf(x) || {}).w === 'loja', mercado: x => (prOf(x) || {}).w === 'mercado' };
   const by = { valor: x => (x.v ? x.v.r : -9), preco: x => -((prOf(x) || {}).c || 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => (x.pR != null ? x.pR : -1), lendario: x => (x.pL != null ? x.pL : -1), novos: x => Date.parse(x.st || 0) || 0 };
   const L = all.filter(x => (show[K.show] || show.todos)(x) && (!K.max || ((prOf(x) || {}).c || 1e9) <= K.max)).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
   const sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(cur) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
   const tools = '<div class="pl-tools2 pk-tools">' + sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['preco', 'Mais baratos'], ['menos', 'Menos por abrir'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['novos', 'Mais recentes']], K.sort) +
-    sel('pkShow', 'Mostrar', [['todos', 'Todos'], ['valem', 'Valem a pena'], ['loja', 'Na loja'], ['mercado', 'No mercado']], K.show) +
+    sel('pkShow', 'Mostrar', [['todos', 'Todos'], ['muito', 'Muito a pena'], ['valem', 'Valem a pena'], ['loja', 'Na loja'], ['mercado', 'No mercado']], K.show) +
     sel('pkMax', 'Preço máximo', [[0, 'Sem limite'], [1000, 'Até $10'], [2500, 'Até $25'], [5000, 'Até $50'], [10000, 'Até $100']], K.max) + '</div>';
   const odds = x => [x.pR != null ? 'Rare ou melhor <b class="num">' + pct(x.pR) + '</b>' : '', x.pL != null ? 'Legendary <b class="num">' + pct(x.pL) + '</b>' : ''].filter(Boolean).join(' · ');
   const pctS = r => (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + '%';
   const leftTxt = x => x.tot ? (x.left != null ? plural(x.left, 'pack por abrir', 'packs por abrir') + ' de ' + x.tot.toLocaleString('pt-PT') + ' (' + Math.round(100 * x.left / x.tot) + '%)' : x.tot.toLocaleString('pt-PT') + ' packs') : '';
   // os melhores jogadores: o nome numa linha e o set e a raridade por baixo; o low ask e o ASP; quantos faltam numa barra
-  const top = x => (x.top || []).length ? '<div class="pk-pls"><div class="pk-pl pk-pl-hd"><span>Os melhores</span><span>low ask · ASP</span><span>faltam</span></div>' + x.top.map(t => { const f = t[5] ? Math.max(0, Math.min(1, (t[6] || 0) / t[5])) : null;
+  const top = x => (x.top || []).length ? '<div class="pk-pls"><div class="pk-pl pk-pl-hd"><span>Os melhores</span><span>vale</span><span>faltam</span></div>' + x.top.map(t => { const f = t[5] ? Math.max(0, Math.min(1, (t[6] || 0) / t[5])) : null;
     return '<div class="pk-pl"><span class="pk-pl-n"><b>' + esc(t[0]) + '</b><small>' + esc([t[1], String(t[2] || '').replace(/^MOMENT_TIER_/, '').toLowerCase()].filter(Boolean).join(' · ')) + '</small></span>' +
-      '<span class="pk-pl-p"><b class="num">' + gcMoney(t[3]) + '</b><small class="num">' + (t[4] != null ? 'ASP ' + gcMoney(t[4]) : '') + '</small></span>' +
+      '<span class="pk-pl-p"><b class="num">' + gcMoney(t[9] != null ? t[9] : t[3]) + '</b><small class="num">' + [t[8] ? 'oferta ' + gcMoney(t[8]) : '', t[4] != null ? 'ASP ' + gcMoney(t[4]) : '', t[3] != null ? 'ask ' + gcMoney(t[3]) : ''].filter(Boolean).slice(0, 2).join(' · ') + '</small></span>' +
       '<span class="pk-pl-r">' + (t[6] != null ? '<span class="pk-bar"><i style="width:' + Math.round((f || 0) * 100) + '%"></i></span><small class="num">' + t[6] + (t[5] ? '/' + t[5] : '') + '</small>' : '<small>—</small>') + '</span></div>'; }).join('') + '</div>' : '';
   // quanto há de cada raridade e quanto falta sair (como no Top Shot): {common: n, …} ou [{tier, count}]
   const tierMap = o => { const m = {}; (Array.isArray(o) ? o.map(z => [z.tier || z.label || z.name, z.count != null ? z.count : z.value]) : Object.entries(o || {})).forEach(([k, n]) => { const t = String(k || '').replace(/^MOMENT_TIER_/i, '').toLowerCase(); if (t && +n > 0) m[t] = (m[t] || 0) + +n; }); return m; };
@@ -4085,20 +4085,23 @@ function packsHtml() {
     return '<div class="pk-tiers">' + ks.map(k => { const t0 = T0[k], t = T[k] || 0, f = t0 ? t / t0 : 0;
       return '<div class="pk-tier t-' + k + '"><div class="pk-tier-h"><b>' + k.toUpperCase() + '</b><span class="num">' + t.toLocaleString('pt-PT') + ' de ' + t0.toLocaleString('pt-PT') + ' · ' + Math.round(f * 100) + '%</span></div><div class="pk-bar"><i style="width:' + Math.round(f * 100) + '%"></i></div></div>'; }).join('') + '</div>'; };
   const leftBar = x => x.tot && x.left != null ? '<div class="pk-left"><div class="pk-bar"><i style="width:' + Math.max(1, Math.round(100 * x.left / x.tot)) + '%"></i></div><span class="small muted num">' + x.left.toLocaleString('pt-PT') + ' por abrir de ' + x.tot.toLocaleString('pt-PT') + ' (' + Math.round(100 * x.left / x.tot) + '%)</span></div>' : '';
+  S.pkDetail = {};
   const card = x => { const v = x.v, pr = packPrice(x);
     const tag = v ? '<span class="tag ' + (v.good ? 'g' : v.r >= 0 ? 'n' : 'b') + '">' + pctS(v.r) + '</span>' : '';
     const chips = [x.price ? '<span class="pk-chip">Loja <b class="num">' + gcMoney(x.price) + '</b>' + (x.avail === 0 ? ' · esgotado' : '') + '</span>' : '', x.la ? '<span class="pk-chip">Low ask <b class="num">' + gcMoney(x.la) + '</b></span>' : '', x.n ? '<span class="pk-chip">' + plural(x.n, 'Moment', 'Moments') + '</span>' : ''].join('');
-    return '<details class="pk-card"><summary class="pk-sum">' + (x.img ? '<img class="pk-img" src="' + esc(x.img) + '" alt="" loading="lazy" width="64" height="64">' : '<span class="pk-img pk-noimg" aria-hidden="true"></span>') +
-      '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span><span class="pk-chips">' + chips + '</span>' +
-      (x.ev ? '<span class="pk-ev"><span class="pk-evv"><small>vale em média</small><b class="num">' + gcMoney(x.ev) + '</b></span>' + (pr ? '<span class="pk-evv"><small>custa (' + pr.w + ')</small><b class="num pk-c">' + gcMoney(pr.c) + '</b></span>' : '') + '</span>' : '') +
-      leftBar(x) + '</span></summary>' +
-      '<div class="pk-more">' + tiers(x) + (odds(x) ? '<div class="small">Num pack: ' + odds(x) + '</div>' : '') +
-      '<div class="small muted">' + [x.asp ? 'ASP do pack ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' à venda no mercado' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'valor com ' + x.evSlots + ' de ' + x.slots + ' posições (faltam preços)' : ''].filter(Boolean).join(' · ') + '</div>' + top(x) + '</div></details>'; };
+    const valBox = x.ev ? '<span class="pk-ev"><span class="pk-evv"><small>vale em média</small><b class="num">' + gcMoney(x.ev) + '</b></span>' + (pr ? '<span class="pk-evv"><small>custa (' + pr.w + ')</small><b class="num pk-c">' + gcMoney(pr.c) + '</b></span>' : '') + '</span>' : '';
+    const img = big => (x.img ? '<img class="pk-img' + (big ? ' big' : '') + '" src="' + esc(x.img) + '" alt="" loading="lazy" width="' + (big ? 96 : 64) + '" height="' + (big ? 96 : 64) + '">' : '<span class="pk-img pk-noimg' + (big ? ' big' : '') + '" aria-hidden="true"></span>');
+    // a ficha do pack (abre numa folha, com espaço): raridades, hipóteses, os melhores e de onde vem o valor
+    const key = String(x.id || x.t || '');
+    S.pkDetail[key] = '<div class="pk-det"><div class="pk-det-h">' + img(true) + '<div><h3>' + esc(x.t || 'Pack') + '</h3>' + tag + '<div class="pk-chips">' + chips + '</div></div></div>' + valBox + leftBar(x) +
+      tiers(x) + (odds(x) ? '<div class="small">Num pack: ' + odds(x) + '</div>' : '') +
+      '<div class="small muted">' + [x.evBy ? 'Valor pelas ' + (x.evBy === 'low ask' ? 'low asks' : x.evBy) + ' de cada Moment que ainda pode sair' : '', x.asp ? 'ASP do pack ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' à venda no mercado' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'valor com ' + x.evSlots + ' de ' + x.slots + ' posições (faltam preços)' : ''].filter(Boolean).join(' · ') + '</div>' + top(x) + '</div>';
+    return '<button class="pk-card pk-sum" type="button" data-action="pk-open" data-id="' + esc(key) + '">' + img(false) +
+      '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span><span class="pk-chips">' + chips + '</span>' + valBox + leftBar(x) + '</span></button>'; };
   return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + (L.length < all.length ? L.length + ' de ' : '') + plural(all.length, 'pack', 'packs') + ' · lidos ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
-    packDiag(P) +
-    (good.length ? '<div class="note info"><b>Valem muito a pena</b> (+30% e $5 ou mais): ' + good.map(x => esc(x.t)).join(', ') + '.</div>' : '<div class="small muted pk-none">Nenhum vale muito mais do que custa (+30% e $5).</div>') +
+    (good.length && K.show !== 'muito' ? '<button class="note info pk-note" type="button" data-action="pk-good"><span><b>' + plural(good.length, 'pack vale', 'packs valem') + ' muito a pena</b> (+30% e $5 ou mais)</span><span aria-hidden="true">Ver ›</span></button>' : '') +
     tools + (L.length ? '<div class="card pk-list">' + L.slice(0, S.pkMore || 50).map(card).join('') + '</div>' + (L.length > (S.pkMore || 50) ? '<button class="btn small pk-moreb" type="button" data-action="pk-more">Ver mais ' + Math.min(50, L.length - (S.pkMore || 50)) + ' de ' + (L.length - (S.pkMore || 50)) + '</button>' : '') : '<div class="small muted pk-none">Nenhum pack com estes filtros.</div>') +
-    '<div class="small muted pk-foot">Valor esperado = o low ask médio do que ainda pode sair em cada posição do pack. Toca num pack para ver os melhores jogadores.</div>';
+    '<div class="small muted pk-foot">Valor esperado = em cada posição do pack, a média do que ainda pode sair, pela melhor oferta de cada Moment (ou o preço médio de venda). Toca num pack para ver tudo.</div>';
 }
 function renderRun() {
   const el = $('tab-run');
@@ -6218,7 +6221,7 @@ function adminHtml(run) {
     // três leituras (pedido do João): a run quando sai, o dia a dia de manhã, os preços de 3 em 3 dias
     '<div class="ts-read"><button class="btn primary" type="button" data-action="ranks-go" data-do="ranks,picks,lu,hist">Dia a dia</button><span class="small muted">Classificação, picks, lineups e Historic. Todas as manhãs, 1–2 minutos.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="' + (edOn() ? 'px,ed' : 'px') + ',pro,hpx">Preços</button><span class="small muted">Jogadores' + (edOn() ? ' e cartas (ASP)' : '') + ', Pro e lendas do Historic. De 3 em 3 dias, 5–8 minutos.</span></div>' +
-    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pk">Packs</button><span class="small muted">Todos os packs à venda, para o grupo todo (Mercado → Packs). 3 a 5 minutos.</span></div>' +
+    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pk">Packs</button><span class="small muted">Todos os packs à venda, para o grupo todo (Mercado → Packs). 20 a 40 minutos.</span></div>' + (groupPacks() ? packDiag(groupPacks()) : '') +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="run,hist">Run nova</button><span class="small muted">Quando sai uma run: a Classic, o Historic e o Pro, com os prémios.</span></div>' +
     '<div class="small muted">No Top Shot toca no favorito <b>FB lugares</b> e depois em <b>Leaderboard</b>. <a href="' + siteBase() + 'lugares.html" target="_blank" rel="noopener">Como instalar</a></div></div>');
   out.push(jobsCard());
@@ -8201,6 +8204,8 @@ document.addEventListener('click', async e => {
     case 'h-card': hCardSheet(b.dataset.day, id); break;
     case 'prio': S.mine.plan.prio = b.dataset.v; saveMine(); schedule(); renderAjustes(); toast('Prioridade guardada: o plano foi refeito.'); break;
     // NBA Cup: quem passa (o plano conta com essas equipas nos dias com "TBD")
+    case 'pk-open': if ((S.pkDetail || {})[b.dataset.id]) openSheet(S.pkDetail[b.dataset.id]); break;
+    case 'pk-good': S.pkView.show = 'muito'; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} renderPlantel('mercado'); break;
     case 'pk-more': S.pkMore = (S.pkMore || 50) + 50; renderPlantel('mercado'); break;
     case 'cup-pick': { if (!S.mine) break; const c = (S.mine.plan.cup = S.mine.plan.cup || {}), L = (c[b.dataset.l] = (c[b.dataset.l] || []).slice()); const on = L[+b.dataset.i] === b.dataset.t; if (on) L[+b.dataset.i] = null; else L[+b.dataset.i] = b.dataset.t; saveMine(); schedule(); render(); toast(on ? b.dataset.t + ': volta a contar com as hipóteses.' : b.dataset.t + ' passa de certeza: o plano foi refeito.'); break; }
     case 'hold-undo': holdUndoSheet(b.dataset.acc, b.dataset.date, b.dataset.i); break;

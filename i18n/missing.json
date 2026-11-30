@@ -1,17 +1,1 @@
-[
- {
-  "file": "docs/app.js",
-  "text": "<div class=\"note info\"><b>Lendas do Historic: custo em cada conta</b>",
-  "line": "const lgHtml = lgCost.length ? '<div class=\"note info\"><b>Lendas do Historic: custo em cada conta</b>' + lgCost.map(x => '<div>' + esc(x.n) + (x.base ? ' · ' + "
- },
- {
-  "file": "docs/app.js",
-  "text": " sem carta",
-  "line": "(groupMode() && x.per.some(z => !z.pc) ? ' · <span class=\"muted\">' + x.per.filter(z => !z.pc).map(z => esc(accLabel(z.a.id))).join(', ') + ' sem carta' + (x.bas"
- },
- {
-  "file": "docs/app.js",
-  "text": " RP)",
-  "line": "(groupMode() && x.per.some(z => !z.pc) ? ' · <span class=\"muted\">' + x.per.filter(z => !z.pc).map(z => esc(accLabel(z.a.id))).join(', ') + ' sem carta' + (x.bas"
- }
-]
+[]
