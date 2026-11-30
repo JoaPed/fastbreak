@@ -47,7 +47,7 @@ def equipas(jogos):
             linhas.append({'date': d, 'opp': x.opp.iloc[0], 'home': int(x.home.iloc[0]), 'pf': x.pts.sum(), 'min': dict(zip(x.p, x['min']))})
         sofridos = jogos[jogos.opp == t].groupby('eid').pts.sum()
         eids = [e for (_, e), _ in sorted(por_jogo, key=lambda k: k[0][0])]
-        faltas = []
+        faltas, ausentes = [], []  # ausentes = {jogador: minutos por jogo} dos habituais que faltaram
         for i, l in enumerate(linhas):
             ant = linhas[max(0, i - 10):i]
             tot = {}
@@ -56,6 +56,7 @@ def equipas(jogos):
                     tot[p] = tot.get(p, 0) + (m or 0)
             hab = {p: m / len(ant) for p, m in tot.items()} if ant else {}
             faltas.append(sum(m for p, m in hab.items() if m >= 20 and p not in l['min']))
+            ausentes.append({p: m for p, m in hab.items() if m >= 20 and p not in l['min']})
         out[t] = {
             'date': np.array([l['date'] for l in linhas], dtype='datetime64[ns]'),
             'opp': [l['opp'] for l in linhas], 'home': [l['home'] for l in linhas],
@@ -63,5 +64,6 @@ def equipas(jogos):
             'pa': np.array([sofridos.get(e, np.nan) for e in eids], dtype=float),
             'faltas': np.array(faltas, dtype=float),
             'jogadores': [set(l['min']) for l in linhas],
+            'ausentes': ausentes,
         }
     return out

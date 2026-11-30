@@ -240,6 +240,25 @@ def col_colegas_em_falta(ctx):
     t, i = ctx.jogo.team, _idx(ctx, ctx.jogo.team, ctx.corte, incluir=True)
     return float(ctx.eq[t]['faltas'][i]) if i >= 0 else None
 
+def col_colegas_fora_hoje(ctx):
+    """Minutos por jogo dos colegas habituais que vão faltar a ESTE jogo (lesões). Com 1 dia de antecedência, todos os
+    que faltam (no site: os "Out" do relatório de lesões dessa manhã); com mais, só os que já faltavam no último jogo
+    até ao corte e continuam de fora (lesões que já se sabem)."""
+    t = ctx.jogo.team
+    e = ctx.eq.get(t)
+    if not e:
+        return None
+    d = np.datetime64(ctx.jogo.date)
+    i = int(np.searchsorted(e['date'], d))
+    if i >= len(e['date']) or e['date'][i] != d:
+        return None
+    aus = e['ausentes'][i]
+    if ctx.h > 1:
+        j = _idx(ctx, t, ctx.corte, incluir=True)
+        antes = e['ausentes'][j] if 0 <= j < i else {}
+        aus = {p: m for p, m in aus.items() if p in antes}
+    return float(sum(aus.values()))
+
 def col_tendencia_minutos(ctx):
     """Minutos dos últimos 3 jogos a dividir pelos da época (> 1 = está a jogar mais)."""
     a, b = media(ctx.antes, 'min', 3), media(ctx.epoca, 'min')
@@ -269,6 +288,8 @@ COLUNAS = [
     col_adversario_concede, col_adversario_ritmo, col_antecedencia,
     # novas (29 nov): o jogador e os colegas — o único grupo que ajudou (+2,94% → +3,14%; ver RESULTADOS.md)
     col_colegas_em_falta, col_tendencia_minutos, col_jogos_desde_paragem, col_irregularidade,
+    # 30 nov: quem falta a este jogo (+3,14% → +5,02% com quem faltou mesmo)
+    col_colegas_fora_hoje,
 ]
 # testadas a 30 nov e postas de parte (não ajudaram: viagem e cansaço +2,89%, o jogo +2,96%, contra +2,94% sem elas).
 # Para voltar a testar: junta-as à lista COLUNAS e corre tabela.py e importancia.py --grupos.

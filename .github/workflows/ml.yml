@@ -4,6 +4,8 @@ name: Modelo (ML) - previsões
 on:
   schedule:
     - cron: '41 7 * * *'   # 07:41 UTC (os jogos da noite já acabaram)
+    - cron: '11 17 * * *'  # 17:11 UTC e 21:41 UTC: com as lesões mais recentes antes dos jogos (~4 min cada)
+    - cron: '41 21 * * *'
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: ml, cancel-in-progress: false }
@@ -38,14 +40,17 @@ jobs:
       # histórico (ramo ml-historico): lesões da ESPN e previsões de cada manhã, para treinar com lesões e medir nas runs
       - uses: actions/checkout@v4
         with: { ref: ml-historico, path: hist }
+      - name: Lesões de agora (ESPN)
+        run: curl -sf --retry 3 https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries | gzip > ml/lesoes.json.gz || rm -f ml/lesoes.json.gz
       - name: Treinar e prever
-        run: cd ml && python3 prever.py ../docs/data/ml.json --historico ../hist
+        run: cd ml && python3 prever.py ../docs/data/ml.json --historico ../hist $([ -s lesoes.json.gz ] && echo --lesoes lesoes.json.gz)
       - name: Guardar histórico
         if: always()
         run: |
           # odds lidas (consenso e cada casa) dos últimos 3 dias e dos próximos: para as picks e para o teste de apostas
           python3 -c "import gzip,json,datetime as t; D=json.load(gzip.open('ml/dados.json.gz')); c=str(t.date.today()-t.timedelta(days=3)); f=lambda x:{d:v for d,v in (x or {}).items() if d>=c}; import os; os.makedirs('hist/odds',exist_ok=True); json.dump({'odds':f(D.get('odds')),'books':f(D.get('books'))},gzip.open('hist/odds/'+str(t.date.today())+'.json.gz','wt'),separators=(',',':'))" || echo "odds: falhou"
-          cd hist && mkdir -p lesoes && curl -sf --retry 3 https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries | gzip > lesoes/$(date -u +%F).json.gz || rm -f lesoes/$(date -u +%F).json.gz
+          mkdir -p hist/lesoes; if [ -s ml/lesoes.json.gz ]; then cp ml/lesoes.json.gz hist/lesoes/$(date -u +%FT%H).json.gz; fi
+          cd hist
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -q -m "histórico $(date -u +%F)" && git push -q || echo "sem mudanças"
       - name: Guardar no site

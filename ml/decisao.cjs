@@ -15,6 +15,8 @@ src = src.replace("prev.set(p, { avg, hist: { n: g26.length, d } });", `
   prev.set(p, { avg, hist: Object.assign({ n: g26.length, d }, nb ? { b2b: { n: nb, r: rr } } : {}) });`);
 // peso da época passada como o site (PRIOR_K, pelo menos 10 − jogos)
 src = src.replace("const k = !pv ? 0 : EB ? (KS[s] || 6) : k0;", "const k = !pv ? 0 : Math.max(k0, KS[s] || 6);");
+// variante sem a subida pelos colegas que faltam (o site faz isto quando o modelo já sabe das lesões)
+src = src.replace("CTX ? { mates, injuries } : {}", "CTX ? (globalThis.__NOCTX ? { injuries } : { mates, injuries }) : {}");
 eval(src + `
 module.exports = { D, ix, ST, byP, dates, dayModel, prob, ctxCache, setFB: f => { FB = f; }, mean, rnd: () => rnd(), seedSet: x => { seed = x; } };`);
 const H = module.exports;
@@ -32,15 +34,17 @@ const V = process.env.VARS ? JSON.parse(process.env.VARS) : [
 ];
 process.env.FROMD = process.env.FROMD || '2026-11-08'; process.env.ONLYLINE = process.env.ONLYLINE || '0';
 const ML = JSON.parse(fs.readFileSync(__dirname + '/previsoes-teste.json', 'utf8'));
+// ML2=ficheiro: outras previsões do modelo para comparar (ex.: antes de uma coluna nova); variantes com v[5] = 2 usam-nas
+const ML2 = process.env.ML2 ? JSON.parse(fs.readFileSync(process.env.ML2, 'utf8')) : null;
 const NR = +(process.env.NR || 60), HARD = +(process.env.HARD || 0.97), MODE = process.env.MODE || 'synth';
 function model(v, date, objs) {
-  FB0.setForm(v[1]); globalThis.__OB = v[3]; H.ctxCache.clear();
+  FB0.setForm(v[1]); globalThis.__OB = v[3]; globalThis.__NOCTX = !!v[6]; H.ctxCache.clear();
   const withOdds = v[3] > 0;
   // b2b desligado: sem equipas da véspera
   const m = H.dayModel(date, objs, withOdds);
   if (!m) return null;
   if (!v[2]) { const m2 = rebuildNoB2b(date, objs, withOdds); return m2; }
-  if (v[4]) applyML(m, date, v[4]);
+  if (v[4]) applyML(m, date, v[4], v[5] === 2 ? ML2 : ML);
   return m;
 }
 // sem b2b: o mesmo modelo com opts.b2b = false (o dayModel não deixa passar opções, por isso troca-se buildModel)
@@ -51,7 +55,7 @@ function rebuildNoB2b(date, objs, withOdds) {
 }
 // troca a média de cada jogador pela do modelo novo (mesma proporção: ml ÷ motor), na antecedência h
 let mlHit = 0, mlMiss = 0;
-function applyML(m, date, h) {
+function applyML(m, date, h, ML) {
   const md = m.md;
   m.model.players.forEach((p, pi) => md.objs.forEach((o, k) => {
     const terms = String(o.stat).split('+'); let a = 0, b = 0, ok = true;

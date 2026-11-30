@@ -505,7 +505,7 @@
     // Modelo (ML, pasta ml/): opts.ml = {stats, dias: {data: {jogador: [fator por estatística]}}}. Nos dias sem odds,
     // a média de cada estatística multiplica-se pelo fator (previsão do modelo ÷ a do motor). Medido em 37 dias das
     // runs: mais dias ganhos e probabilidades mais certas. Com a linha das odds, mandam as odds.
-    const mlS = opts.ml && opts.ml.stats, mlDays = (opts.ml && opts.ml.dias) || {};
+    const mlS = opts.ml && opts.ml.stats, mlDays = (opts.ml && opts.ml.dias) || {}, mlLes = !!(opts.ml && opts.ml.lesoes);
     const mlFac = (arr, s) => { const i = mlS.indexOf(ML_ALIAS[s] || s), x = i >= 0 ? +arr[i] : NaN; return x > 0 ? clamp(x, 0.5, 2) : 1; };
     const days = open.map((day, di) => {
       const teams = teamsOn(day);
@@ -559,7 +559,9 @@
         const mf0 = opts.teams && opp ? (s => { const m = matchup(opts.teams, opp, s); return m ? m.used : 1; }) : null;
         const ctx = g ? ctxOf(p, di) : null, bk = backs[pi], backF = bk ? (bk.first === di ? bk.f0 : bk.second === di ? 1 - (1 - bk.f0) / 2 : 1) : 1;
         const mlF = mlDay && mlDay[p.id];
-        const mf = b2b || ctx || backF !== 1 || mlF ? (s => (mf0 ? mf0(s) : 1) * (b2b ? b2bFactor(p, s) : 1) * (ctx ? ctx.f(s) : 1) * backF * (mlF ? mlFac(mlF, s) : 1)) : mf0;
+        // quando o modelo já sabe quem falta (opts.ml.lesoes), a subida pelos colegas lesionados (ctx) não conta outra vez
+        const ctxF = ctx && !(mlF && mlLes) ? ctx : null;
+        const mf = b2b || ctxF || backF !== 1 || mlF ? (s => (mf0 ? mf0(s) : 1) * (b2b ? b2bFactor(p, s) : 1) * (ctxF ? ctxF.f(s) : 1) * backF * (mlF ? mlFac(mlF, s) : 1)) : mf0;
         const injReal = injK && injK[pi] ? injuryOn(injuries[p.id], day.date, injK[pi][di], now) : null;
         // dúvida no próximo jogo (dia a dia, questionable): entra no plano como se jogasse, porque dá para o trocar
         // até ao jogo dele se ficar de fora (risk: o aviso no lineup e a alternativa sem riscos)
@@ -571,7 +573,7 @@
         if (b2b) dists.forEach((x, k) => { x.b2b = { f: b2bFactor(p, objs[k].stat) }; });
         // para mostrar: o efeito dos colegas e do regresso na estatística do objetivo (só quando a média é que manda)
         const termF = (stat, f) => { let t = 0, b = 0; for (const { s, sign } of statTerms(stat)) { const a = avgOf(p, s), w = a ? a.v : 1; t += sign * w * f(s); b += sign * w; } return b > 0 ? t / b : 1; };
-        if (ctx) dists.forEach((x, k) => { if (x.src === 'media' || x.src === 'estimativa') x.ctx = { f: termF(objs[k].stat, ctx.f), mates: ctx.mates }; });
+        if (ctxF) dists.forEach((x, k) => { if (x.src === 'media' || x.src === 'estimativa') x.ctx = { f: termF(objs[k].stat, ctxF.f), mates: ctxF.mates }; });
         if (backF !== 1) dists.forEach(x => { if (x.src === 'media' || x.src === 'estimativa') x.back = { f: backF, gap: bk.gap }; });
         if (mlF) dists.forEach((x, k) => { if (x.src === 'media' || x.src === 'estimativa') x.ml = { f: termF(objs[k].stat, s => mlFac(mlF, s)) }; });
         mu[pi] = dists.map(x => x.mu);

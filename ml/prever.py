@@ -11,6 +11,7 @@ O que sai, por dia e jogador: um fator por estatística = previsão do modelo ÷
 multiplica as médias por esse fator nos dias que ainda não têm odds (como no teste de decisão, ml/decisao.cjs).
 """
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -45,9 +46,9 @@ def jogos_futuros(jogos, D, corte, teste):
     return out
 
 
-def juntar_futuro(cal, eq, futuros):
+def juntar_futuro(cal, eq, futuros, fora=None):
     """Põe os jogos que aí vêm no calendário e nos jogos de cada equipa (sem resultado), para as colunas de descanso e
-    viagem saberem o jogo anterior de cada equipa."""
+    viagem saberem o jogo anterior de cada equipa. fora(equipa, data) = {jogador: minutos} dos habituais que vão faltar."""
     por_eq = {}
     for d, casa, fora in futuros:
         por_eq.setdefault(casa, []).append((d, fora, 1))
@@ -65,12 +66,52 @@ def juntar_futuro(cal, eq, futuros):
         for k in ('pf', 'pa', 'faltas'):
             e[k] = np.concatenate([e[k], np.full(n, np.nan)])
         e['jogadores'] = list(e['jogadores']) + [set()] * n
+        e['ausentes'] = list(e['ausentes']) + [(fora(t, d) if fora else {}) for d, _, _ in js]
 
 
-def linhas_futuras(jogos, D, corte, futuros):
+def chave(nome):
+    """O id do catálogo a partir do nome (como playerKey em scripts/lib.mjs)."""
+    import re
+    import unicodedata
+    x = unicodedata.normalize('NFD', str(nome or ''))
+    x = ''.join(c for c in x if not unicodedata.combining(c)).lower()
+    x = re.sub(r"[.'’`]", '', x).replace('-', ' ')
+    x = re.sub(r'\b(jr|sr|ii|iii|iv)\b', '', x)
+    return re.sub(r'\s+', ' ', x).strip().replace(' ', '-')
+
+
+def fora_pelo_relatorio(jogos, D, caminho):
+    """Habituais (20+ min nos últimos 10 jogos da equipa) que estão "Out" (ou em dúvida séria) no relatório da ESPN."""
+    import gzip as gz
+    try:
+        R = json.load(gz.open(caminho) if str(caminho).endswith('.gz') else open(caminho))
+    except Exception as e:
+        print('relatório de lesões: não deu para ler (' + str(e)[:80] + '); sem baixas', flush=True)
+        return None
+    ids = {p[0]: i for i, p in enumerate(D['players'])}
+    out = set()
+    for team in R.get('injuries') or []:
+        for x in team.get('injuries') or []:
+            a = x.get('athlete') or {}
+            fs = (((x.get('details') or {}).get('fantasyStatus')) or {}).get('description') or ''
+            st = ' '.join([str(x.get('status') or ''), str((x.get('type') or {}).get('name') or ''), fs])
+            if re.search(r'\bout\b|_OUT\b|doubt|susp|\bOFS\b', st, re.I):
+                i = ids.get(chave(a.get('displayName') or ' '.join(filter(None, [a.get('firstName'), a.get('lastName')]))))
+                if i is not None:
+                    out.add(i)
+    hab = {}
+    for t, g in jogos.groupby('team'):
+        ult = g.drop_duplicates('eid').sort_values('date').eid.tail(10)
+        x = g[g.eid.isin(set(ult))].groupby('p')['min'].sum() / max(1, len(ult))
+        hab[t] = {p: float(m) for p, m in x.items() if m >= 20}
+    print('relatório de lesões:', len(out), 'jogadores de fora;', sum(1 for t in hab for p in hab[t] if p in out), 'são habituais', flush=True)
+    return lambda t, d: {p: m for p, m in hab.get(t, {}).items() if p in out}
+
+
+def linhas_futuras(jogos, D, corte, futuros, fora=None):
     """Uma linha por (jogador, jogo que aí vem, estatística), com as mesmas colunas da tabela de treino."""
     cal, conc, eq = calendario(jogos), tabela.concedido(jogos), equipas(jogos)
-    juntar_futuro(cal, eq, futuros)
+    juntar_futuro(cal, eq, futuros, fora)
 
     def adv_de(team):
         g = conc.get(team)
@@ -127,7 +168,17 @@ def main():
     jogos = jogos[jogos.date <= corte]
     futuros = jogos_futuros(completos, D, corte, bool(corte_teste))
     print('corte:', corte.date(), '·', len(futuros), 'jogos nos', DIAS, 'dias seguintes', flush=True)
-    F = linhas_futuras(jogos, D, corte, futuros)
+    if corte_teste:  # no teste: quem faltou mesmo a cada jogo (como se o relatório acertasse em tudo)
+        eqc = equipas(completos)
+        def fora(t, d):
+            e = eqc.get(t)
+            if not e:
+                return {}
+            i = int(np.searchsorted(e['date'], np.datetime64(d)))
+            return e['ausentes'][i] if i < len(e['date']) and e['date'][i] == np.datetime64(d) else {}
+    else:
+        fora = fora_pelo_relatorio(jogos, D, argumento('--lesoes')) if argumento('--lesoes') else None
+    F = linhas_futuras(jogos, D, corte, futuros, fora)
     print('linhas a prever:', len(F), flush=True)
 
     t = pd.read_csv(AQUI / 'tabela.csv.gz', parse_dates=['data'])
@@ -160,7 +211,7 @@ def main():
     for r in F.itertuples():
         x = dias.setdefault(str(r.data.date()), {}).setdefault(ids[r.p], [1.0] * len(STATS))
         x[STATS.index(r.stat)] = round(float(r.f), 3)
-    out = {'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'corte': str(corte.date()), 'guarda': round(float(np.mean(melh)) * 100, 1) if melh else None, 'stats': STATS, 'dias': dias}
+    out = {'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'corte': str(corte.date()), 'guarda': round(float(np.mean(melh)) * 100, 1) if melh else None, 'lesoes': fora is not None, 'stats': STATS, 'dias': dias}
     json.dump(out, open(destino, 'w'), separators=(',', ':'))
     hist = argumento('--historico')
     if hist:  # para medir depois nas runs reais (ml/medir.py): o que o motor e o modelo previam, jogo a jogo
