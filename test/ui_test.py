@@ -3016,7 +3016,7 @@ with sync_playwright() as pw:
     on1 = pg.locator('#tab-hoje .cup-card .cup-t.on').all_inner_texts()
     saved = pg.evaluate("JSON.stringify((__FAKE_DB.tables.user_runs.find(x => x.user_id === 'u-eu') || {}).plan.cup || null)")
     pills = pg.locator('#tab-hoje .pill.duv').all_inner_texts()
-    okQ = 'quem passa' in card and len(on0) == 4 and len(on1) == 4 and on0 != on1 and tq in saved and 'Cup' in pills and not any('%' in x for x in pills if x.startswith('Cup'))
+    okQ = 'sex, 4 dez' in card.lower() and 'sáb, 5 dez' in card.lower() and 'quem passa' in card and len(on0) == 4 and len(on1) == 4 and on0 != on1 and tq in saved and 'Cup' in pills and not any('%' in x for x in pills if x.startswith('Cup'))
     print('Q NBA Cup escolhida:', card[:140], '·', [x.split()[0] for x in on0], '→', [x.split()[0] for x in on1], '· guardado', saved, '· ok' if okQ else '· ERRO')
     pg.close()
     b.close()

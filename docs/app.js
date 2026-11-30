@@ -142,13 +142,17 @@ const cupTbd = d => !!(d && (d.games || []).length && (d.games || []).every(g =>
 // o quadro: em cada jogo as duas equipas, a hipótese da equipa da casa, se já acabou e quem passa (a escolhida)
 function cupBracket() {
   const pk = (S.mine && S.mine.plan && S.mine.plan.cup) || {};
-  [...new Set(CUP.qf.map(q => q[2]))].forEach(dt => { if (!(S.gOdds || {})[dt] && dt <= addDaysISO(todayET(), 3)) loadGameOdds(dt); });
+  [...new Set(CUP.qf.map(q => q[2]).concat(CUP.sfDate))].forEach(dt => { if (!(S.gOdds || {})[dt] && dt <= addDaysISO(todayET(), 3)) loadGameOdds(dt); });
+  // quem já ganhou (o jogo acabou): conta o resultado; depois de cada jogo, a eliminatória seguinte refaz-se com as odds novas
+  const fin = (date, a, h) => { const g = (((S.gOdds || {})[date] || {}).m || {})[a + '@' + h]; return !!(g && g.done && (g.pHome === 0 || g.pHome === 1)); };
   const qf = CUP.qf.map(([a, h, date], i) => {
     const M = ((S.gOdds || {})[date] || {}).m || {}, g = M[a + '@' + h], done = !!(g && g.done && (g.pHome === 0 || g.pHome === 1)), ph = cupWin(h, a, date), fav = ph >= 0.5 ? h : a;
-    return { i, a, h, ph, done, w: done ? (ph === 1 ? h : a) : [a, h].includes((pk.qf || [])[i]) ? pk.qf[i] : fav };
+    return { i, a, h, ph, done, dt: date, w: done ? (ph === 1 ? h : a) : [a, h].includes((pk.qf || [])[i]) ? pk.qf[i] : fav };
   });
-  const sf = CUP.sf.map(([i, j], k) => { const a = qf[i].w, h = qf[j].w, ph = cupWin(h, a, CUP.sfDate), fav = ph >= 0.5 ? h : a;
-    return { i: k, a, h, ph, done: false, w: [a, h].includes((pk.sf || [])[k]) ? pk.sf[k] : fav }; });
+  const sf = CUP.sf.map(([i, j], k) => { let a = qf[i].w, h = qf[j].w;
+    if (!fin(CUP.sfDate, a, h) && fin(CUP.sfDate, h, a)) [a, h] = [h, a]; // a ESPN pode pôr a casa ao contrário
+    const ph = cupWin(h, a, CUP.sfDate), done = fin(CUP.sfDate, a, h), fav = ph >= 0.5 ? h : a;
+    return { i: k, a, h, ph, done, dt: CUP.sfDate, w: done ? (ph === 1 ? h : a) : [a, h].includes((pk.sf || [])[k]) ? pk.sf[k] : fav }; });
   return { qf, sf };
 }
 function cupOpts() {
@@ -165,7 +169,8 @@ function cupCard(date) {
   const btn = (g, t) => { const p = t === g.h ? g.ph : 1 - g.ph, on = g.w === t;
     return '<button type="button" class="cup-t' + (on ? ' on' : '') + '" data-action="cup-pick" data-l="' + lvl + '" data-i="' + g.i + '" data-t="' + t + '"' + (g.done ? ' disabled' : '') + ' aria-pressed="' + on + '">' + teamTag(t) + '<small class="num">' + (g.done ? (on ? 'passou' : 'fora') : pct(p)) + '</small></button>'; };
   return '<div class="card pad cup-card"><div class="cup-h"><b>NBA Cup: quem passa?</b><span class="small muted">' + (lvl === 'qf' ? 'quartos' : 'meias') + '</span></div>' +
-    '<div class="cup-games">' + L.map(g => '<div class="cup-g">' + btn(g, g.a) + '<span class="muted small">vs</span>' + btn(g, g.h) + '</div>').join('') + '</div>' +
+    '<div class="cup-games">' + L.map(g => { const di = S.days.findIndex(d => d.date === g.dt);
+      return '<div class="cup-gw"><span class="small muted cup-dt">' + dWeek(g.dt) + ', ' + dShort(g.dt) + (di >= 0 ? ' · dia ' + (di + 1) : '') + (g.done ? ' · acabou' : '') + '</span><div class="cup-g">' + btn(g, g.a) + '<span class="muted small">vs</span>' + btn(g, g.h) + '</div></div>'; }).join('') + '</div>' +
     '<div class="small muted">O plano conta com as escolhidas a jogar ' + (lvl === 'qf' ? 'as meias' : 'a final') + ' (por defeito, a favorita). A % é a hipótese de passar.' + (lvl === 'sf' ? (S.days.some(d => d.date === CUP.sfDate) ? ' Quem chega às meias escolhe-se no dia ' + (S.days.findIndex(d => d.date === CUP.sfDate) + 1) + '.' : '') : '') + '</div></div>';
 }
 const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts(), cup: cupOpts() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
