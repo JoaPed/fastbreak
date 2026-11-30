@@ -3026,7 +3026,7 @@ with sync_playwright() as pw:
     back = pg.locator('#tab-run .me-back').inner_text() if pg.locator('#tab-run .me-back').count() else ''
     pg.screenshot(path=str(shots / 'perfil-dias.png'))
     pg.click('#tab-run .me-back button'); pg.wait_for_timeout(400)
-    okM = 'esta run' in sh.lower() and 'Prémios e vitórias' in sh and 'Preferências' in sh and 'Dias' in back and 'Tu' in back and pg.locator('#tab-me').is_visible() and pg.locator('#meBtn').get_attribute('aria-current') == 'page'
+    okM = pg.locator('#tab-me .me-tile').count() >= 6 and 'Prémios e vitórias' in sh and 'Preferências' in sh and 'Dias' in back and 'Tu' in back and pg.locator('#tab-me').is_visible() and pg.locator('#meBtn').get_attribute('aria-current') == 'page'
     print('P perfil com a run:', sh[:160], '· volta:', back, '· ok' if okM else '· ERRO')
     pg.close()
 

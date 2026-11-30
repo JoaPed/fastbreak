@@ -4177,10 +4177,11 @@ function renderMe() {
      r ? '<div class="me-run"><div class="me-top"><b>' + esc(runShort(curRun()) || 'A tua run') + '</b><span class="small muted">' + (left ? plural(left, 'dia por jogar', 'dias por jogar') : 'run terminada') + '</span></div>' +
       '<div class="me-rec num">' + r.wins + '–' + r.losses + ' <span class="small muted">esperadas ' + f1(r.wins + v.expected) + ' vitórias</span></div>' +
       (P.length ? '<div class="me-prz">' + P.map((p, i) => '<div><small>' + p.wins + ' vitórias</small><b class="num c-' + tone(v.prizeProbs[i]) + '">' + pct(v.prizeProbs[i]) + '</b></div>').join('') + '</div>' : '') + '</div>' : '');
-  const row = (lab, tab, sub, extra) => '<button class="row me-row" type="button" data-action="goto" data-tab="' + tab + '" data-sub="' + sub + '"><span>' + lab + '</span><span class="muted">' + (extra || '') + ' ›</span></button>';
-  el.innerHTML = '<div class="card pad me-card">' + head + '</div>' +
-    '<h2 class="sec-h me-h">Esta run</h2><div class="card me-rows">' + row('Prémios e vitórias', 'run', 'premios') + row('Dias', 'run', 'dias', S.days.length ? S.days.length + ' · ' + done + ' jogados' : '') + (S.multi ? row('Contas', 'run', 'contas') : '') + row('Análise da run', 'run', 'analise') + row('Runs anteriores', 'run', 'historico') + '</div>' +
-    '<h2 class="sec-h me-h">Conta</h2><div class="card me-rows">' + row('Perfil', 'ajustes', 'perfil') + row('Preferências', 'ajustes', 'prefs') + (S.role === 'admin' ? row('Admin', 'ajustes', 'admin') : '') + row('Dados', 'ajustes', 'dados') + '</div>';
+  // tudo à vista sem descer: a run em cima (toca para os prémios) e uma grelha de 2 colunas com o resto
+  const tile = (lab, tab, sub, extra) => '<button class="me-tile" type="button" data-action="goto" data-tab="' + tab + '" data-sub="' + sub + '"><b>' + lab + '</b>' + (extra ? '<small class="muted">' + extra + '</small>' : '') + '</button>';
+  el.innerHTML = '<button class="card pad me-card" type="button" data-action="goto" data-tab="run" data-sub="premios">' + head + '<span class="small muted me-more">Prémios e vitórias ›</span></button>' +
+    '<div class="me-grid">' + tile('Dias', 'run', 'dias', S.days.length ? done + ' de ' + S.days.length + ' jogados' : '') + (S.multi ? tile('Contas', 'run', 'contas') : '') + tile('Análise', 'run', 'analise') + tile('Runs anteriores', 'run', 'historico') +
+    tile('Preferências', 'ajustes', 'prefs') + tile('Perfil', 'ajustes', 'perfil') + (S.role === 'admin' ? tile('Admin', 'ajustes', 'admin') : '') + tile('Dados', 'ajustes', 'dados') + '</div>';
 }
 function runBoard(r, v) {
   const left = r.model.days.length, P = r.prizes;

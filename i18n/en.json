@@ -3815,5 +3815,6 @@
  "<h2 class=\"sec-h me-h\">Conta</h2><div class=\"card me-rows\">": "<h2 class=\"sec-h me-h\">Account</h2><div class=\"card me-rows\">",
  "</b><small class=\"muted\">esperadas ": "</b><small class=\"muted\">expected ",
  "V</small><b class=\"num\">": "W</small><b class=\"num\">",
- "% do alvo": "% of the target"
+ "% do alvo": "% of the target",
+ "<span class=\"small muted me-more\">Prémios e vitórias ›</span></button>": "<span class=\"small muted me-more\">Prizes and wins ›</span></button>"
 }
