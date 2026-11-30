@@ -350,6 +350,19 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   ok('modelo (ML): com a linha das odds, manda a linha', x1.src === 'odds' && Math.abs(x1.mu - x0.mu) < 1e-9, [x0, x1]);
 }
 
+// NBA Cup: dia só com "TBD" (meias/final): as equipas candidatas entram com a hipótese de jogar
+{
+  const ro = { players: { a: { name: 'A', team: 'BOS', uses: 2, avg: { pts: 20, reb: 6, min: 34, gp: 12 } }, b: { name: 'B', team: 'SAC', uses: 2, avg: { pts: 18, reb: 5, min: 32, gp: 12 } }, c: { name: 'C', team: 'LAL', uses: 2, avg: { pts: 22, reb: 7, min: 34, gp: 12 } } } };
+  const mk = games => ({ name: 't', prizes: [], days: [{ date: '2026-12-08', objectives: [{ stat: 'pts', target: 40 }], games }] });
+  const real = FB.buildModel(mk([['BOS', 'SAC', '2026-12-09T01:00:00Z', 'x']]), ro, { days: {} }, {}, { now: NOW });
+  const tbd = FB.buildModel(mk([['TBD', 'TBD', '2026-12-09T01:00:00Z', 'x']]), ro, { days: {} }, {}, { now: NOW, cup: { '2026-12-08': { BOS: 0.6, SAC: 0.3 } } });
+  const none = FB.buildModel(mk([['TBD', 'TBD', '2026-12-09T01:00:00Z', 'x']]), ro, { days: {} }, {}, { now: NOW });
+  const ix = (m, id) => m.pIndex.get(id), mu = (m, id) => m.days[0].mu[ix(m, id)][0];
+  ok('NBA Cup: equipa candidata entra com a hipótese de jogar (média × 0,6)', Math.abs(mu(tbd, 'a') / mu(real, 'a') - 0.6) < 1e-9 && tbd.days[0].elig.includes(ix(tbd, 'a')) && tbd.days[0].info[ix(tbd, 'a')][0].cup === 0.6, [mu(tbd, 'a'), mu(real, 'a')]);
+  ok('NBA Cup: a variância conta a hipótese de não jogar', tbd.days[0].v[ix(tbd, 'a')][0] > 0.6 * real.days[0].v[ix(real, 'a')][0]);
+  ok('NBA Cup: quem não é candidato não joga; sem opts.cup ninguém joga', !tbd.days[0].elig.includes(ix(tbd, 'c')) && !none.days[0].elig.length);
+}
+
 // jogos seguidos (back-to-back), regularidade de cada jogador e Moments emprestados (só alguns dias)
 {
   const dates = run.days.map(d => d.date);

@@ -125,7 +125,32 @@ function matesMap() {
     (m[c.team] = m[c.team] || []).push({ id: String(id), team: c.team, avg: Object.assign({}, a, { hist: undefined, sem: undefined, espn: undefined, form: f ? { n10: f.n10, n5: f.n5, l10: f.l10, l5: f.l5, last: f.last } : undefined }) }); });
   matesMemo = { p: S.players, m }; return m;
 }
-const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
+const addDaysISO = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+// NBA Cup 2026, fase a eliminar (ESPN, 30 nov): quartos a 4 e 5 dez (fora, casa), meias a 8 dez (vencedor do
+// quarto 0 contra o do 2, o 1 contra o 3) e final a 11 dez. Enquanto as meias e a final estão com "TBD", cada equipa
+// dos quartos entra nesses dias com a hipótese de lá chegar (odds do jogo, ou a diferença de pontos das equipas)
+const CUP = { qf: [['PHI', 'ATL', '2026-12-04'], ['SAS', 'DAL', '2026-12-04'], ['BOS', 'DET', '2026-12-05'], ['MEM', 'POR', '2026-12-05']], sf: [[0, 2], [1, 3]], sfDate: '2026-12-08', fDate: '2026-12-11' };
+function cupWin(home, away, date) { // hipótese de a equipa da casa ganhar
+  const M = ((S.gOdds || {})[date] || {}).m || {}, g = M[away + '@' + home];
+  if (g && g.pHome > 0) return g.pHome;
+  const net = t => { const x = (S.teams || {})[t] || {}; return (+((x.scored || {}).pts) || 0) - (+((x.allowed || {}).pts) || 0); };
+  return FB.normCdf((net(home) - net(away) + 2.5) / 12);
+}
+function cupOpts() {
+  const tbd = d => (d.games || []).length && (d.games || []).every(g => Array.isArray(g) && (g[0] === 'TBD' || g[1] === 'TBD'));
+  const days = (S.days || []).filter(d => (d.date === CUP.sfDate || d.date === CUP.fDate) && tbd(d)); if (!days.length) return null;
+  // odds e resultados dos quartos (a ESPN dá as odds poucos dias antes; até lá, a diferença de pontos das equipas)
+  [...new Set(CUP.qf.map(q => q[2]))].forEach(dt => { if (!(S.gOdds || {})[dt] && dt <= addDaysISO(todayET(), 3)) loadGameOdds(dt); });
+  // quem passa cada quarto: o resultado (se o jogo já acabou e o dia fechou com o placar) ou a hipótese
+  const qf = CUP.qf.map(([a, h, date]) => { const ph = cupWin(h, a, date); return { [h]: ph, [a]: 1 - ph }; });
+  const sfP = {}; CUP.sf.forEach(([i, j]) => { const A = qf[i], B = qf[j];
+    Object.keys(A).forEach(a => { sfP[a] = A[a] * Object.keys(B).reduce((t, b) => t + B[b] * cupWin(a, b, CUP.sfDate), 0); });
+    Object.keys(B).forEach(b => { sfP[b] = B[b] * Object.keys(A).reduce((t, a) => t + A[a] * cupWin(b, a, CUP.sfDate), 0); }); });
+  const out = {}, r = x => Math.round(x * 1000) / 1000;
+  days.forEach(d => { const m = d.date === CUP.sfDate ? Object.assign({}, ...qf) : sfP; out[d.date] = Object.fromEntries(Object.entries(m).map(([t, p]) => [t, r(p)])); });
+  return out;
+}
+const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts(), cup: cupOpts() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
 // prioridade entre contas (com smurfs): a conta escolhida, ou a mais bem classificada na Geral (Automática); cada
 // vitória esperada dela vale PRIO_W no plano conjunto. 'eq' = iguais
 const PRIO_W = 1.2;
@@ -241,9 +266,12 @@ async function loadGameOdds(date) {
   try {
     const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + date.replace(/-/g, '') + '&_=' + Date.now(), { cache: 'no-store' });
     const js = res.ok ? await res.json() : { events: [] }, m = {};
-    (js.events || []).forEach(ev => { const c = (ev.competitions || [])[0] || {}, cs = c.competitors || [], side = h => teamFix(((cs.find(x => x.homeAway === h) || {}).team || {}).abbreviation); const o = espnOdds(c); if (o) m[side('away') + '@' + side('home')] = o; });
+    (js.events || []).forEach(ev => { const c = (ev.competitions || [])[0] || {}, cs = c.competitors || [], side = h => teamFix(((cs.find(x => x.homeAway === h) || {}).team || {}).abbreviation); const o = espnOdds(c); if (o) m[side('away') + '@' + side('home')] = o;
+      // jogo acabado: quem ganhou (para a NBA Cup saber quem passou)
+      const w = cs.find(x => x.winner); if (((c.status || {}).type || {}).completed && w) m[side('away') + '@' + side('home')] = Object.assign({}, o || {}, { pHome: w.homeAway === 'home' ? 1 : 0, done: true }); });
     S.gOdds[date] = { at: Date.now(), m };
   } catch (e) { S.gOdds[date] = { at: Date.now(), m: (G && G.m) || {} }; }
+  if (CUP.qf.some(q => q[2] === date) && cupOpts()) schedule(); // a NBA Cup usa estas odds e resultados
   if (S.tab === 'hoje') render();
 }
 // probabilidade de cada opção de um pick (as nossas; null = só se sabe a % do pessoal)
@@ -432,6 +460,7 @@ function partBasis(p, part, md, id, opp) {
 }
 function playBasis(info) {
   const j = info.injury, pp = pPlayOf(info);
+  if (info.cup != null) return '<b>Availability</b>: ' + pct(pp) + ' to play — NBA Cup: his team only plays this day if it wins the previous round (' + pct(info.cup) + ', from the odds or the teams\' point differential).';
   if (j && !j.ignored && j.risk) return '<b>Availability</b>: ' + pct(pp) + ' to play — injury report: ' + esc((INJ_LABEL[j.rec.status] || '').toLowerCase()) + (j.rec.detail ? ' (' + esc(j.rec.detail) + ')' : '') + '. The plan counts on him playing (100%), because you can swap him before his game if he is ruled out.';
   if (j && !j.ignored && j.status) return '<b>Availability</b>: ' + pct(pp) + ' to play — injury report: ' + esc((INJ_LABEL[j.rec.status] || '').toLowerCase()) + (j.rec.detail ? ' (' + esc(j.rec.detail) + ')' : '') + (j.k === 0 ? ', for his next game.' : ', in his game no. ' + (j.k + 1) + ' from now.') + (info.status !== j.status ? ' You set him as ' + esc(STATUS[info.status].label.toLowerCase()) + ' in the roster: the worse one counts.' : '');
   if (info.status !== 'ok') return '<b>Availability</b>: ' + pct(pp) + ' to play (status "' + esc(STATUS[info.status].label) + '" set by you in the roster).';
@@ -3259,6 +3288,7 @@ function renderJornada(el) {
     // com a probabilidade de jogar que o plano usa (Provável 90%, Pouco provável 25%…)
     const ppct = k => (STATUS[k] && STATUS[k].play > 0 && STATUS[k].play < 1 ? ' ' + Math.round(STATUS[k].play * 100) + '%' : '');
     let stp = info.status !== 'ok' ? '<span class="pill ' + info.status + '">' + (info.status === 'dout' ? '⚠ ' : '') + esc(STATUS[info.status].label) + ppct(info.status) + '</span>' : '';
+    if (info.cup != null) stp += '<span class="pill duv" title="NBA Cup: the team still has to win the previous round">Cup ' + pct(info.cup) + '</span>';
     let rl = '';
     if (!live && riskOf(md, id)) { const sb = riskSub(md, nd, d.lineup, id);
       stp += '<span class="pill duv risk" title="' + esc((INJ_LABEL[info.injury.rec.status] || '') + ': counted as playing; if he is ruled out, swap him before the game') + '">⚠ ' + esc(INJ_LABEL[info.injury.rec.status] || 'Questionable') + ppct(INJ_PILL[info.injury.rec.status] || 'duv') + '</span>';
