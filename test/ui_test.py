@@ -2005,7 +2005,7 @@ with sync_playwright() as pw:
     sh6d = pg.locator('#sheet').inner_text().replace('\n', ' | ') if pg.locator('#sheet').is_visible() else ''
     pg.click('#sheet button[data-action="run-apply"]'); pg.wait_for_timeout(3000)
     d6d = json.loads(store(pg, "__FAKE_DB.tables.run_days.filter(d => d.date >= '2026-11-02').map(d => [d.date, d.objectives])"))
-    print('O6d dia com a data de outro:', d6d, '|', sh6d[:200], '· ok' if [x[0] for x in d6d] == ['2026-11-02', '2026-11-03', '2026-11-04'] and d6d[1][1] == [{'stat': 'pts', 'target': 111}] and 'dia a seguir' in sh6d else '· ERRO')
+    print('O6d dia com a data de outro:', d6d, '|', sh6d[:200], '· ok' if [x[0] for x in d6d] == ['2026-11-02', '2026-11-03', '2026-11-04'] and d6d[1][1] == [{'stat': 'pts', 'target': 111}] and 'dia a seguir com jogos' in sh6d else '· ERRO')
     pg.close()
     # O6b: a run já está no site com os patamares da run anterior (11, 12, 13): o "Run e prémios" troca-os pelos packs (5, 9, 12)
     dbn2 = json.loads(json.dumps(dbn)); Tn2 = dbn2['tables']

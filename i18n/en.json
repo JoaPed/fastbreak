@@ -3767,8 +3767,8 @@
  " do Top Shot sem data ou com a data de outro: ": " from Top Shot with no date or with another day's date: ",
  "ficaram": "they were moved",
  "ficou": "it was moved",
- " no dia a seguir, pela ordem de fecho. Confirma as datas.</div>": " to the next day, by lock order. Check the dates.</div>",
  "<div class=\"note\">O Top Shot tem ": "<div class=\"note\">Top Shot has ",
  " dias e só ": " days and only ",
- " têm data.</div>": " have a date.</div>"
+ " têm data.</div>": " have a date.</div>",
+ " no dia a seguir com jogos da NBA. Confirma as datas.</div>": " to the next day with NBA games. Check the dates.</div>"
 }

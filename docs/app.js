@@ -6022,16 +6022,28 @@ const tsObjs = d => (d.objs || []).map(o => { const stat = FB.mapStat(o.k) || FB
 const objKey = list => JSON.stringify((list || []).filter(o => o && o.stat && +o.target > 0).map(o => [o.stat, +o.target, !!o.each]));
 // a data de cada dia da run: a do id do Top Shot (…-AAAA-MM-DD); sem ela, a de Nova Iorque à hora de fecho. Pela
 // ordem de fecho, um dia sem data ou com a data de outro (o site só guarda um por data) passa para o dia a seguir
+// com jogos da NBA (há dias sem jogos, ex.: pausas da NBA Cup); os dias que já vêm com data ficam como estão
 const etDateOf = t => { const ms = Date.parse(t); return isFinite(ms) ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms)) : null; };
-function runDays(x) {
+async function runDays(x) {
   const L = (x.days || []).map(d => Object.assign({}, d, { date0: d.date, date: (String(d.id || '').match(/(\d{4}-\d{2}-\d{2})$/) || [])[1] || etDateOf(d.locks) || d.date || null }))
     .sort((a, b) => String(a.locks || a.date || '').localeCompare(String(b.locks || b.date || '')));
   let prev = null, fixed = 0;
-  L.forEach(d => { if (prev && (!d.date || d.date <= prev)) { d.date = addDaysISO(prev, 1); fixed++; } if (d.date) prev = d.date; });
+  const hasGames = async dt => { try { return (await espnBoard(dt)).some(g => g.away && g.home); } catch (e) { return true; } };
+  for (let i = 0; i < L.length; i++) {
+    const d = L[i];
+    if (prev && (!d.date || d.date <= prev)) {
+      // até ao próximo dia que já tem data certa (pelo id), o primeiro com jogos; sem jogos à vista, o dia a seguir
+      const lim = (L.slice(i + 1).find(z => /\d{4}-\d{2}-\d{2}$/.test(String(z.id || ''))) || {}).date || '9999';
+      let t = addDaysISO(prev, 1), got = null;
+      for (let k = 0; k < 4 && t < lim && !got; k++) { if (await hasGames(t)) got = t; else t = addDaysISO(t, 1); }
+      d.date = got || addDaysISO(prev, 1); fixed++;
+    }
+    if (d.date) prev = d.date;
+  }
   return { days: L.filter(d => d.date), fixed, total: (x.days || []).length };
 }
 async function runPlan(x) {
-  const RD = runDays(x), days = RD.days;
+  const RD = await runDays(x), days = RD.days;
   const start = days.length ? days[0].date : x.starts ? etDay(Date.parse(x.starts)) : null;
   const end = days.length ? days[days.length - 1].date : x.ends ? etDay(Date.parse(x.ends) - 12 * 3600e3) : start;
   if (!start) return null;
@@ -6079,7 +6091,7 @@ async function runReviewSheet() {
       '<div class="row small" style="display:block">' + (P.site ? 'Já está no site' + (P.site.chain_run_id ? ' (ligada à blockchain)' : '') + '. ' : 'Ainda não está no site: vai ser criada. ') + withObj + ' de ' + P.rows.length + ' dias com objetivo.' + (P.extend ? ' As datas mudam para ' + dShort(P.start) + ' – ' + dShort(P.end) + '.' : '') + '</div>' +
       (P.unknown.length ? '<div class="note">Estatística que não conheço: ' + esc(P.unknown.join(', ')) + ' (esses objetivos ficam de fora).</div>' : '') +
       (x.daysErr ? '<div class="note">Não li os dias: ' + esc(x.daysErr) + '</div>' : '') +
-      (P.fixed ? '<div class="note">' + plural(P.fixed, 'dia vinha', 'dias vinham') + ' do Top Shot sem data ou com a data de outro: ' + (P.fixed > 1 ? 'ficaram' : 'ficou') + ' no dia a seguir, pela ordem de fecho. Confirma as datas.</div>' : '') +
+      (P.fixed ? '<div class="note">' + plural(P.fixed, 'dia vinha', 'dias vinham') + ' do Top Shot sem data ou com a data de outro: ' + (P.fixed > 1 ? 'ficaram' : 'ficou') + ' no dia a seguir com jogos da NBA. Confirma as datas.</div>' : '') +
       (P.rows.length < P.total ? '<div class="note">O Top Shot tem ' + P.total + ' dias e só ' + P.rows.length + ' têm data.</div>' : '') +
       (rows ? '<ul class="list">' + rows + '</ul>' : '') +
       '<div class="row small" style="display:block"><b>Prémios da run</b>' + (x.qual ? ' (top ' + x.qual + ' qualifica)' : '') + ': ' + (x.bands.length ? bandTxt(x.bands) : '<span class="muted">o Top Shot não mostrou</span>') + '</div>' +
