@@ -171,7 +171,11 @@ async function dobradinha() {
   }
   // x10 do dia: 3 a 6 apostas de jogos diferentes com odd junta perto de 10 (pedido do grupo, 30 nov)
   if (!has('_x10') || redo) {
-    const x = pickParlay(legs, { skip });
+    // só overs de jogadores de hoje (pedido do grupo, 30 nov: mais giro e mais ligado ao dia), de preferência nas
+    // estatísticas dos objetivos de hoje; sem combinações que cheguem, os overs de qualquer estatística
+    const overs = legs.filter(l => l.k === 'pr' && l.side === 'over'), want = needStats[date] || new Set();
+    const ofDay = overs.filter(l => String(l.stat).split('+').every(s => want.has(s)));
+    const x = (ofDay.length >= 6 && pickParlay(ofDay, { skip })) || pickParlay(overs, { skip });
     if (!x) console.log('x10 de ' + date + ': nenhuma combinação perto de 10 (' + legs.length + ' apostas)');
     else { x.at = new Date().toISOString(); x.n = legs.length; await save(date, { _x10: x }, null); console.log('::notice title=x10 ' + date + '::' + desc(x)); }
   }
