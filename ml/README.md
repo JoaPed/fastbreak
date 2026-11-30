@@ -41,12 +41,12 @@ dados.json.gz  →  tabela.py  →  treinar.py  →  decisao.cjs
 ## No site (todos os dias, sem deixar o site lento)
 
 ```
-tarefa "Modelo (ML) - previsões" (GitHub, 07:41 UTC)          site
+tarefa "Modelo (ML) - previsões" (GitHub, 07:41 UTC, ~15 min)  site
  backtest-data.mjs → tabela.py → prever.py → docs/data/ml.json → motor (docs/core.js)
  (jogos + calendário)  (treino)   (próximos 14 dias)
 ```
 
-- O treino e as previsões correm na tarefa do GitHub (~1 h por dia), nunca no telemóvel.
+- O treino e as previsões correm na tarefa do GitHub (~15 min por dia; a tabela de treino fica guardada e só se juntam os jogos novos), nunca no telemóvel.
 - `prever.py` treina com tudo o que já se jogou e prevê os jogos dos próximos 14 dias. Para cada jogador, dia e
   estatística escreve um **fator** = previsão do modelo ÷ previsão do motor (só médias), entre 0,5 e 2.
 - O site lê esse ficheiro pequeno e multiplica as médias pelo fator, nos dias sem linha das odds. Com odds, mandam

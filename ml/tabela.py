@@ -1,7 +1,10 @@
 """Monta a tabela de treino: uma linha por (jogo de um jogador, estatística, antecedência h), com as colunas de
 `colunas.py`, o que o motor atual previa (só médias, sem odds) e o que saiu mesmo.
 
-Uso: python3 ml/tabela.py   → escreve ml/tabela.csv.gz (demora 1–3 minutos)
+Uso: python3 ml/tabela.py            → refaz ml/tabela.csv.gz toda (~45 min)
+     python3 ml/tabela.py --juntar   → só acrescenta os jogos novos à tabela que já existe (~5 min)
+Com --juntar, refazem-se também os 3 últimos dias (por se algum jogo tiver chegado atrasado). As linhas antigas não
+mudam (cada uma só usa o que se sabia antes desse jogo); quando se mexe nas colunas, refaz-se a tabela toda.
 """
 from types import SimpleNamespace
 
@@ -65,14 +68,15 @@ def concedido(jogos):
     return {t: g.sort_values('date').reset_index(drop=True) for t, g in out.groupby('team')}
 
 
-def montar():
-    """Faz a tabela em paralelo (um bocado de jogadores por processador)."""
+def montar(desde=None):
+    """Faz a tabela em paralelo (um bocado de jogadores por processador); com `desde`, só os jogos depois desse dia."""
     from multiprocessing import Pool, cpu_count
     jogos, _ = carregar()
-    ps = sorted(jogos.p.unique())
+    ps = sorted((jogos[jogos.date > desde] if desde is not None else jogos).p.unique())
     # muitos bocados pequenos (e um processo novo por bocado): de uma vez só, cada processo ficava sem memória
     del jogos
-    partes = [ps[i::24] for i in range(24)]
+    nb = 24 if desde is None else cpu_count()
+    partes = [(ps[i::nb], desde) for i in range(nb)]
     with Pool(cpu_count(), maxtasksperchild=1) as pool:
         out = []
         for i, t in enumerate(pool.imap_unordered(_montar_parte, partes)):
@@ -83,7 +87,8 @@ def montar():
         return pd.concat(out, ignore_index=True)
 
 
-def _montar_parte(ps):
+def _montar_parte(args):
+    ps, desde = args
     jogos, _ = carregar()
     cal = calendario(jogos)
     conc = concedido(jogos)
@@ -115,7 +120,7 @@ def _montar_parte(ps):
         seas = g['season'].to_numpy()
         datas = g['date']
         for i, jogo in g.iterrows():
-            if jogo.season == primeira:
+            if jogo.season == primeira or (desde is not None and jogo.date <= desde):
                 continue
             for h in ANTECEDENCIAS:
                 corte = jogo.date - pd.Timedelta(days=h)
@@ -139,6 +144,18 @@ def _montar_parte(ps):
 
 
 if __name__ == '__main__':
-    t = montar()
-    t.to_csv(AQUI / 'tabela.csv.gz', index=False)
+    import sys
+    destino = AQUI / 'tabela.csv.gz'
+    if '--juntar' in sys.argv and destino.exists():
+        velha = pd.read_csv(destino, parse_dates=['data'])
+        desde = velha.data.max() - pd.Timedelta(days=3)
+        print('a juntar os jogos depois de', desde.date(), flush=True)
+        nova = montar(desde)
+        velha = velha[velha.data <= desde]
+        if list(nova.columns) != list(velha.columns) and len(nova):
+            sys.exit('as colunas mudaram: corre sem --juntar para refazer a tabela toda')
+        t = pd.concat([velha, nova], ignore_index=True)
+    else:
+        t = montar()
+    t.to_csv(destino, index=False)
     print('tabela:', len(t), 'linhas ·', t.data.min().date(), '→', t.data.max().date(), '· colunas:', ', '.join(colunas.NOMES))

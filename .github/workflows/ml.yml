@@ -10,7 +10,7 @@ concurrency: { group: ml, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -25,8 +25,16 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q numpy pandas scikit-learn
+      # a tabela de treino fica guardada de um dia para o outro: cada manhã só se juntam os jogos novos (~3 min em vez de
+      # ~45). Refaz-se toda quando muda o código das colunas ou ao começar a semana (por segurança).
+      - id: chave
+        run: echo "c=ml-tabela-${{ hashFiles('ml/colunas.py', 'ml/tabela.py', 'ml/dados.py', 'ml/cidades.py') }}-$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with: { path: ml/tabela.csv.gz, key: '${{ steps.chave.outputs.c }}-${{ github.run_id }}', restore-keys: '${{ steps.chave.outputs.c }}-' }
       - name: Tabela de treino
-        run: cd ml && python3 tabela.py
+        run: cd ml && python3 tabela.py --juntar
+      - uses: actions/cache/save@v4
+        with: { path: ml/tabela.csv.gz, key: '${{ steps.chave.outputs.c }}-${{ github.run_id }}' }
       - name: Treinar e prever
         run: cd ml && python3 prever.py ../docs/data/ml.json
       - name: Guardar no site
