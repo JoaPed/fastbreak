@@ -283,17 +283,18 @@ async function readPacks() {
   say('A ler os packs…');
   const by = new Map(), add = list => (list || []).forEach(d => { if (d && d.id && !by.has(d.id)) by.set(d.id, d); });
   // à venda no mercado (os mais recentes primeiro) e os da loja que estão a decorrer
-  for (let off = 0; off < 240; off += 24) {
+  for (let off = 0; off < 480; off += 24) {
     let r = null; try { r = await call('DistributionService/SearchDistributions', { product: 'nba', hasPackListings: true, sortByOption: 'START_TIME', sortByDirection: 'DESC', limit: '24', offset: String(off) }); } catch (err) { if (!off) throw err; break; }
     const L = (r && r.distributions) || []; add(L); if (L.length < 24) break;
   }
   try { const now = new Date().toISOString(); add(((await call('DistributionService/GetDistributions', { product: 'nba', isEnabled: true, byStartDateBefore: now, byEndDateAfter: now, byHasBuyback: false, limit: '200', includeFeaturedEditions: true })) || {}).distributions); } catch (err) {}
-  // os da loja a decorrer e os do mercado com mais à venda (até 40: cada pack são 3 pedidos)
+  // todos (até 300; cada pack são 3 pedidos): primeiro os da loja a decorrer, depois os do mercado com mais à venda
   const all = [...by.values()], open = d => Date.parse(d.endTime || 0) > Date.now() && Date.parse(d.startTime || 0) < Date.now();
   all.sort((a, b) => (open(b) - open(a)) || ((+b.packNumListed || 0) - (+a.packNumListed || 0)));
   const list = [];
-  await pool(all.slice(0, 40), async (d, i) => {
-    say('A ler os packs… ' + (i + 1) + ' de ' + Math.min(40, all.length));
+  const sel = all.slice(0, 300);
+  await pool(sel, async (d, i) => {
+    say('A ler os packs… ' + (i + 1) + ' de ' + sel.length);
     const id = d.id, x = { id, t: d.title || '', img: imgOf(d), tier: d.tier || null, st: d.startTime || null, en: d.endTime || null, n: +d.numberOfPackSlots || null,
       price: cents(d, 'price'), la: cents(d, 'packLowAsk'), asp: cents(d, 'packAverageSalePrice'), last: cents(d, 'packLastPurchasePrice'), listed: +d.packNumListed || 0,
       tot: +d.totalPackCount || null, avail: d.availableSupply != null ? +d.availableSupply : null };
@@ -303,17 +304,22 @@ async function readPacks() {
     try { const r = await call('DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }); ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
     try {
       const o = await call('DistributionService/GetDistributionPackOdds', { distributionId: id });
-      let ev = 0, okSlots = 0; const top = new Map();
+      let ev = 0, okSlots = 0, noR = 1, noL = 1; const top = new Map();
+      const rk = t => (/ULTIMATE/i.test(t) ? 4 : /LEGENDARY/i.test(t) ? 3 : /RARE/i.test(t) ? 2 : 1);
       for (const sl of (o && o.slots) || []) {
-        let w = 0, v = 0;
+        let w = 0, v = 0, wa = 0, wr = 0, wl = 0;
         for (const e of sl.editions || []) {
           const r = e.remainingCount != null ? +e.remainingCount : +e.count || 0, m = ed.get(e.editionId) || {}, la = m.la ?? cents(e, 'lowAsk');
           if (r > 0 && la != null) { w += r; v += r * la; }
+          if (r > 0) { const k2 = rk(e.tier || ''); wa += r; if (k2 >= 2) wr += r; if (k2 >= 3) wl += r; }
           const k = e.editionId; if (k && la != null && !top.has(k)) top.set(k, [e.playerName || '', e.setName || '', e.tier || '', la, m.asp ?? null, m.tot ?? (+e.count || null), m.rem ?? (e.remainingCount != null ? +e.remainingCount : null), e.oneInX != null ? +e.oneInX : null]);
         }
         if (w > 0) { ev += v / w; okSlots++; }
+        if (wa > 0) { noR *= 1 - wr / wa; noL *= 1 - wl / wa; }
       }
       if (okSlots) x.ev = Math.round(ev);
+      // a hipótese de sair pelo menos um Rare (ou melhor) e um Legendary (ou melhor) num pack, pelo que ainda falta sair
+      x.pR = +(1 - noR).toFixed(4); x.pL = +(1 - noL).toFixed(4);
       x.evSlots = okSlots; x.slots = ((o && o.slots) || []).length;
       // os melhores jogadores do pack: os 6 com o low ask mais alto (com o ASP, quantos havia e quantos faltam)
       x.top = [...top.values()].sort((a, b) => b[3] - a[3]).slice(0, 6);

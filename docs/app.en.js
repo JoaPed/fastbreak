@@ -9,7 +9,7 @@ const TEAMS = ['ATL','BOS','BKN','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU'
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const QLABEL = { 1: 'Q1', 2: 'Q2', 3: 'Q3', 4: 'Q4' };
-const TABS = ['hoje', 'run', 'plantel', 'grupo', 'ajustes'];
+const TABS = ['hoje', 'run', 'plantel', 'mercado', 'grupo', 'ajustes'];
 const LIVE_STAT = { pts: 'points', reb: 'reboundsTotal', ast: 'assists', fg3: 'threePointersMade', stl: 'steals', blk: 'blocks', tov: 'turnovers', oreb: 'reboundsOffensive', dreb: 'reboundsDefensive', fgm: 'fieldGoalsMade', fga: 'fieldGoalsAttempted', fg3a: 'threePointersAttempted', ftm: 'freeThrowsMade', fta: 'freeThrowsAttempted', pip: 'pointsInThePaint' };
 // estatísticas que se podem escolher como objetivo à mão (as da blockchain entram sozinhas)
 const OBJ_STATS = ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk', 'oreb', 'dreb', 'tov', 'ast-tov', 'fgm', 'fga', 'fg3a', 'ftm', 'fta', 'pip', 'pts+reb', 'pts+ast', 'pts+reb+ast', 'stl+blk'];
@@ -39,11 +39,13 @@ const INJ_LABEL = FB.INJ_LABEL;
 const SUBS = {
   hoje: () => [['lineup', 'Lineup'], ['porque', 'Why'], ['comparar', 'Compare']],
   run: () => [['premios', 'Prizes'], ['dias', 'Days']].concat(S.multi ? [['contas', 'Accounts']] : []).concat([['analise', 'Analysis'], ['historico', 'History']]),
-  plantel: () => [['plantel', 'Roster'], ['forma', 'Form'], ['lesoes', 'Injuries'], ['comprar', 'Buy'], ['vender', 'Sell'], ['packs', 'Packs'], ['colecao', 'Collection']],
+  plantel: () => [['plantel', 'Roster'], ['forma', 'Form'], ['lesoes', 'Injuries'], ['colecao', 'Collection']],
+  // Mercado (30 nov): comprar, vender e os packs (eram partes de Jogadores)
+  mercado: () => [['comprar', 'Buy'], ['vender', 'Sell'], ['packs', 'Packs']],
   grupo: () => [['classif', 'Standings'], ['lineups', 'Lineups'], ['emprestimos', 'Loans']],
   ajustes: () => [['perfil', 'Profile'], ['prefs', 'Preferences']].concat(S.role === 'admin' ? [['admin', 'Admin']] : []).concat([['dados', 'Data']]),
 };
-S.sub = { hoje: 'lineup', run: 'premios', plantel: 'plantel', grupo: 'classif', ajustes: 'perfil' };
+S.sub = { hoje: 'lineup', run: 'premios', plantel: 'plantel', mercado: 'comprar', grupo: 'classif', ajustes: 'perfil' };
 try { Object.assign(S.sub, JSON.parse(localStorage.getItem('fb-sub') || '{}')); } catch (e) {}
 // cartões que se fecham na Jornada (Lesões e forma; Jogos do dia antes dos jogos): fechados mostram uma linha de resumo
 S.fold = { lesoes: true, jogos: true };
@@ -87,7 +89,7 @@ const LANG = (() => { try { return localStorage.getItem('fb-lang') === 'en' ? 'e
 function setLang(l) { try { localStorage.setItem('fb-lang', l); } catch (e) {} location.reload(); }
 // textos que estão no index.html (separadores, botões sem texto)
 function staticTexts() {
-  const tabs = { hoje: 'Matchday', run: 'Run', plantel: 'Players', packs: 'Packs', grupo: 'Group', ajustes: 'Settings' };
+  const tabs = { hoje: 'Matchday', run: 'Run', plantel: 'Players', mercado: 'Market', grupo: 'Group', ajustes: 'Settings' };
   Object.entries(tabs).forEach(([k, label]) => { const b = $('t-' + k); if (b && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = label; });
   const lbl = (id, text) => { const e = $(id); if (e) e.setAttribute('aria-label', text); };
   lbl('meBtn', 'Your run, profile and settings');
@@ -1929,6 +1931,7 @@ function render() {
   if (S.tab === 'hoje') renderHoje();
   if (S.tab === 'run') renderRun();
   if (S.tab === 'plantel') renderPlantel();
+  if (S.tab === 'mercado') renderPlantel('mercado');
   if (S.tab === 'grupo') renderGrupo();
   if (S.tab === 'ajustes' && !typingIn('tab-ajustes')) renderAjustes();
 }
@@ -3952,6 +3955,7 @@ function opUse(i) {
 // ---- Run ----
 // ---------- Packs (30 nov): os packs do Top Shot, lidos pelo leitor (Ler os packs), com o valor esperado ----------
 try { S.packsMine = JSON.parse(localStorage.getItem('fb-packs') || 'null'); } catch (e) { S.packsMine = null; }
+S.pkView = { sort: 'valor', show: 'todos', max: 0 }; try { Object.assign(S.pkView, JSON.parse(localStorage.getItem('fb-pkv') || '{}')); } catch (e) {}
 // a leitura mais recente do grupo (a minha ou a partilhada por alguém)
 function groupPacks() {
   const docs = [S.packsMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.packs)).filter(d => d && d.at && Array.isArray(d.list));
@@ -3965,15 +3969,23 @@ function packVal(x) { const pr = packPrice(x); if (!pr || !(x.ev > 0)) return nu
 function packsNote() {
   const P = groupPacks(); if (!P || Date.now() - Date.parse(P.at) > 3 * 864e5) return '';
   const g = P.list.filter(x => (packVal(x) || {}).good); if (!g.length) return '';
-  return '<button class="note info pk-note" type="button" data-action="goto" data-tab="plantel" data-sub="packs"><span><b>' + (g.length === 1 ? 'One pack is well worth it' : g.length + ' packs are well worth it') + '</b>: ' + g.slice(0, 2).map(x => esc(x.t)).join(', ') + '</span><span aria-hidden="true">›</span></button>';
+  return '<button class="note info pk-note" type="button" data-action="goto" data-tab="mercado" data-sub="packs"><span><b>' + (g.length === 1 ? 'One pack is well worth it' : g.length + ' packs are well worth it') + '</b>: ' + g.slice(0, 2).map(x => esc(x.t)).join(', ') + '</span><span aria-hidden="true">›</span></button>';
 }
 // Jogadores → Packs (30 nov: era uma aba; passou para junto de Comprar e Vender)
 function packsHtml() {
   const P = groupPacks();
   const btn = '<button class="btn primary small" type="button" data-action="ranks-go" data-do="pk">' + (P ? 'Read again' : 'Read the packs') + '</button>';
   if (!P) return '<div class="card pad"><h2 class="sec-h" style="margin:0 0 6px">Packs</h2><div class="small muted">Nobody in the group has read the packs yet. The reader opens Top Shot with your session, reads every pack (store and market) and comes back.</div><div style="margin-top:10px">' + btn + '</div></div>';
-  const L = P.list.map(x => Object.assign({ v: packVal(x) }, x)).sort((a, b) => ((b.v ? b.v.r : -9) - (a.v ? a.v.r : -9)));
-  const good = L.filter(x => x.v && x.v.good);
+  const all = P.list.map(x => Object.assign({ v: packVal(x) }, x)), good = all.filter(x => x.v && x.v.good), K = S.pkView;
+  // filtros (juntam-se) e ordem: o que mostra, preço máximo e como ordena
+  const show = { todos: () => true, valem: x => x.v && x.v.r > 0, loja: x => x.v && x.v.pr.w === 'loja', mercado: x => x.v && x.v.pr.w === 'mercado' };
+  const by = { valor: x => (x.v ? x.v.r : -9), preco: x => -(x.v ? x.v.pr.c : 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => (x.pR != null ? x.pR : -1), lendario: x => (x.pL != null ? x.pL : -1), novos: x => Date.parse(x.st || 0) || 0 };
+  const L = all.filter(x => (show[K.show] || show.todos)(x) && (!K.max || (x.v && x.v.pr.c <= K.max))).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
+  const sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(cur) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+  const tools = '<div class="pl-tools2 pk-tools">' + sel('pkSort', 'Sort', [['valor', 'Most value'], ['preco', 'Cheapest'], ['menos', 'Fewest left to open'], ['raro', 'Most Rare'], ['lendario', 'Most Legendary'], ['novos', 'Newest']], K.sort) +
+    sel('pkShow', 'Show', [['todos', 'All'], ['valem', 'Worth it'], ['store', 'In the shop'], ['mercado', 'On the market']], K.show) +
+    sel('pkMax', 'Max price', [[0, 'No limit'], [1000, 'Up to $10'], [2500, 'Up to $25'], [5000, 'Up to $50'], [10000, 'Up to $100']], K.max) + '</div>';
+  const odds = x => [x.pR != null ? 'Rare or better <b class="num">' + pct(x.pR) + '</b>' : '', x.pL != null ? 'Legendary <b class="num">' + pct(x.pL) + '</b>' : ''].filter(Boolean).join(' · ');
   const pctS = r => (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + '%';
   const leftTxt = x => x.tot ? (x.left != null ? plural(x.left, 'pack to open', 'packs to open') + ' of ' + x.tot.toLocaleString('en-GB') + ' (' + Math.round(100 * x.left / x.tot) + '%)' : x.tot.toLocaleString('en-GB') + ' packs') : '';
   const top = x => (x.top || []).length ? '<table class="pk-top-t"><thead><tr><th>Best pulls</th><th>low ask</th><th>ASP</th><th>left</th></tr></thead><tbody>' + x.top.map(t => '<tr><td><b>' + esc(t[0]) + '</b><small class="muted"> ' + esc([t[1], String(t[2] || '').replace(/^MOMENT_TIER_/, '').toLowerCase()].filter(Boolean).join(' · ')) + '</small></td><td class="num">' + gcMoney(t[3]) + '</td><td class="num">' + (t[4] != null ? gcMoney(t[4]) : '—') + '</td><td class="num">' + (t[6] != null ? t[6] + (t[5] ? ' of ' + t[5] : '') : '—') + '</td></tr>').join('') + '</tbody></table>' : '';
@@ -3982,11 +3994,11 @@ function packsHtml() {
     return '<details class="pk-card"><summary class="pk-sum">' + (x.img ? '<img class="pk-img" src="' + esc(x.img) + '" alt="" loading="lazy" width="56" height="56">' : '<span class="pk-img pk-noimg" aria-hidden="true"></span>') +
       '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span>' +
       '<span class="small muted">' + [x.price ? 'store ' + gcMoney(x.price) + (x.avail === 0 ? ' (sold out)' : '') : '', x.la ? 'market ' + gcMoney(x.la) : '', x.n ? plural(x.n, 'Moment', 'Moments') : ''].filter(Boolean).join(' · ') + '</span>' +
-      (x.ev ? '<span class="pk-ev"><span class="small muted">worth on average</span> <b class="num">' + gcMoney(x.ev) + '</b>' + (pr ? '<span class="small muted"> · costs ' + gcMoney(pr.c) + ' (' + pr.w + ')</span>' : '') + '</span>' : '') + '</span></summary>' +
+      (x.ev ? '<span class="pk-ev"><span class="small muted">worth on average</span> <b class="num">' + gcMoney(x.ev) + '</b>' + (pr ? '<span class="small muted"> · costs ' + gcMoney(pr.c) + ' (' + pr.w + ')</span>' : '') + '</span>' : '') + (odds(x) ? '<span class="small muted">' + odds(x) + '</span>' : '') + '</span></summary>' +
       '<div class="pk-more small">' + [leftTxt(x), x.asp ? 'pack ASP ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' listed on the market' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'value from ' + x.evSlots + ' of ' + x.slots + ' slots (prices missing)' : ''].filter(Boolean).join(' · ') + top(x) + '</div></details>'; };
-  return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + plural(P.list.length, 'pack', 'packs') + ' · read ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
+  return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + (L.length < all.length ? L.length + ' of ' : '') + plural(all.length, 'pack', 'packs') + ' · read ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
     (good.length ? '<div class="note info"><b>Well worth it</b> (+30% and $5 or more): ' + good.map(x => esc(x.t)).join(', ') + '.</div>' : '<div class="small muted pk-none">None is worth much more than it costs (+30% and $5).</div>') +
-    '<div class="card pk-list">' + L.map(card).join('') + '</div>' +
+    tools + (L.length ? '<div class="card pk-list">' + L.map(card).join('') + '</div>' : '<div class="small muted pk-none">No packs with these filters.</div>') +
     '<div class="small muted pk-foot">Expected value = the average low ask of what can still be pulled in each pack slot. Tap a pack to see the best players.</div>';
 }
 function renderRun() {
@@ -4299,7 +4311,7 @@ async function loadHistory() {
     S.hist = { at: Date.now(), res: res || [], games: new Map((games || []).map(g => [g.id, g])), runs: new Map((runs || []).map(r => [r.id, r])) };
   } catch (e) { S.hist = { at: Date.now(), err: errText(e) }; }
   if (S.tab === 'run' && subOf('run') === 'historico') renderRun();
-  if (S.tab === 'plantel' && subOf('plantel') === 'comprar') renderPlantel();
+  if (S.tab === 'mercado' && subOf('mercado') === 'comprar') renderPlantel('mercado');
 }
 // objetivos de um dia da blockchain: [{stat, target, each}]
 const gameObjs = g => ((g && g.stats) || []).map(s => ({ stat: FB.mapStat(s.name), target: +s.valueNeeded, each: +s.type === 0, name: s.name })).filter(o => o.stat);
@@ -4419,12 +4431,14 @@ function typingField(id) { const ae = document.activeElement, box = $(id), t = !
 // um desenho saltado enquanto escrevias: faz-se quando sais do campo (depois do toque acabar, para não o perder)
 document.addEventListener('focusout', () => { if (!S.typingSkip) return; S.typingSkip = false;
   setTimeout(() => { const ae = document.activeElement; if (!(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) && S.session) render(); }, 350); });
-function renderPlantel() {
-  const el = $('tab-plantel');
+// Jogadores e Mercado partilham o desenho (e os ids plSub…): só a aba aberta os tem
+function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
+  const el = $('tab-' + tab), other = $(tab === 'mercado' ? 'tab-plantel' : 'tab-mercado');
+  if (other && other.querySelector('#plSub')) other.innerHTML = '';
   if (S.loading) { el.innerHTML = empty('Loading…', 'Reading the run and your roster.'); return; }
-  const sub = subOf('plantel');
-  if (!$('plSubBar')) el.innerHTML = '<div id="plSubBar"></div><div id="plSub" class="stack"></div>';
-  $('plSubBar').innerHTML = subBar('plantel');
+  const sub = subOf(tab);
+  if (!el.querySelector('#plSubBar')) el.innerHTML = '<div id="plSubBar"></div><div id="plSub" class="stack"></div>';
+  $('plSubBar').innerHTML = subBar(tab);
   const box = $('plSub');
   if (box.dataset.sub !== sub) { box.innerHTML = ''; box.dataset.sub = sub; }
   else if (sub !== 'plantel' && typingField('plSub')) return;
@@ -5188,13 +5202,13 @@ function scheduleAutoBuy() {
     autoBuyBusy = key;
     try {
       const res = await computeBuy({ mode: S.multi ? 'mix' : 'new', U: 0, sort: 'value', topN: S.multi ? 4 : 6, alive: () => autoBuyKey() === key, kicks: S.multi ? 10 : null });
-      if (res && autoBuyKey() === key) { S.autoBuy = Object.assign({ key, at: Date.now() }, res); S.autoBuyErr = null; autoBuyBusy = null; /* antes de desenhar: senão fica "a atualizar…" */ if (S.tab === 'hoje' || S.tab === 'run' || (S.tab === 'plantel' && subOf('plantel') === 'comprar')) render(); }
+      if (res && autoBuyKey() === key) { S.autoBuy = Object.assign({ key, at: Date.now() }, res); S.autoBuyErr = null; autoBuyBusy = null; /* antes de desenhar: senão fica "a atualizar…" */ if (S.tab === 'hoje' || S.tab === 'run' || (S.tab === 'mercado' && subOf('mercado') === 'comprar')) render(); }
     } catch (e) { console.warn('sugestões de compra', e); S.autoBuyErr = key; render(); }
     finally {
       if (autoBuyBusy === key) {
         autoBuyBusy = null;
         // parou a meio (mudou o plano): tira o "a atualizar…" dos cartões que estão à vista
-        if ((S.tab === 'hoje' || S.tab === 'run' || (S.tab === 'plantel' && subOf('plantel') === 'comprar'))) render();
+        if ((S.tab === 'hoje' || S.tab === 'run' || (S.tab === 'mercado' && subOf('mercado') === 'comprar'))) render();
       }
     }
   }, S.multi ? 6000 : 2500);
@@ -5252,7 +5266,7 @@ function buyTipsCard(limit, jornada) {
   const tips = A.list.filter(x => buyUseful(A, x)).map(x => buySummary(A, x)).slice(0, limit);
   if (!tips.length) return '<div class="card">' + head + '<div class="row small muted" style="display:block">' + (A.noPool ? 'There are no candidates with games in the remaining days.' : A.any ? 'No purchase changes your run.' : 'No Rare changes your run.') + '</div></div>';
   return '<div class="card">' + head + '<ul class="list">' + tips.map((t, i) => buyRow(A, t, i, 'auto')).join('') +
-    '</ul>' + (jornada ? '<button class="btn link small buy-more-link" type="button" data-action="goto" data-tab="plantel" data-sub="comprar">See more buys ›</button>' : '') + '</div>';
+    '</ul>' + (jornada ? '<button class="btn link small buy-more-link" type="button" data-action="goto" data-tab="mercado" data-sub="comprar">See more buys ›</button>' : '') + '</div>';
 }
 // o carrinho: o que comprar com o dinheiro que há, e o que a run ganha com tudo junto
 function buyCartHtml(R) {
@@ -6621,7 +6635,7 @@ async function momentTierChange(fid, tier) {
   if (S.runId) { saveMine(); schedule(); }
   const panel = $('sheetPanel'), y = panel.scrollTop;
   if (!$('sheet').hidden && S.sheetPl === id) { rosterSheet(id); panel.scrollTop = y; }
-  if (S.tab === 'plantel') renderPlantel();
+  if (S.tab === 'plantel' || S.tab === 'mercado') renderPlantel(S.tab);
   toast(nameOf(id) + ': ' + plural(c ? c.uses : 1, 'use', 'uses') + ' per run (best card ' + (bestTier(col, c) || tier) + ')' + (learned.length ? ' · learned: ' + learned.slice(0, 3).map(lastName).join(', ') + (learned.length > 3 ? ' and another ' + (learned.length - 3) : '') : ''));
   try { await q(sb.from('profiles').update({ collection: col }).eq('user_id', S.session.user.id)); } catch (err) { toast('Not saved: ' + errText(err)); }
 }
@@ -8229,7 +8243,7 @@ document.addEventListener('click', async e => {
     case 'alerts-test': b.disabled = true; await testNtfy(); b.disabled = false; break;
     case 'copy-ts': { const v = b.dataset.v || ''; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast('Copied: ' + v), () => toast(v)); break; }
     case 'copy-topic': try { await navigator.clipboard.writeText((S.alerts || {}).ntfy || ''); toast('Topic copied.'); } catch (err) { toast('Couldn\'t copy: select the text.'); } break;
-    case 'buy-sheet': closeSheet(); setSub('plantel', 'comprar'); setTab('plantel'); break;
+    case 'buy-sheet': closeSheet(); setSub('mercado', 'comprar'); setTab('mercado'); break;
     case 'buy-retry': S.autoBuyErr = null; S.autoBuy = null; autoBuyBusy = null; render(); scheduleAutoBuy(); break;
     case 'better-use': useBetter(); break;
     case 'lu-share': shareLineup(date); break;
@@ -8238,8 +8252,8 @@ document.addEventListener('click', async e => {
     case 'better-no': S.better = null; render(); break;
     case 'buy-detail': buyDetailSheet(b.dataset.src, id); break;
     case 'buy-player': S.mine.roster[id] ? rosterSheet(id) : catalogSheet(id); break;
-    case 'buy-open': if (S.autoBuy) { S.buy.uses = S.autoBuy.any ? 0 : S.autoBuy.U; S.buy.sort = S.autoBuy.sort || 'gain'; S.buy.mode = 'new'; S.buy.results = S.autoBuy; } closeSheet(); setSub('plantel', 'comprar'); setTab('plantel'); break;
-    case 'buy-eval': closeSheet(); setSub('plantel', 'comprar'); setTab('plantel'); await buyRun(id); break;
+    case 'buy-open': if (S.autoBuy) { S.buy.uses = S.autoBuy.any ? 0 : S.autoBuy.U; S.buy.sort = S.autoBuy.sort || 'gain'; S.buy.mode = 'new'; S.buy.results = S.autoBuy; } closeSheet(); setSub('mercado', 'comprar'); setTab('mercado'); break;
+    case 'buy-eval': closeSheet(); setSub('mercado', 'comprar'); setTab('mercado'); await buyRun(id); break;
     case 'buy-mode': S.buy.mode = b.dataset.mode; S.buy.results = null; renderPlantel(); break;
     case 'buy-uses': S.buy.uses = +b.dataset.n; S.buy.results = null; renderPlantel(); break;
     case 'buy-sort': S.buy.sort = b.dataset.v === 'gain' ? 'gain' : 'value'; S.buy.results = null; renderPlantel(); break; // a ordem muda quem entra na lista (e o escalão de cada um): pede-se outra vez
@@ -8324,6 +8338,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'gcRunSel') { S.gcRun = t.value; renderGrupo(); return; }
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
   if (t.id === 'plFilt') { setPlView({ filter: t.value }); return; }
+  if (t.id === 'pkSort' || t.id === 'pkShow' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkShow: 'show', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? +t.value : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
   if (t.dataset && t.dataset.sellf) { const F = sellF(); F[t.dataset.sellf] = !!t.checked; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'runPick') { S.loading = true; render(); await loadRun(t.value); S.loading = false; t.blur(); compute(); render(); renderAjustes(); return; }
   if (t.id === 'chainPick') { const run = curRun(); if (await adminWrite(sb.from('runs').update({ chain_run_id: t.value || null }).eq('id', run.id), t.value ? 'Run linked to the blockchain.' : 'Link removed.')) { run.chain_run_id = t.value || null; await loadGroup(); schedule(); } return; }

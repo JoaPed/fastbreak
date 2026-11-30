@@ -419,7 +419,7 @@ with sync_playwright() as pw:
     print('C run transferências:', pg.locator('#tab-run .card').last.inner_text().replace('\n', ' | ')[:300])
     pg.screenshot(path=str(shots / 'smurf-run.png'), full_page=True)
     t0 = __import__('time').time()
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300); 
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300); 
     pg.click('#plSub button[data-action="buy-mode"][data-mode="more"]'); pg.wait_for_timeout(200)
     pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=120000)
     print('C compras com smurf (%.1f s):' % (__import__('time').time() - t0), ' // '.join(x.replace('\n', ' | ')[:400] for x in pg.locator('#buyOut .card').all_inner_texts()[:2]))
@@ -436,7 +436,7 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => { const c = [...document.querySelectorAll('#plSub .card')].find(x => /Os Rare que mais compensam/.test(x.textContent)); return c && !/A testar|a atualizar/.test(c.textContent); }", timeout=180000)
     tips = pg.locator('#plSub .card').filter(has_text='Os Rare que mais compensam').inner_text().replace('\n', ' | ')
     print('C sugestões Rare com smurf:', tips[:400], '· 2.º Moment:', tips.count('2.º '))
-    pg.click('#tab-plantel button[data-action="sub"][data-sub="plantel"]'); pg.wait_for_timeout(300); 
+    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="plantel"]'); pg.wait_for_timeout(300); 
     pg.click('#t-plantel'); pg.wait_for_timeout(500)
     pg.screenshot(path=str(shots / 'smurf-matriz.png'))
     print('C noites na outra conta (plano por dia):', pg.locator('#plSub .pl-days .s-ot').count(), '·', pg.locator('#plSub .legend').inner_text().replace('\n', ' '))
@@ -558,7 +558,7 @@ with sync_playwright() as pw:
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(2500)
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
     pg.click('#plSub button[data-action="buy-mode"][data-mode="more"]'); pg.wait_for_timeout(200)
     pg.fill('#buySearch', 'Jok'); pg.wait_for_timeout(200)
     pg.click('#buyFound button[data-action="buy-pick"][data-id="jokic"]'); pg.wait_for_timeout(300)
@@ -573,7 +573,7 @@ with sync_playwright() as pw:
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(2500)
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
     pg.click('#plSub button[data-action="buy-mode"][data-mode="more"]'); pg.wait_for_timeout(200)
     pg.click('#plSub button[data-action="buy-uses"][data-n="2"]'); pg.wait_for_timeout(200)
     pg.fill('#buySearch', 'Jok'); pg.wait_for_timeout(200)
@@ -589,7 +589,7 @@ with sync_playwright() as pw:
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(2500)
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
     pg.click('#plSub button[data-action="buy-mode"][data-mode="more"]'); pg.wait_for_timeout(200)
     pg.click('#plSub button[data-action="buy-uses"][data-n="2"]'); pg.wait_for_timeout(200)
     pg.fill('#buySearch', 'Jok'); pg.wait_for_timeout(200)
@@ -607,7 +607,7 @@ with sync_playwright() as pw:
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(2500)
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
     pg.fill('#buySearch', 'Jok'); pg.wait_for_timeout(200)
     pg.click('#buyFound button[data-action="buy-pick"][data-id="jokic"]'); pg.wait_for_timeout(300)
     try: pg.wait_for_selector('#buyProg', state='detached', timeout=180000)
@@ -938,7 +938,7 @@ with sync_playwright() as pw:
         print('E ficha da forma:', pg.locator('#sheetPanel').inner_text().replace('\n', ' | ')[:200]); pg.click('#sheetPanel button[data-action="close-sheet"]')
     go_aj(pg); pg.wait_for_timeout(400)
     print('E ajustes sem avisos (desligados por agora):', pg.locator('#tab-ajustes h2').all_inner_texts() if go_aj(pg) is None and pg.wait_for_timeout(400) is None else '')
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300); 
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300); 
     t0 = __import__('time').time()
     pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=90000)
     print('E compras (%.1f s):' % (__import__('time').time() - t0), ' // '.join(x.replace('\n', ' | ')[:330] for x in pg.locator('#buyOut .card').all_inner_texts()[:3]))
@@ -1079,7 +1079,7 @@ with sync_playwright() as pw:
     print('G histórico:', ' // '.join(x.replace('\n', ' | ')[:300] for x in pg.locator('#tab-run .card').all_inner_texts()))
     pg.screenshot(path=str(shots / 'run-historico.png'), full_page=True)
     pg.click('#t-plantel'); pg.wait_for_timeout(300)
-    pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(500)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(500)
     spec = pg.locator('#plSub .card').filter(has_text='Especialistas')
     print('G especialistas (chips):', ' | '.join(spec.locator('button[data-action="spec-stat"]').all_inner_texts()))
     pg.locator('#plSub button[data-action="spec-stat"][data-v="fg3"]').click(); pg.wait_for_timeout(300)
@@ -1816,7 +1816,7 @@ with sync_playwright() as pw:
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(4000)
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     hc = store(pg, '(__FAKE_DB.tables.user_runs[0].plan.hold || {}).ids || []')
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
     pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=180000)
     br = [x.replace('\n', ' ') for x in pg.locator('#buyOut .buy-row').all_inner_texts()]
     print('C2 compras contam com hoje (lineup guardado: %s):' % hc, [x[:80] for x in br[:4]], '· ok' if any('dia 10' in x for x in br) else '· ERRO')
@@ -1833,7 +1833,7 @@ with sync_playwright() as pw:
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(4000)
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
     pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=180000); pg.wait_for_timeout(500)
     br3 = [x.replace('\n', ' ') for x in pg.locator('#buyOut .buy-row').all_inner_texts()]
     import re as _re
@@ -2521,28 +2521,28 @@ with sync_playwright() as pw:
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.click('#t-plantel'); pg.wait_for_timeout(400); pg.click('#tab-plantel button[data-action="sub"][data-sub="vender"]'); pg.wait_for_timeout(600)
-    pg.click('#tab-plantel button[data-action="sell-tab"][data-v="poupar"]'); pg.wait_for_timeout(500)
+    pg.click('#t-mercado'); pg.wait_for_timeout(400); pg.click('#tab-mercado button[data-action="sub"][data-sub="vender"]'); pg.wait_for_timeout(600)
+    pg.click('#tab-mercado button[data-action="sell-tab"][data-v="poupar"]'); pg.wait_for_timeout(500)
     rd = lambda: [' '.join(t.split()) for t in pg.locator('#sellList .sell-row').all_inner_texts()]
     r0 = rd()
-    f0 = pg.locator('#tab-plantel .sell-fbar').inner_text()
+    f0 = pg.locator('#tab-mercado .sell-fbar').inner_text()
     # a oferta mais alta (vende-se já): na linha e na folha da troca
     pg.locator('#sellList .sell-row').first.click(); pg.wait_for_timeout(400); sw10 = ' '.join(pg.locator('#sheetPanel').inner_text().split()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.click('#tab-plantel button[data-action="sell-fsheet"]'); pg.wait_for_timeout(400)
+    pg.click('#tab-mercado button[data-action="sell-fsheet"]'); pg.wait_for_timeout(400)
     pg.locator('#sheetPanel').screenshot(path=str(shots / 'vender-filtros-folha.png'))
     pg.click('#sheetPanel input[data-sellf="down"]'); pg.wait_for_timeout(400); r1 = rd()
     pg.click('#sheetPanel input[data-sellf="up"]'); pg.wait_for_timeout(400); r2 = rd()
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); f2 = pg.locator('#tab-plantel .sell-fbar').inner_text()
-    pg.locator('#tab-plantel .card').first.screenshot(path=str(shots / 'vender-filtros.png'))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); f2 = pg.locator('#tab-mercado .sell-fbar').inner_text()
+    pg.locator('#tab-mercado .card').first.screenshot(path=str(shots / 'vender-filtros.png'))
     # Vendas rápidas: conta com a oferta mais alta (vendes já); na folha, o que poupavas se esperasses e quanto custa vender já
-    pg.click('#tab-plantel button[data-action="sell-fsheet"]'); pg.wait_for_timeout(300)
+    pg.click('#tab-mercado button[data-action="sell-fsheet"]'); pg.wait_for_timeout(300)
     pg.click('#sheetPanel input[data-sellf="down"]'); pg.click('#sheetPanel input[data-sellf="up"]'); pg.click('#sheetPanel input[data-sellf="fast"]'); pg.wait_for_timeout(400)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    r3 = rd(); f3 = pg.locator('#tab-plantel .sell-fbar').inner_text()
-    pg.locator('#tab-plantel .card').first.screenshot(path=str(shots / 'vender-rapidas.png'))
+    r3 = rd(); f3 = pg.locator('#tab-mercado .sell-fbar').inner_text()
+    pg.locator('#tab-mercado .card').first.screenshot(path=str(shots / 'vender-rapidas.png'))
     pg.locator('#sellList .sell-row').first.click(); pg.wait_for_timeout(400); sw3 = ' '.join(pg.locator('#sheetPanel').inner_text().split())
     pg.locator('#sheetPanel').screenshot(path=str(shots / 'vender-rapidas-folha.png')); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.click('#tab-plantel button[data-action="sell-tab"][data-v="naousadas"]'); pg.wait_for_timeout(400); f4 = pg.locator('#tab-plantel .sell-fbar').inner_text()
+    pg.click('#tab-mercado button[data-action="sell-tab"][data-v="naousadas"]'); pg.wait_for_timeout(400); f4 = pg.locator('#tab-mercado .sell-fbar').inner_text()
     ok3 = len(r3) == 1 and 'Vendes já por $10' in r3[0] and '+$4,50' in r3[0] and 'Vendas rápidas' in f3 and 'Vendes já a tua (oferta mais alta)' in sw3 and 'Se esperares (low ask) $12' in sw3 and 'Vender já custa-te −$1,90' in sw3 and 'Vendas rápidas' in f4
     print('O10 vendas rápidas:', r3, '|', sw3[-260:], '· ok' if ok3 else '· ERRO')
     pg.evaluate("localStorage.removeItem('fb-sellf')")
@@ -2568,8 +2568,8 @@ with sync_playwright() as pw:
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.click('#t-plantel'); pg.wait_for_timeout(400); pg.click('#tab-plantel button[data-action="sub"][data-sub="vender"]'); pg.wait_for_timeout(600)
-    pg.click('#tab-plantel button[data-action="sell-tab"][data-v="repetidas"]'); pg.wait_for_timeout(500)
+    pg.click('#t-mercado'); pg.wait_for_timeout(400); pg.click('#tab-mercado button[data-action="sub"][data-sub="vender"]'); pg.wait_for_timeout(600)
+    pg.click('#tab-mercado button[data-action="sell-tab"][data-v="repetidas"]'); pg.wait_for_timeout(500)
     r12 = [' '.join(t.split()) for t in pg.locator('#sellList .sell-row').all_inner_texts()]
     sh12 = ''; tg12 = []
     if len(r12) > 1: pg.locator('#sellList .sell-row').nth(1).click(); pg.wait_for_timeout(400); sh12 = ' '.join(pg.locator('#sheetPanel').inner_text().split()); tg12 = pg.locator('#sheetPanel .sell-card .badge').all_inner_texts()
@@ -2642,8 +2642,8 @@ with sync_playwright() as pw:
     tables_k3 = pg.evaluate('JSON.stringify(__FAKE_DB.tables)')
     pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     # com preços lidos (≥50 jogadores): as compras só sugerem quem tem um Rare à venda, e mostram o preço
-    pg.click('#t-plantel'); pg.wait_for_timeout(300); pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
-    pg.click('#tab-plantel button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(300)
+    pg.click('#tab-mercado button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
     print('K3 compras com preços:', pg.locator('#buyOut').inner_text().replace('\n', ' | ')[:420])
     # quem ainda não tens leva «Novo»; com os preços pelos usos (leitor v39) aparece o escalão de 3 usos
     # um jogador que já tens, num escalão acima: «1.º Rare · +1 uso»
@@ -2659,12 +2659,12 @@ with sync_playwright() as pw:
     # "Mais ganho": a lista pede-se outra vez e vem por ordem do que a run sobe
     pg.click('#plSub button[data-action="buy-sort"][data-v="gain"]'); pg.wait_for_timeout(300)
     cleared = pg.locator('#buyOut .buy-row').count() == 0
-    pg.click('#tab-plantel button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
+    pg.click('#tab-mercado button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
     R2 = buy_rows(); ups = [_num(x['up']) for x in R2 if x['up']]
     print('K3 compras por ganho:', [(x['nm'], x['tier'], x['up']) for x in R2][:3], '| ok:', cleared and len(ups) >= 2 and ups == sorted(ups, reverse=True) and 'por dólar' not in pg.locator('#buyOut .buy-intro').inner_text() or ('ERRO', cleared, R2))
     # carrinho: com um valor para gastar, o conjunto que cabe nele e o que a run ganha com todos juntos
     pg.click('#plSub button[data-action="buy-sort"][data-v="value"]'); pg.wait_for_timeout(200)
-    pg.fill('#buyBudget', '5'); pg.click('#tab-plantel button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-cart', timeout=60000); pg.wait_for_timeout(300)
+    pg.fill('#buyBudget', '5'); pg.click('#tab-mercado button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-cart', timeout=60000); pg.wait_for_timeout(300)
     cart = pg.evaluate('''() => { const c = document.querySelector('#buyOut .buy-cart'); return { head: c.querySelector('.list-head').textContent, gain: (c.querySelector('.cart-gain') || {}).textContent || '', items: [...c.querySelectorAll('.cart-row')].map(r => [r.querySelector('.nm').textContent, r.querySelector('.tpill').textContent, r.querySelector('b.num').textContent]) }; }''')
     spent = sum(_num(x[2]) for x in cart['items'])
     rest = [_num(x['ask']) for x in buy_rows()]
@@ -2714,8 +2714,8 @@ with sync_playwright() as pw:
     pg3 = new_page(b, db3); pg3.route('https://site.api.espn.com/**', lambda r: r.fulfill(status=404, body='')); pg3.clock.set_fixed_time('2026-10-22T08:40:00Z')
     pg3.goto('https://site.test/'); pg3.wait_for_timeout(500)
     pg3.fill('#auEmail', 'eu@x.pt'); pg3.fill('#auPass', 'segredo1'); pg3.click('#auSubmit'); pg3.wait_for_timeout(4000)
-    pg3.click('#t-plantel'); pg3.wait_for_timeout(300); pg3.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]'); pg3.wait_for_timeout(300)
-    pg3.click('#tab-plantel button[data-action="buy-run"]'); pg3.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=40000); pg3.wait_for_timeout(300)
+    pg3.click('#t-mercado'); pg3.wait_for_timeout(300); pg3.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg3.wait_for_timeout(300)
+    pg3.click('#tab-mercado button[data-action="buy-run"]'); pg3.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=40000); pg3.wait_for_timeout(300)
     R3 = pg3.evaluate('''() => [...document.querySelectorAll('#buyOut .card:not(.buy-cart) .buy-row')].map(r => ({ nm: (r.querySelector('.nm') || {}).textContent, ask: (r.querySelector('.mkt b') || {}).textContent || '', per: (r.querySelector('.buy-per') || {}).textContent || '' }))''')
     pers3 = [_num(x['per']) for x in R3 if x['per']]
     # o grupo não revende: a lista conta o preço (sem "custo real"); a oferta só aparece na ficha da compra
@@ -2896,7 +2896,7 @@ with sync_playwright() as pw:
     print('I ficha Jokić:', pg.locator('#sheetPanel').inner_text().replace('\n', ' | ')[:260])
     pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     # sugestões de compra: em Hoje e no topo de Comprar
-    pg.click('#tab-plantel button[data-action="sub"][data-sub="comprar"]')
+    pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]')
     pg.wait_for_function("() => { const c = [...document.querySelectorAll('#plSub .card')].find(x => /Os Rare que mais compensam/.test(x.textContent)); return c && !/A refazer a run/.test(c.textContent); }", timeout=120000)
     print('I comprar (sugestões):', pg.locator('#plSub .card').first.inner_text().replace('\n', ' | ')[:400])
     pg.screenshot(path=str(shots / 'comprar-sugestoes.png'), full_page=True)
@@ -2937,7 +2937,7 @@ with sync_playwright() as pw:
             print('J português em', where + ':', bad, '·', ' | '.join(l[:90] for l in lines))
         return bad
     left = []
-    for tab, subs in [('hoje', ['lineup', 'porque', 'comparar']), ('run', ['premios', 'dias', 'analise', 'historico']), ('plantel', ['plantel', 'forma', 'lesoes', 'comprar', 'colecao']), ('grupo', ['classif', 'lineups', 'emprestimos']), ('ajustes', ['perfil', 'prefs', 'admin', 'dados'])]:
+    for tab, subs in [('hoje', ['lineup', 'porque', 'comparar']), ('run', ['premios', 'dias', 'analise', 'historico']), ('plantel', ['plantel', 'forma', 'lesoes', 'colecao']), ('mercado', ['comprar', 'vender', 'packs']), ('grupo', ['classif', 'lineups', 'emprestimos']), ('ajustes', ['perfil', 'prefs', 'admin', 'dados'])]:
         (go_aj(pg) if tab == 'ajustes' else go_run(pg) if tab == 'run' else pg.click('#t-' + tab)); pg.wait_for_timeout(400)
         for sub in subs:
             loc = pg.locator('#tab-' + tab + ' button[data-action="sub"][data-sub="' + sub + '"]')
@@ -2962,8 +2962,8 @@ with sync_playwright() as pw:
 
     # P (30 nov): a aba Packs (lida pelo leitor) e o perfil com a run em resumo (a aba Run saiu da barra)
     PK = {'v': 1, 'at': '2026-10-29T12:00:00Z', 'n': 2, 'list': [
-        {'t': 'Pack Barato', 'price': 900, 'avail': 0, 'la': 1000, 'n': 3, 'ev': 400, 'tot': 5000, 'left': 1200, 'asp': 950, 'listed': 40, 'slots': 3, 'evSlots': 3, 'top': []},
-        {'t': 'Pack Bom', 'img': 'https://site.test/icon-180.png', 'price': 1500, 'avail': 30, 'la': 2500, 'n': 5, 'ev': 3200, 'tot': 10000, 'left': 2500, 'asp': 2100, 'listed': 12, 'slots': 5, 'evSlots': 5,
+        {'t': 'Pack Barato', 'price': 900, 'avail': 0, 'la': 1000, 'n': 3, 'ev': 400, 'tot': 5000, 'left': 1200, 'asp': 950, 'listed': 40, 'slots': 3, 'evSlots': 3, 'pR': 0.9, 'pL': 0.2, 'top': []},
+        {'t': 'Pack Bom', 'img': 'https://site.test/icon-180.png', 'price': 1500, 'avail': 30, 'la': 2500, 'n': 5, 'ev': 3200, 'tot': 10000, 'left': 2500, 'asp': 2100, 'listed': 12, 'slots': 5, 'evSlots': 5, 'pR': 0.45, 'pL': 0.02,
          'top': [['LeBron James', 'Metallic Gold', 'MOMENT_TIER_LEGENDARY', 45000, 52000, 25, 7, 400]]}]}
     dP = seeded(); dP['tables']['members'].append({'user_id': 'u-eu', 'role': 'admin'}); dP['tables']['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'}); dP['tables']['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]; pg = new_page(b, dP)
     pg.add_init_script("try { localStorage.setItem('fb-packs', " + json.dumps(json.dumps(PK)) + "); } catch (e) {}")
@@ -2974,12 +2974,20 @@ with sync_playwright() as pw:
     tabs = [t for t in pg.locator('.tabbar .tab:visible').all_inner_texts()]
     note = ' '.join(pg.locator('#tab-hoje .pk-note').inner_text().split()) if pg.locator('#tab-hoje .pk-note').count() else ''
     pg.click('#tab-hoje .pk-note'); pg.wait_for_timeout(600)
-    names = pg.locator('#tab-plantel .pk-card .pk-h b').all_inner_texts(); tags = pg.locator('#tab-plantel .pk-card .tag').all_inner_texts()
-    good = pg.locator('#tab-plantel .note.info').inner_text() if pg.locator('#tab-plantel .note.info').count() else ''
-    pg.locator('#tab-plantel .pk-card summary').first.click(); pg.wait_for_timeout(300)
-    more = ' '.join(pg.locator('#tab-plantel .pk-card').first.inner_text().split())
+    names = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts(); tags = pg.locator('#tab-mercado .pk-card .tag').all_inner_texts()
+    good = pg.locator('#tab-mercado .note.info').inner_text() if pg.locator('#tab-mercado .note.info').count() else ''
+    pg.locator('#tab-mercado .pk-card summary').first.click(); pg.wait_for_timeout(300)
+    more = ' '.join(pg.locator('#tab-mercado .pk-card').first.inner_text().split())
     pg.screenshot(path=str(shots / 'packs.png'), full_page=True)
-    okP = 'Run' not in tabs and 'Packs' not in tabs and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
+    # filtros juntos e ordem: só os que valem a pena; mais Legendary primeiro; até $10
+    pg.select_option('#pkSort', 'lendario'); pg.wait_for_timeout(300); o1 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkShow', 'valem'); pg.wait_for_timeout(300); o2 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkShow', 'todos'); pg.select_option('#pkMax', '1000'); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    odds = ' '.join(pg.locator('#tab-mercado .pk-card').first.inner_text().split())
+    pg.select_option('#pkMax', '0'); pg.select_option('#pkSort', 'valor'); pg.wait_for_timeout(300)
+    okF = o1 == ['Pack Barato', 'Pack Bom'] and o2 == ['Pack Bom'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in odds and 'Legendary 20%' in odds
+    print('P filtros dos packs:', o1, o2, o3, '·', odds[:120], '· ok' if okF else '· ERRO')
+    okP = tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
     print('P packs (Jogadores → Packs, aviso na Jornada):', tabs, '·', note, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
     pg.click('#meBtn'); pg.wait_for_timeout(400)
     sh = ' '.join(pg.locator('#sheetPanel').inner_text().split())

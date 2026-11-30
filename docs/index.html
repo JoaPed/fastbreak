@@ -41,6 +41,7 @@ try { var t = localStorage.getItem('fb-theme'); if (t === 'light' || t === 'dark
       <section role="tabpanel" id="tab-hoje" aria-labelledby="t-hoje"></section>
       <section role="tabpanel" id="tab-run" aria-labelledby="t-run" hidden></section>
       <section role="tabpanel" id="tab-plantel" aria-labelledby="t-plantel" hidden></section>
+      <section role="tabpanel" id="tab-mercado" aria-labelledby="t-mercado" hidden></section>
       <section role="tabpanel" id="tab-grupo" aria-labelledby="t-grupo" hidden></section>
       <section role="tabpanel" id="tab-ajustes" aria-labelledby="t-ajustes" hidden></section>
     </main>
@@ -53,6 +54,8 @@ try { var t = localStorage.getItem('fb-theme'); if (t === 'light' || t === 'dark
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Run</button>
       <button class="tab" role="tab" id="t-plantel" aria-controls="tab-plantel" aria-selected="false" data-tab="plantel" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 5.5 2.5 10 6 11v10h12V11l3.5-1L20 5.5 16 3c-.6 1.5-2.1 2.5-4 2.5S8.6 4.5 8 3z"/></svg>Jogadores</button>
+      <button class="tab" role="tab" id="t-mercado" aria-controls="tab-mercado" aria-selected="false" data-tab="mercado" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Mercado</button>
       <button class="tab" role="tab" id="t-grupo" aria-controls="tab-grupo" aria-selected="false" data-tab="grupo" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Grupo</button>
       <button class="tab" role="tab" id="t-ajustes" aria-controls="tab-ajustes" aria-selected="false" data-tab="ajustes" type="button" hidden>

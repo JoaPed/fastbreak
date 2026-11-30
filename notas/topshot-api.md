@@ -88,5 +88,7 @@ Um pack é uma **distribution** (`DistributionService`). Tudo com `product:'nba'
 - Circulação de cada edição (`SearchEditions`/`GetEdition`): `maxMintSize`, `numMinted`, `numOwned`, `numBurned`, `numLocked`,
   `numHiddenInPacks`, `effectiveSupply` (e da própria conta: userOwnedCount, userLockedCount, userListedCount).
 - A API pública com estes nomes ainda não foi testada (a página usou a privada).
+- Leitor v41 (30 nov): lê até 480 packs à venda no mercado + os da loja, e os detalhes de até 300 (3 pedidos cada). Valor
+  esperado = Σ por posição do low ask médio do que falta sair; hipótese de ≥ 1 Rare/Legendary = 1 − Π(1 − p da posição).
 
 - 29 nov (sv 32, userscript v40): o leitor dos lugares (Classic e Pro) faz os `GetSubjectRank` / `GetContestStandings` 3 de cada vez (antes um a um: contas × dias × 2 pedidos seguidos era o que o tornava lento). O `call` já repete com espera se o Top Shot responder 429/503.
