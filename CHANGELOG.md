@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — NBA Cup com cenários: o cartão mostra o quadro todo (quartos, meias e final, com dia e hora) e a hipótese de cada equipa; o plano conta com os cenários mais prováveis e guarda para as meias e a final os Moments que servem em mais (cada um gasta 1 uso), com o lineup de cada cenário. Toca numa equipa se tens a certeza que passa.
 - **João** — Nova aba **Mercado** com Comprar, Vender e **Packs** (saíram de Jogadores). Os Packs: o leitor lê todos (loja e mercado) e mostra quanto vale em média o que sai contra o preço, a hipótese de sair um Rare ou um Legendary, quantos faltam abrir e os melhores jogadores (low ask, ASP, quantos faltam); filtros que se juntam (o que mostra, preço máximo) e ordem (valor, preço, menos por abrir, mais Rare/Legendary). Aviso na Jornada quando algum vale +30% e $5 ou mais. Leitor v41.
 - **João** — A aba Run sai da barra de baixo: o botão do perfil abre a run em resumo (vitórias, prémios) e leva aos dias, à análise, às runs anteriores e aos Ajustes.
 - **João** — Jogadores (Plantel, Forma, Lesões, Coleção): lista mais simples (sem os números de usos no topo nem as médias em cada jogador); ordenar e filtrar em dois menus; as bolinhas do plano mostram pela cor quanto o jogador pesa nesse dia.

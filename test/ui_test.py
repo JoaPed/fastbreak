@@ -2997,8 +2997,8 @@ with sync_playwright() as pw:
     print('P perfil com a run:', sh[:160], '· abre a run:', pg.locator('#tab-run').is_visible(), '· ok' if okM else '· ERRO')
     pg.close()
 
-    # Q (30 nov): NBA Cup com "TBD": escolhe-se quem passa (por defeito a favorita); o plano conta com essas equipas
-    # a jogar com as médias normais; a escolha fica no plano e troca com um toque
+    # Q (30 nov): NBA Cup com "TBD": o plano conta com os cenários de quem passa e guarda Moments para o dia; quem tem
+    # a certeza marca a equipa (fica no plano) e desmarca com outro toque
     dQ = seeded(); TQ = dQ['tables']; TQ['members'].append({'user_id': 'u-eu', 'role': 'admin'}); TQ['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'})
     TQ['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
     lastQ = TQ['run_days'][-1]
@@ -3010,16 +3010,18 @@ with sync_playwright() as pw:
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.click('#tab-hoje button[data-action="hd"][data-date="2026-12-08"]'); pg.wait_for_timeout(2500)
     card = ' '.join(pg.locator('#tab-hoje .cup-card').inner_text().split()) if pg.locator('#tab-hoje .cup-card').count() else ''
-    on0 = pg.locator('#tab-hoje .cup-card .cup-t.on').all_inner_texts()
-    lu0 = ' '.join(pg.locator('#tab-hoje .day-hero, #tab-hoje .card').first.inner_text().split())
-    pg.locator('#tab-hoje .cup-card').screenshot(path=str(shots / 'cup-escolha.png'))
-    # troca o quarto PHI–ATL para a que não estava escolhida
-    alt = pg.locator('#tab-hoje .cup-card .cup-g').first.locator('.cup-t:not(.on)'); tq = alt.get_attribute('data-t'); alt.click(); pg.wait_for_timeout(3000)
+    nsc = pg.locator('#tab-hoje .cup-card .cup-sr').count()
+    pg.locator('#tab-hoje .cup-card').screenshot(path=str(shots / 'cup-cenarios.png'))
+    # «de certeza»: um toque marca, outro desmarca
+    alt = pg.locator('#tab-hoje .cup-card .cup-g').first.locator('.cup-t').first; tq = alt.get_attribute('data-t'); alt.click(); pg.wait_for_timeout(3000)
     on1 = pg.locator('#tab-hoje .cup-card .cup-t.on').all_inner_texts()
     saved = pg.evaluate("JSON.stringify((__FAKE_DB.tables.user_runs.find(x => x.user_id === 'u-eu') || {}).plan.cup || null)")
+    card1 = ' '.join(pg.locator('#tab-hoje .cup-card').inner_text().split())
+    pg.locator('#tab-hoje .cup-card .cup-t.on').first.click(); pg.wait_for_timeout(3000)
+    on2 = pg.locator('#tab-hoje .cup-card .cup-t.on').count()
     pills = pg.locator('#tab-hoje .pill.duv').all_inner_texts()
-    okQ = 'sex, 4 dez' in card.lower() and 'sáb, 5 dez' in card.lower() and 'quem passa' in card and len(on0) == 4 and len(on1) == 4 and on0 != on1 and tq in saved and 'Cup' in pills and not any('%' in x for x in pills if x.startswith('Cup'))
-    print('Q NBA Cup escolhida:', card[:140], '·', [x.split()[0] for x in on0], '→', [x.split()[0] for x in on1], '· guardado', saved, '· ok' if okQ else '· ERRO')
+    okQ = 'sex, 4 dez' in card.lower() and 'ter, 8 dez' in card.lower() and 'Final' in card and 'O plano guarda' in card and nsc >= 2 and len(on1) == 1 and 'de certeza' in on1[0] and tq in saved and on2 == 0 and 'Cup' in pills
+    print('Q NBA Cup com cenários:', card[:260], '· cenários', nsc, '· certeza', on1, saved, '· depois', on2, '· ok' if okQ else '· ERRO')
     pg.close()
     b.close()
 

@@ -3742,5 +3742,18 @@
  "NBA Cup, se passar": "NBA Cup, if through",
  "<span class=\"pill duv\" title=\"NBA Cup: conta com a equipa a passar (escolhes no cartão da Cup)\">Cup</span>": "<span class=\"pill duv\" title=\"NBA Cup: counts on the team going through (pick it in the Cup card)\">Cup</span>",
  " passa: o plano foi refeito.": " goes through: the plan was redone.",
- " · acabou": " · finished"
+ " · acabou": " · finished",
+ " out": null,
+ "de certeza": "for sure",
+ "<div class=\"cup-gw\"><span class=\"small muted cup-dt\">Quarto · ": "<div class=\"cup-gw\"><span class=\"small muted cup-dt\">Quarter-final · ",
+ "<div class=\"cup-gw cup-semi\"><span class=\"small muted cup-dt\">↳ Meia · ": "<div class=\"cup-gw cup-semi\"><span class=\"small muted cup-dt\">↳ Semi-final · ",
+ " · quem chega à final</span><div class=\"cup-g4\">": " · who reaches the final</span><div class=\"cup-g4\">",
+ "<div class=\"cup-final small\"><b>Final</b> · ": null,
+ "<div class=\"cup-sc\"><div class=\"small\"><b>O plano guarda ": "<div class=\"cup-sc\"><div class=\"small\"><b>The plan keeps ",
+ ". Vitória a contar com tudo: <b>": ". Win counting everything: <b>",
+ "ninguém teu joga": "none of yours plays",
+ "<div class=\"card pad cup-card\"><div class=\"cup-h\"><b>NBA Cup</b><span class=\"small muted\">este dia: ": "<div class=\"card pad cup-card\"><div class=\"cup-h\"><b>NBA Cup</b><span class=\"small muted\">this day: ",
+ "<div class=\"small muted\">A % é a hipótese de passar o quarto e, na meia, de chegar à final (odds ou forma das equipas). O plano conta com os cenários mais prováveis e guarda os Moments que servem em mais. Toca numa equipa se tens a certeza que passa.</div>": "<div class=\"small muted\">The % is the chance of winning the quarter-final and, in the semi, of reaching the final (odds or team form). The plan counts on the most likely scenarios and keeps the Moments that fit most of them. Tap a team if you are sure it goes through.</div>",
+ ": volta a contar com as hipóteses.": ": back to counting on the odds.",
+ " passa de certeza: o plano foi refeito.": " goes through for sure: the plan was redone."
 }

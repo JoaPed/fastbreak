@@ -1526,3 +1526,7 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .cup-t.on { border-color: var(--ball); background: color-mix(in srgb, var(--ball) 12%, var(--surface)); box-shadow: inset 0 0 0 1px var(--ball); }
 .cup-t:disabled { cursor: default; opacity: .75; } .cup-t small { color: var(--muted); }
 .cup-gw { display: grid; gap: 4px; } .cup-dt { text-align: center; }
+.cup-1col { grid-template-columns: 1fr; } .cup-g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .cup-t.out { opacity: .45; }
+.cup-sc { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 10px; } .cup-sr { display: grid; grid-template-columns: 42px 1fr auto; gap: 8px; align-items: start; }
+.cup-half { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px dashed var(--rule); } .cup-qfs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cup-semi .cup-dt { text-align: left; } .cup-final { text-align: center; padding: 2px 0 4px; }

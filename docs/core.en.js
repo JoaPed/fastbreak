@@ -625,8 +625,20 @@
       const lockIdx = Array.from(new Set(liveLocks.concat(lockAll.filter(i => eligSet.has(i))).concat(keepIdx))).slice(0, size);
       const kept = new Set(keepIdx.filter(i => !liveLocks.includes(i) && !lockAll.includes(i)));
       const badLocks = lockAll.filter(i => !eligSet.has(i)).map(i => players[i].id);
+      // NBA Cup com cenários (opts.cupScen[data] = [{t: [equipas], p}]): guarda até 8 (a escolha faz-se no próprio dia)
+      const scenL = !live && (opts.cupScen || {})[day.date], scenOn = Array.isArray(scenL) && scenL.length && K;
+      let size2 = size, mu2 = mu, off2 = offset, scenX = {};
+      if (scenOn) {
+        const cand = elig.filter(pi => scenL.some(sc => (sc.t || []).includes(players[pi].team)));
+        const C = cand.length, slot = new Map(cand.map((pi, j) => [pi, j]));
+        mu2 = mu.map((row, pi) => { if (!row) return row; const x = row.slice(0, K).concat(new Array(C).fill(0)); if (slot.has(pi)) x[K + slot.get(pi)] = 1; return x; });
+        off2 = offset.slice(0, K).concat(new Array(C).fill(0)); size2 = Math.min(10, Math.max(size, +opts.cupKeep || 8));
+        const tot = scenL.reduce((a, sc) => a + (+sc.p || 0), 0) || 1;
+        scenX = { scen: scenL.map(sc => ({ teams: sc.t.slice(), set: new Set(sc.t), p: (+sc.p || 0) / tot })), scenCand: cand, scenTeam: cand.map(pi => players[pi].team), scenSize: size,
+          scenBase: { objs, T: objs.map(o => +o.target), mu, v, offset, nv: K + pairs.length, pairs, pairIx } };
+      }
       return {
-        day, objs, T: objs.map(o => +o.target), size, mu, v, info, elig, eligSet, locks: lockIdx, kept, badLocks, teams, oddsDay, offset,
+        ...scenX, day, objs, T: objs.map(o => +o.target), size: size2, mu: mu2, v, info, elig, eligSet, locks: lockIdx, kept, badLocks, teams, oddsDay, offset: off2,
         pairs, pairIx, nv: K + pairs.length, // pares de objetivos e onde está a covariância de cada um em v e em V
         perPlayer: objs.some(o => o.each), // objetivo que cada jogador tem de cumprir sozinho (o plano trata-o como total)
         live: live ? { submitted, benchIn, startedTeams: [...startedTeams], liveLocks: liveLocks.map(i => players[i].id) } : null,
@@ -693,12 +705,14 @@
   function lineupStats(md, set) {
     const K = md.objs.length;
     const NV = md.nv || K, S = md.offset.slice(), V = new Array(NV).fill(0);
-    set.forEach(p => { const vp = md.v[p]; for (let k = 0; k < K; k++) S[k] += md.mu[p][k]; for (let k = 0; k < NV; k++) V[k] += vp[k] || 0; });
+    const KS = md.scen ? S.length : K; // dias de cenários: as marcas de quem está guardado vêm a seguir aos objetivos
+    set.forEach(p => { const vp = md.v[p]; for (let k = 0; k < KS; k++) S[k] += md.mu[p][k] || 0; for (let k = 0; k < NV; k++) V[k] += vp[k] || 0; });
     return { S, V };
   }
   // Probabilidade de cumprir todos os objetivos do dia. V traz as variâncias dos K objetivos e, a seguir, as
   // covariâncias entre cada par (md.pairs); sem elas (modelos antigos) faz o produto simples.
   function winProb(md, S, V) {
+    if (md.scen) return scenProb(md, S);
     const K = md.objs.length;
     if (!K) return 0;
     // ao vivo: o que já se fez não volta para trás; objetivo do total já cumprido = garantido (não é 99%)
@@ -717,10 +731,35 @@
     const Rm = ks.map((a, i) => ks.map((b, j) => (i === j ? 1 : cor(Math.min(a, b), Math.max(a, b)))));
     return mvnUpper(h, Rm);
   }
+  // NBA Cup, dias de cenários (meias/final com "TBD"): o "lineup" é quem fica guardado para o dia (até md.size). Em cada
+  // cenário (equipas que passam, com a hipótese dele) joga-se com os 5 melhores guardados dessas equipas; o dia vale
+  // a média pesada. Um Moment guardado gasta 1 uso, sirva em quantos cenários servir (só um acontece).
+  function scenPick(md, S, sc) {
+    const K = md.objs.length, n = md.scenSize || 5, pool = [];
+    md.scenCand.forEach((pi, j) => { if (S[K + j] > 0.5 && sc.has(md.scenTeam[j])) { let t = 0; for (let k = 0; k < K; k++) t += md.mu[pi][k] / md.T[k]; pool.push([t, pi]); } });
+    return pool.sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
+  }
+  function scenProb(md, S) {
+    let t = 0; const base = md.scenBase;
+    for (const sc of md.scen) { const L = scenPick(md, S, sc.set); if (!L.length) continue; const r = lineupStats(base, L); t += sc.p * winProb(base, r.S, r.V); }
+    return t;
+  }
+  function scenSV(md, scen) {
+    const K = md.objs.length, nv = md.scenBase.nv, S = new Array(K).fill(0), Q = new Array(K).fill(0), V = new Array(nv).fill(0);
+    scen.forEach(x => { const r = lineupStats(md.scenBase, x.lineup); for (let k = 0; k < K; k++) { S[k] += x.p * r.S[k]; Q[k] += x.p * (r.V[k] + r.S[k] * r.S[k]); } for (let k = K; k < nv; k++) V[k] += x.p * (r.V[k] || 0); });
+    for (let k = 0; k < K; k++) V[k] = Math.max(0, Q[k] - S[k] * S[k]);
+    return { S, V };
+  }
+  // para mostrar: em cada cenário, quem joga e a vitória
+  function scenLineups(md, set) {
+    if (!md || !md.scen) return null;
+    const { S } = lineupStats(md, set);
+    return md.scen.map(sc => { const L = scenPick(md, S, sc.set), r = lineupStats(md.scenBase, L); return { teams: sc.teams, p: sc.p, lineup: L, P: L.length ? winProb(md.scenBase, r.S, r.V) : 0 }; });
+  }
   // A mesma conta para um lineup qualquer (índices dos jogadores): é a única fonte da probabilidade de um dia
   function lineupProb(md, idx) { const { S, V } = lineupStats(md, idx); return winProb(md, S, V); }
   function auxOf(md, S) {
-    const K = md.objs.length; if (!K) return 0;
+    const K = md.objs.length; if (!K || md.scen) return 0;
     let t = 0; for (let k = 0; k < K; k++) t += Math.min(S[k] / md.T[k], 1.5);
     return EPS_TOTAL * t / K;
   }
@@ -797,6 +836,7 @@
         if (a >= 0) { S[k] -= md.mu[a][k]; V[k] -= md.v[a][k]; }
         if (b >= 0) { S[k] += md.mu[b][k]; V[k] += md.v[b][k]; }
       }
+      if (md.scen) for (let k = K; k < S.length; k++) { if (a >= 0) S[k] -= md.mu[a][k] || 0; if (b >= 0) S[k] += md.mu[b][k] || 0; }
       for (let k = K; k < V.length; k++) { // covariâncias entre objetivos
         if (a >= 0) V[k] -= md.v[a][k] || 0;
         if (b >= 0) V[k] += md.v[b][k] || 0;
@@ -932,12 +972,16 @@
         const sb = md.objs.reduce((s, _, k) => s + md.mu[b][k] / md.T[k], 0);
         return sb - sa;
       });
-      const { S, V } = lineupStats(md, plan[d]);
+      const S0 = lineupStats(md, plan[d]), P0 = winProb(md, S0.S, S0.V);
+      // dias de cenários: os totais são os do cenário médio (média e desvio a contar com todos os cenários)
+      const scen = md.scen ? scenLineups(md, plan[d]) : null;
+      const { S, V } = scen ? scenSV(md, scen) : S0;
       const ids = lineup.map(p => model.players[p].id);
       const res = {
         date: md.day.date, idx: md.day.idx,
         lineup: ids, lineupIdx: lineup,
-        P: winProb(md, S, V),
+        P: P0,
+        scen: scen ? scen.map(x => ({ teams: x.teams, p: x.p, P: x.P, lineup: x.lineup.map(p => model.players[p].id) })) : undefined,
         // feito: o total fixo e, se ficar no lineup, o que o do banco que entrou já fez (não está no total fixo)
         totals: md.objs.map((o, k) => ({ stat: o.stat, each: !!o.each, target: md.T[k], mu: S[k], sd: Math.sqrt(V[k]), known: md.offset[k] + lineup.reduce((t, p) => t + (md.live && md.live.benchIn && model.players[p].id === md.live.benchIn.in ? ((md.info[p] || [])[k] || {}).known || 0 : 0), 0) })),
         ceiling: ceilingOf(md, S, V),
@@ -1221,6 +1265,7 @@
     function tryReplace(i, x, y) {
       const s = slots[i], md = s.md, K = md.objs.length, S = st[i].S.slice(), V = st[i].V.slice();
       for (let k = 0; k < K; k++) { if (x >= 0) { S[k] -= md.mu[x][k]; V[k] -= md.v[x][k]; } if (y >= 0) { S[k] += md.mu[y][k]; V[k] += md.v[y][k]; } }
+      if (md.scen) for (let k = K; k < S.length; k++) { if (x >= 0) S[k] -= md.mu[x][k] || 0; if (y >= 0) S[k] += md.mu[y][k] || 0; }
       for (let k = K; k < V.length; k++) { if (x >= 0) V[k] -= md.v[x][k] || 0; if (y >= 0) V[k] += md.v[y][k] || 0; }
       return { i, S, V, p: winProb(md, S, V), x: AUX * auxOf(md, S) };
     }
@@ -1731,7 +1776,7 @@
     }
     return b > 0 ? Math.max(0.3, t / b) : 1;
   }
-  const api = { mateBoost, splitRatio, histModel, histBest, histEval, histSpread, histPortfolio, mapStat, STATS, STATUS, INJ_LABEL, injuryOn, buyScreen, buyRefine, buyRank, kOf, b2bFactor, lineupProb, bvnUpper, mvnUpper, rhoOf, minutesDisc, B2B_DEFAULT, QREM, matchup, statTerms, statValue, avgOf, formAvg, formInfo, setForm, alternativeSeeds, paintShare, normCdf, invNorm, poissonTail, impliedProb, devig, solveNormal, solvePoisson, playerDist, probAtLeast, buildModel, makeObjective, optimize, optimizeMulti, planGroup, transfersFor, bestSingleDay, planRun, teamsOn, gameOf, tipTime };
+  const api = { scenLineups, mateBoost, splitRatio, histModel, histBest, histEval, histSpread, histPortfolio, mapStat, STATS, STATUS, INJ_LABEL, injuryOn, buyScreen, buyRefine, buyRank, kOf, b2bFactor, lineupProb, bvnUpper, mvnUpper, rhoOf, minutesDisc, B2B_DEFAULT, QREM, matchup, statTerms, statValue, avgOf, formAvg, formInfo, setForm, alternativeSeeds, paintShare, normCdf, invNorm, poissonTail, impliedProb, devig, solveNormal, solvePoisson, playerDist, probAtLeast, buildModel, makeObjective, optimize, optimizeMulti, planGroup, transfersFor, bestSingleDay, planRun, teamsOn, gameOf, tipTime };
   root.FB = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
