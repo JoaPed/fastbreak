@@ -1591,7 +1591,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 41 e o mesmo código:', '· ok' if '// @version      41' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 42 e o mesmo código:', '· ok' if '// @version      42' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
@@ -3010,6 +3010,20 @@ with sync_playwright() as pw:
     pg.click('#sheetPanel button[data-action="goto"][data-tab="run"][data-sub="dias"]'); pg.wait_for_timeout(500)
     okM = 'A tua run' in sh and 'Prémios e vitórias' in sh and 'Perfil e Ajustes' in sh and pg.locator('#tab-run').is_visible() and not pg.locator('#t-run').is_visible()
     print('P perfil com a run:', sh[:160], '· abre a run:', pg.locator('#tab-run').is_visible(), '· ok' if okM else '· ERRO')
+    pg.close()
+
+    # Pz (30 nov): o leitor manda resultados grandes comprimidos (#fbranksz=, gzip): o site abre-os
+    import gzip as _gz
+    dZ = seeded(); TZ = dZ['tables']; TZ['members'].append({'user_id': 'u-eu', 'role': 'admin'}); TZ['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'})
+    zb = base64.urlsafe_b64encode(_gz.compress(json.dumps({'v': 1, 'sv': 25, 'do': ['pk'], 'at': '2026-10-29T13:00:00Z', 'accs': [], 'packs': PK}).encode())).decode().rstrip('=')
+    pg = new_page(b, dZ); pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    pg.goto('about:blank'); pg.goto('https://site.test/#fbranksz=' + zb); pg.wait_for_timeout(800)
+    if pg.locator('#auEmail').is_visible(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit')
+    pg.wait_for_timeout(4000)
+    nz = pg.evaluate("(() => { try { return (JSON.parse(localStorage.getItem('fb-packs') || 'null') || {list: []}).list.length; } catch (e) { return -1; } })()")
+    print('Pz leitura comprimida:', nz, '· ok' if nz == 2 else '· ERRO')
     pg.close()
 
     # Q (30 nov): NBA Cup com "TBD": o plano conta com os cenários de quem passa e guarda Moments para o dia; quem tem

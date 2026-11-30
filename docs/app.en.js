@@ -951,6 +951,7 @@ async function loadGroup() {
     q(sb.from('summaries').select('user_id,run_id,updated_at,prorun:share->prorun,pro:share->pro').neq('run_id', S.runId).order('updated_at', { ascending: false }).limit(40)).catch(() => []),
   ]);
   groupTierLabels(profiles || []);
+  await inflateHash();
   takeRanksHash();
   S.group = { profiles: profiles || [], summaries: (summaries || []).map(x => (x.share && S.alias.size ? Object.assign({}, x, { share: canonDeep(x.share, S.alias) }) : x)), members: members || [], chain: chain || [], loaded: true,
     older: (older || []).map(x => ({ prorun: x.prorun || (x.share && x.share.prorun) || null, pro: x.pro || (x.share && x.share.pro) || null })) };
@@ -982,6 +983,15 @@ try { S.ranksMine = JSON.parse(localStorage.getItem('fb-ranks') || 'null'); } ca
 const TS_FB = 'https://nbatopshot.com/fastbreak?league=nba';
 // endereço da pasta do site (funciona com e sem a barra no fim: …/fastbreak e …/fastbreak/)
 const siteBase = () => location.origin + (/\.[a-z]+$/i.test(location.pathname) ? location.pathname.replace(/[^/]*$/, '') : location.pathname.replace(/\/?$/, '/'));
+// o leitor pode mandar o resultado comprimido (#fbranksz=…, gzip, quando é grande): fica como #fbranks= antes de ler
+async function inflateHash() {
+  const m = location.hash.match(/fbranksz=([A-Za-z0-9_-]+)/); if (!m || typeof DecompressionStream === 'undefined') return;
+  try {
+    const bin = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    history.replaceState(null, '', location.pathname + location.search + '#fbranks=' + b64u.enc(JSON.parse(txt)));
+  } catch (e) { toast('Could not open the (compressed) reading.'); }
+}
 function takeRanksHash() {
   const m = location.hash.match(/fbranks=([A-Za-z0-9_-]+)/); if (!m) return;
   try {

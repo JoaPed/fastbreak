@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      41
+// @version      42
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,7 +24,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 41; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 42; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -283,16 +283,16 @@ async function readPacks() {
   say('A ler os packs…');
   const by = new Map(), add = list => (list || []).forEach(d => { if (d && d.id && !by.has(d.id)) by.set(d.id, d); });
   // à venda no mercado (os mais recentes primeiro) e os da loja que estão a decorrer
-  for (let off = 0; off < 480; off += 24) {
+  for (let off = 0; off < 6000; off += 24) { // todos os que têm packs à venda (até 250 páginas)
     let r = null; try { r = await call('DistributionService/SearchDistributions', { product: 'nba', hasPackListings: true, sortByOption: 'START_TIME', sortByDirection: 'DESC', limit: '24', offset: String(off) }); } catch (err) { if (!off) throw err; break; }
-    const L = (r && r.distributions) || []; add(L); if (L.length < 24) break;
+    const L = (r && r.distributions) || []; add(L); say('A procurar os packs… ' + by.size); if (L.length < 24) break;
   }
   try { const now = new Date().toISOString(); add(((await call('DistributionService/GetDistributions', { product: 'nba', isEnabled: true, byStartDateBefore: now, byEndDateAfter: now, byHasBuyback: false, limit: '200', includeFeaturedEditions: true })) || {}).distributions); } catch (err) {}
-  // todos (até 300; cada pack são 3 pedidos): primeiro os da loja a decorrer, depois os do mercado com mais à venda
+  // todos (cada pack são 3 pedidos): primeiro os da loja a decorrer, depois os do mercado com mais à venda
   const all = [...by.values()], open = d => Date.parse(d.endTime || 0) > Date.now() && Date.parse(d.startTime || 0) < Date.now();
   all.sort((a, b) => (open(b) - open(a)) || ((+b.packNumListed || 0) - (+a.packNumListed || 0)));
   const list = [];
-  const sel = all.slice(0, 300);
+  const sel = all;
   await pool(sel, async (d, i) => {
     say('A ler os packs… ' + (i + 1) + ' de ' + sel.length);
     const id = d.id, x = { id, t: d.title || '', img: imgOf(d), tier: d.tier || null, st: d.startTime || null, en: d.endTime || null, n: +d.numberOfPackSlots || null,
@@ -321,8 +321,8 @@ async function readPacks() {
       // a hipótese de sair pelo menos um Rare (ou melhor) e um Legendary (ou melhor) num pack, pelo que ainda falta sair
       x.pR = +(1 - noR).toFixed(4); x.pL = +(1 - noL).toFixed(4);
       x.evSlots = okSlots; x.slots = ((o && o.slots) || []).length;
-      // os melhores jogadores do pack: os 6 com o low ask mais alto (com o ASP, quantos havia e quantos faltam)
-      x.top = [...top.values()].sort((a, b) => b[3] - a[3]).slice(0, 6);
+      // os melhores jogadores do pack: os 5 com o low ask mais alto (com o ASP, quantos havia e quantos faltam)
+      x.top = [...top.values()].sort((a, b) => b[3] - a[3]).slice(0, 5);
       if (o && o.remainingPackCount != null) x.left = +o.remainingPackCount;
     } catch (err) { x.err = String(err.message || err).slice(0, 60); }
     list.push(x);
@@ -420,7 +420,15 @@ async function go() {
     // raridade e ASP das cartas que o grupo tem (vai pelo set de cada carta)
     if (want.has('pro') && Array.isArray(job.pro) && job.pro.length) { try { out.pro = await proMarket(job.pro, Array.isArray(job.prd) ? job.prd : []); } catch (err) { out.pro = { at: new Date().toISOString(), p: {}, err: String(err.message || err).slice(0, 80) }; } }
     if (want.has('ed') && Array.isArray(job.cs) && job.cs.length) { try { out.ed = await editions(job.cs); } catch (err) { out.ed = { at: new Date().toISOString(), p: {}, err: String(err.message || err).slice(0, 80) }; } }
-    const back = (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranks=' + B64.enc(out);
+    // resultados grandes (ex.: todos os packs) vão comprimidos (gzip) para o endereço de volta não ficar enorme
+    let back = (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranks=' + B64.enc(out);
+    if (back.length > 60000 && typeof CompressionStream !== 'undefined') {
+      try {
+        const buf = new Uint8Array(await new Response(new Blob([JSON.stringify(out)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+        let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+        back = (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranksz=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (e) {}
+    }
     const luN = (out.days || []).reduce((t, d) => t + Object.values(d.accs || {}).filter(a => a.lu && a.lu.length).length, 0);
     say('Feito: ' + [out.tr ? out.tr.done.length + ' Moments mandados' : '', want.has('ranks') || want.has('lu') ? out.accs.filter(x => x.found).length + ' contas na classificação' : '', want.has('lu') ? luN + ' lineups em ' + (out.days || []).length + ' dias' : '', out.picks ? out.picks.ev.length + ' picks' : out.picksErr ? 'picks: ' + out.picksErr : '', out.px ? 'preços de ' + Object.keys(out.px.p).length + ' jogadores' : '', out.ed ? 'cartas de ' + Object.keys(out.ed.p).length + ' jogadores' : '', out.pro ? 'preços do Pro de ' + Object.keys(out.pro.p).length + ' jogadores' : '', out.runs ? out.runs.map(r => (r.name || r.id) + ': ' + r.days.length + ' dias').join(', ') || 'nenhuma run Classic' : out.runErr ? 'run: ' + out.runErr : '', out.packs ? 'packs: ' + out.packs.list.length : out.packsErr ? 'packs: ' + out.packsErr : '', out.hist ? 'Historic: ' + out.hist.days.filter(d => d.lines && d.lines.length).length + ' dias jogados, ' + ((out.hist.days.find(d => d.players && d.players.length) || {}).players || []).length + ' lendas no próximo dia' : out.histErr ? 'Historic: ' + out.histErr : ''].filter(Boolean).join(', ') + '. A voltar ao site…');
     try { localStorage.removeItem('fb-lugares'); } catch (e) {}

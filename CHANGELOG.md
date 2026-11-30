@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — Leitor v42: lê todos os packs com algum à venda (sem limite) e manda o resultado comprimido quando é grande.
 - **João** — NBA Cup: o quadro mais limpo, com os logos das equipas e só o dia da run. Packs: para o grupo vai só um resumo (os 80 com mais valor), para o site não ficar pesado.
 - **João** — Run lida no Top Shot: um dia sem data ou com a data de outro já não se perde (fica no dia a seguir, pela ordem de fecho) e a leitura avisa quando isso acontece.
 - **João** — NBA Cup com cenários: o cartão mostra o quadro todo (quartos, meias e final, com dia e hora) e a hipótese de cada equipa; o plano conta com os cenários mais prováveis e guarda para as meias e a final os Moments que servem em mais (cada um gasta 1 uso), com o lineup de cada cenário. Toca numa equipa se tens a certeza que passa.

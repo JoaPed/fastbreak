@@ -3776,5 +3776,8 @@
  "<div class=\"cup-lbl\">Meia <span>": "<div class=\"cup-lbl\">Semi-final <span>",
  " · chegar à final</span></div><div class=\"cup-semi\">": " · reach the final</span></div><div class=\"cup-semi\">",
  "<div class=\"card pad cup-card\"><div class=\"cup-h\"><b>NBA Cup</b><span class=\"small muted\">": null,
- "final": "final"
+ "final": "final",
+ "gzip": null,
+ "#fbranks=": null,
+ "Não consegui abrir a leitura (comprimida).": "Could not open the (compressed) reading."
 }
