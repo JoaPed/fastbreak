@@ -148,6 +148,38 @@ def main():
     for (s, lado), g in x.groupby(['stat', 'lado_modelo']):
         if len(g) >= 10:
             linhas.append(f'| {s} | {lado} | {len(g)} | {(g.lucro_modelo > 0).mean() * 100:.0f}% | {g.lucro_modelo.mean() * 100:+.1f}% ± {g.lucro_modelo.std() / np.sqrt(len(g)) * 100:.1f} |')
+    # por odd do lado apostado (favorito < 2,0 < azarão)
+    x = x.assign(odd=np.where(x.lado_modelo == 'mais', x.odd_mais, x.odd_menos), p=np.where(x.lado_modelo == 'mais', x.p_modelo, 1 - x.p_modelo))
+    linhas += ['', 'Com o modelo e limiar de 5%, por odd (decimal) do lado apostado:', '', '| Odd | Apostas | Acertou | ROI |', '|---|---|---|---|']
+    for a, b in [(1, 1.6), (1.6, 1.8), (1.8, 2.0), (2.0, 2.3), (2.3, 3.0), (3.0, 99)]:
+        g = x[(x.odd >= a) & (x.odd < b)]
+        if len(g) >= 10:
+            linhas.append(f'| {a:.1f}–{b:.1f} | {len(g)} | {(g.lucro_modelo > 0).mean() * 100:.0f}% | {g.lucro_modelo.mean() * 100:+.1f}% ± {g.lucro_modelo.std() / np.sqrt(len(g)) * 100:.1f} |'.replace('–99.0', '+'))
+    # tamanho das apostas: banca de 100 unidades, dia a dia (as apostas do mesmo dia com a banca do início do dia)
+    linhas += ['', 'Tamanho das apostas (banca inicial 100, limiar 5%, máximo 5% da banca por aposta e 25% por dia):', '',
+               '| Regra | Apostado | Lucro | ROI | Banca no fim | Pior queda |', '|---|---|---|---|---|---|']
+    kelly = ((x.p * x.odd - 1) / (x.odd - 1)).clip(lower=0)
+    regras = {'1 unidade fixa': lambda b, r, k: 1.0,
+              '0,25% da banca': lambda b, r, k: 0.0025 * b,
+              '1% da banca': lambda b, r, k: 0.01 * b,
+              'Kelly ÷ 4': lambda b, r, k: min(0.05, k / 4) * b,
+              'Kelly ÷ 2': lambda b, r, k: min(0.05, k / 2) * b,
+              'Kelly inteiro': lambda b, r, k: min(0.05, k) * b}
+    x = x.assign(kelly=kelly).sort_values('data')
+    for nome_r, f in regras.items():
+        banca, topo, queda, total = 100.0, 100.0, 0.0, 0.0
+        for d, g in x.groupby('data'):
+            b0, ganho = banca, 0.0
+            sts = [max(0.0, f(b0, r, r.kelly)) for r in g.itertuples()]
+            esc = min(1.0, 0.25 * b0 / sum(sts)) if sum(sts) > 0 else 1.0  # nunca mais de 25% da banca num dia
+            for r, st_ in zip(g.itertuples(), sts):
+                st_ *= esc
+                total += st_
+                ganho += st_ * r.lucro_modelo
+            banca += ganho
+            topo = max(topo, banca)
+            queda = max(queda, (topo - banca) / topo)
+        linhas.append(f'| {nome_r} | {total:.0f} | {banca - 100:+.1f} | {(banca - 100) / total * 100:+.1f}% | {banca:.1f} | −{queda * 100:.0f}% |')
     top = x.sort_values('ev_modelo', ascending=False).head(8)
     linhas += ['', 'As maiores "vantagens" do modelo (para ver se são notícias que lhe faltavam):', '']
     for r in top.itertuples():
