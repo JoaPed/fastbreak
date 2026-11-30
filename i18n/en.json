@@ -3693,5 +3693,7 @@
  " w1": null,
  "<small>fora do plano</small>": "<small>not in the plan</small>",
  "<div class=\"legend\"><span><i class=\"ls s-on w3\"></i>no plano (mais escuro = pesa mais)</span><span><i class=\"ls s-u\"></i>usado</span>": "<div class=\"legend\"><span><i class=\"ls s-on w3\"></i>in the plan (darker = weighs more)</span><span><i class=\"ls s-u\"></i>used</span>",
- "<span><i class=\"ls s-ot\"></i>outra conta</span>": "<span><i class=\"ls s-ot\"></i>other account</span>"
+ "<span><i class=\"ls s-ot\"></i>outra conta</span>": "<span><i class=\"ls s-ot\"></i>other account</span>",
+ "Um pack vale muito a pena": "One pack is well worth it",
+ " packs valem muito a pena": " packs are well worth it"
 }

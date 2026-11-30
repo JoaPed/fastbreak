@@ -2965,21 +2965,22 @@ with sync_playwright() as pw:
         {'t': 'Pack Barato', 'price': 900, 'avail': 0, 'la': 1000, 'n': 3, 'ev': 400, 'tot': 5000, 'left': 1200, 'asp': 950, 'listed': 40, 'slots': 3, 'evSlots': 3, 'top': []},
         {'t': 'Pack Bom', 'img': 'https://site.test/icon-180.png', 'price': 1500, 'avail': 30, 'la': 2500, 'n': 5, 'ev': 3200, 'tot': 10000, 'left': 2500, 'asp': 2100, 'listed': 12, 'slots': 5, 'evSlots': 5,
          'top': [['LeBron James', 'Metallic Gold', 'MOMENT_TIER_LEGENDARY', 45000, 52000, 25, 7, 400]]}]}
-    dP = seeded(); dP['tables']['members'].append({'user_id': 'u-eu', 'role': 'admin'}); dP['tables']['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'}); pg = new_page(b, dP)
+    dP = seeded(); dP['tables']['members'].append({'user_id': 'u-eu', 'role': 'admin'}); dP['tables']['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'}); dP['tables']['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]; pg = new_page(b, dP)
     pg.add_init_script("try { localStorage.setItem('fb-packs', " + json.dumps(json.dumps(PK)) + "); } catch (e) {}")
     pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     tabs = [t for t in pg.locator('.tabbar .tab:visible').all_inner_texts()]
-    pg.click('#t-packs'); pg.wait_for_timeout(500)
-    names = pg.locator('#tab-packs .pk-card .pk-h b').all_inner_texts(); tags = pg.locator('#tab-packs .pk-card .tag').all_inner_texts()
-    good = pg.locator('#tab-packs .note.info').inner_text() if pg.locator('#tab-packs .note.info').count() else ''
-    pg.locator('#tab-packs .pk-card summary').first.click(); pg.wait_for_timeout(300)
-    more = ' '.join(pg.locator('#tab-packs .pk-card').first.inner_text().split())
+    note = ' '.join(pg.locator('#tab-hoje .pk-note').inner_text().split()) if pg.locator('#tab-hoje .pk-note').count() else ''
+    pg.click('#tab-hoje .pk-note'); pg.wait_for_timeout(600)
+    names = pg.locator('#tab-plantel .pk-card .pk-h b').all_inner_texts(); tags = pg.locator('#tab-plantel .pk-card .tag').all_inner_texts()
+    good = pg.locator('#tab-plantel .note.info').inner_text() if pg.locator('#tab-plantel .note.info').count() else ''
+    pg.locator('#tab-plantel .pk-card summary').first.click(); pg.wait_for_timeout(300)
+    more = ' '.join(pg.locator('#tab-plantel .pk-card').first.inner_text().split())
     pg.screenshot(path=str(shots / 'packs.png'), full_page=True)
-    okP = 'Run' not in tabs and 'Packs' in tabs and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
-    print('P packs:', tabs, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
+    okP = 'Run' not in tabs and 'Packs' not in tabs and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and 'Pack Bom' in good and 'Pack Barato' not in good and 'LeBron James' in more and 'por abrir' in more
+    print('P packs (Jogadores → Packs, aviso na Jornada):', tabs, '·', note, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
     pg.click('#meBtn'); pg.wait_for_timeout(400)
     sh = ' '.join(pg.locator('#sheetPanel').inner_text().split())
     pg.screenshot(path=str(shots / 'perfil.png'))

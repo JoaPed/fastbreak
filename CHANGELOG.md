@@ -4,7 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
-- **João** — Nova aba **Packs**: o leitor do Top Shot lê todos os packs (loja e mercado) e mostra quanto vale em média o que sai contra o preço, quantos faltam abrir e os melhores jogadores (low ask, ASP, quantos faltam). Destaca os que valem +30% e $5 ou mais. Leitor v41.
+- **João** — **Packs** (em Jogadores, ao lado de Comprar e Vender; aviso na Jornada quando algum vale muito a pena): o leitor do Top Shot lê todos os packs (loja e mercado) e mostra quanto vale em média o que sai contra o preço, quantos faltam abrir e os melhores jogadores (low ask, ASP, quantos faltam). Destaca os que valem +30% e $5 ou mais. Leitor v41.
 - **João** — A aba Run sai da barra de baixo: o botão do perfil abre a run em resumo (vitórias, prémios) e leva aos dias, à análise, às runs anteriores e aos Ajustes.
 - **João** — Jogadores: lista mais simples (sem os números de usos no topo nem as médias em cada jogador); ordenar e filtrar em dois menus; as bolinhas do plano mostram pela cor quanto o jogador pesa nesse dia.
 - **João** — Plano: com dois colegas de fora, a subida de um jogador já não se multiplica (o caso dos 4 dos Bulls); fica a maior.

@@ -8,7 +8,7 @@ const TEAMS = ['ATL','BOS','BKN','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU'
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const MO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const QLABEL = { 1: '1.º período', 2: '2.º período', 3: '3.º período', 4: '4.º período' };
-const TABS = ['hoje', 'run', 'plantel', 'packs', 'grupo', 'ajustes'];
+const TABS = ['hoje', 'run', 'plantel', 'grupo', 'ajustes'];
 const LIVE_STAT = { pts: 'points', reb: 'reboundsTotal', ast: 'assists', fg3: 'threePointersMade', stl: 'steals', blk: 'blocks', tov: 'turnovers', oreb: 'reboundsOffensive', dreb: 'reboundsDefensive', fgm: 'fieldGoalsMade', fga: 'fieldGoalsAttempted', fg3a: 'threePointersAttempted', ftm: 'freeThrowsMade', fta: 'freeThrowsAttempted', pip: 'pointsInThePaint' };
 // estatísticas que se podem escolher como objetivo à mão (as da blockchain entram sozinhas)
 const OBJ_STATS = ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk', 'oreb', 'dreb', 'tov', 'ast-tov', 'fgm', 'fga', 'fg3a', 'ftm', 'fta', 'pip', 'pts+reb', 'pts+ast', 'pts+reb+ast', 'stl+blk'];
@@ -38,7 +38,7 @@ const INJ_LABEL = FB.INJ_LABEL;
 const SUBS = {
   hoje: () => [['lineup', 'Lineup'], ['porque', 'Porquê'], ['comparar', 'Comparar']],
   run: () => [['premios', 'Prémios'], ['dias', 'Dias']].concat(S.multi ? [['contas', 'Contas']] : []).concat([['analise', 'Análise'], ['historico', 'Histórico']]),
-  plantel: () => [['plantel', 'Plantel'], ['forma', 'Forma'], ['lesoes', 'Lesões'], ['comprar', 'Comprar'], ['vender', 'Vender'], ['colecao', 'Coleção']],
+  plantel: () => [['plantel', 'Plantel'], ['forma', 'Forma'], ['lesoes', 'Lesões'], ['comprar', 'Comprar'], ['vender', 'Vender'], ['packs', 'Packs'], ['colecao', 'Coleção']],
   grupo: () => [['classif', 'Classificação'], ['lineups', 'Lineups'], ['emprestimos', 'Empréstimos']],
   ajustes: () => [['perfil', 'Perfil'], ['prefs', 'Preferências']].concat(S.role === 'admin' ? [['admin', 'Admin']] : []).concat([['dados', 'Dados']]),
 };
@@ -1928,7 +1928,6 @@ function render() {
   if (S.tab === 'hoje') renderHoje();
   if (S.tab === 'run') renderRun();
   if (S.tab === 'plantel') renderPlantel();
-  if (S.tab === 'packs') renderPacks();
   if (S.tab === 'grupo') renderGrupo();
   if (S.tab === 'ajustes' && !typingIn('tab-ajustes')) renderAjustes();
 }
@@ -3273,7 +3272,7 @@ function renderJornada(el) {
   const luAt = html.length; // o lineup vem logo a seguir ao placar (sem ter de descer)
   // por baixo do plantel: primeiro o que há para fazer, depois a dobradinha e o pick do dia
   if (isCur) html.push(todoCard(r, v, d, md, nd, live, tips));
-  if (isCur && !live) html.push(dobraCard(nd.date) + x10Card(nd.date) + picksCard());
+  if (isCur && !live) html.push(packsNote() + dobraCard(nd.date) + x10Card(nd.date) + picksCard());
   // ao vivo: o plano sugere mudar quem ainda não jogou
   if (live && d.live && (d.live.out.length || d.live.in.length || swapOpts(md, d, nd))) {
     const pSub = lineupP(md, d.live.submitted);
@@ -3961,10 +3960,17 @@ function groupPacks() {
 const PACK_GOOD = 0.3, PACK_GOOD_C = 500; // "vale muito a pena": +30% e pelo menos $5 a mais
 function packPrice(x) { const loja = x.price > 0 && (x.avail == null || x.avail > 0) && (!x.en || Date.parse(x.en) > Date.now()) ? x.price : null; return loja && (!x.la || loja <= x.la) ? { c: loja, w: 'loja' } : x.la > 0 ? { c: x.la, w: 'mercado' } : loja ? { c: loja, w: 'loja' } : null; }
 function packVal(x) { const pr = packPrice(x); if (!pr || !(x.ev > 0)) return null; const r = x.ev / pr.c - 1; return { pr, r, good: r >= PACK_GOOD && x.ev - pr.c >= PACK_GOOD_C }; }
-function renderPacks() {
-  const el = $('tab-packs'), P = groupPacks();
+// Jornada: um aviso só quando um pack lido nos últimos 3 dias vale muito a pena (+30% e $5); leva a Jogadores → Packs
+function packsNote() {
+  const P = groupPacks(); if (!P || Date.now() - Date.parse(P.at) > 3 * 864e5) return '';
+  const g = P.list.filter(x => (packVal(x) || {}).good); if (!g.length) return '';
+  return '<button class="note info pk-note" type="button" data-action="goto" data-tab="plantel" data-sub="packs"><span><b>' + (g.length === 1 ? 'Um pack vale muito a pena' : g.length + ' packs valem muito a pena') + '</b>: ' + g.slice(0, 2).map(x => esc(x.t)).join(', ') + '</span><span aria-hidden="true">›</span></button>';
+}
+// Jogadores → Packs (30 nov: era uma aba; passou para junto de Comprar e Vender)
+function packsHtml() {
+  const P = groupPacks();
   const btn = '<button class="btn primary small" type="button" data-action="ranks-go" data-do="pk">' + (P ? 'Ler outra vez' : 'Ler os packs') + '</button>';
-  if (!P) { el.innerHTML = '<div class="card pad"><h2 class="sec-h" style="margin:0 0 6px">Packs</h2><div class="small muted">Ainda ninguém do grupo leu os packs. O leitor abre o Top Shot com a tua sessão, lê todos os packs (na loja e no mercado) e volta.</div><div style="margin-top:10px">' + btn + '</div></div>'; return; }
+  if (!P) return '<div class="card pad"><h2 class="sec-h" style="margin:0 0 6px">Packs</h2><div class="small muted">Ainda ninguém do grupo leu os packs. O leitor abre o Top Shot com a tua sessão, lê todos os packs (na loja e no mercado) e volta.</div><div style="margin-top:10px">' + btn + '</div></div>';
   const L = P.list.map(x => Object.assign({ v: packVal(x) }, x)).sort((a, b) => ((b.v ? b.v.r : -9) - (a.v ? a.v.r : -9)));
   const good = L.filter(x => x.v && x.v.good);
   const pctS = r => (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + '%';
@@ -3977,7 +3983,7 @@ function renderPacks() {
       '<span class="small muted">' + [x.price ? 'loja ' + gcMoney(x.price) + (x.avail === 0 ? ' (esgotado)' : '') : '', x.la ? 'mercado ' + gcMoney(x.la) : '', x.n ? plural(x.n, 'Moment', 'Moments') : ''].filter(Boolean).join(' · ') + '</span>' +
       (x.ev ? '<span class="pk-ev"><span class="small muted">vale em média</span> <b class="num">' + gcMoney(x.ev) + '</b>' + (pr ? '<span class="small muted"> · paga-se ' + gcMoney(pr.c) + ' (' + pr.w + ')</span>' : '') + '</span>' : '') + '</span></summary>' +
       '<div class="pk-more small">' + [leftTxt(x), x.asp ? 'ASP do pack ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' à venda no mercado' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'valor com ' + x.evSlots + ' de ' + x.slots + ' posições (faltam preços)' : ''].filter(Boolean).join(' · ') + top(x) + '</div></details>'; };
-  el.innerHTML = '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + plural(P.list.length, 'pack', 'packs') + ' · lidos ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
+  return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + plural(P.list.length, 'pack', 'packs') + ' · lidos ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
     (good.length ? '<div class="note info"><b>Valem muito a pena</b> (+30% e $5 ou mais): ' + good.map(x => esc(x.t)).join(', ') + '.</div>' : '<div class="small muted pk-none">Nenhum vale muito mais do que custa (+30% e $5).</div>') +
     '<div class="card pk-list">' + L.map(card).join('') + '</div>' +
     '<div class="small muted pk-foot">Valor esperado = o low ask médio do que ainda pode sair em cada posição do pack. Toca num pack para ver os melhores jogadores.</div>';
@@ -4425,6 +4431,7 @@ function renderPlantel() {
   if (sub === 'lesoes') { if (typingField('plSub')) return; box.innerHTML = lesoesHtml(); injFilter(); return; }
   if (sub === 'comprar') { box.innerHTML = buyHtml(); return; }
   if (sub === 'vender') { if (typingField('plSub')) return; box.innerHTML = sellHtml(); sellFilter(); return; }
+  if (sub === 'packs') { box.innerHTML = packsHtml(); return; }
   if (sub === 'colecao') { box.innerHTML = collectionCard(false); return; }
   if (!S.runId || S.calcError) {
     box.innerHTML = collectionCard(false) + (S.calcError ? empty('Erro', S.calcError) : '');
