@@ -180,6 +180,20 @@ def main():
             topo = max(topo, banca)
             queda = max(queda, (topo - banca) / topo)
         linhas.append(f'| {nome_r} | {total:.0f} | {banca - 100:+.1f} | {(banca - 100) / total * 100:+.1f}% | {banca:.1f} | −{queda * 100:.0f}% |')
+    # poucas apostas por dia: só as N de mais valor (1 unidade cada)
+    linhas += ['', 'Só as N apostas de mais valor de cada dia (1 unidade cada):', '',
+               '| Por dia | Filtro | Apostas | Acertou | ROI | Lucro | Dias a ganhar |', '|---|---|---|---|---|---|---|']
+    filtros = {'todas as odds': lambda y: y.odd > 0,
+               'odd 1,5–3,0': lambda y: (y.odd >= 1.5) & (y.odd <= 3.0),
+               'sem desarmes e roubos': lambda y: ~y.stat.isin(['blk', 'stl']),
+               'valor até 25% (o resto é quase sempre notícia)': lambda y: y.ev_modelo <= 0.25}
+    for n in (1, 3, 5, 10):
+        for fn, f in filtros.items():
+            y = x[f(x)].sort_values('ev_modelo', ascending=False).groupby('data').head(n)
+            if len(y) < 10:
+                continue
+            dia = y.groupby('data').lucro_modelo.sum()
+            linhas.append(f'| {n} | {fn} | {len(y)} | {(y.lucro_modelo > 0).mean() * 100:.0f}% | {y.lucro_modelo.mean() * 100:+.1f}% ± {y.lucro_modelo.std() / np.sqrt(len(y)) * 100:.1f} | {y.lucro_modelo.sum():+.1f} | {(dia > 0).sum()}/{len(dia)} |')
     top = x.sort_values('ev_modelo', ascending=False).head(8)
     linhas += ['', 'As maiores "vantagens" do modelo (para ver se são notícias que lhe faltavam):', '']
     for r in top.itertuples():
