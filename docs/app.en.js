@@ -4051,7 +4051,7 @@ function packsNote() {
 // para o admin: quantos detalhes chegaram em cada pedido (e o 1.º erro), para ver se a leitura deu
 function packDiag(P) {
   if (S.role !== 'admin' || !P.diag) return '';
-  const nEv = P.list.filter(x => x.ev > 0).length, g = Object.entries(P.diag).map(([k, v]) => k + ' ' + v.ok + '/' + (v.ok + v.fail) + (v.fail && v.err ? ' (' + esc(v.err) + ')' : '') + (v.keys ? ' <span class="muted">[' + esc(v.keys) + ']</span>' : ''));
+  const nEv = P.list.filter(x => x.ev > 0).length, g = Object.entries(P.diag).map(([k, v]) => k + ' ' + v.ok + '/' + (v.ok + v.fail) + (v.fail && v.err ? ' (' + esc(v.err) + ')' : '') + (v.form ? ' <span class="muted">{' + esc(v.form) + '}</span>' : '') + (v.keys ? ' <span class="muted">[' + esc(v.keys) + ']</span>' : ''));
   return '<div class="note' + (nEv ? '' : ' warn') + ' small"><b>Reading' + (P.test ? ' (test)' : '') + '</b>: value for ' + nEv + ' of ' + P.list.length + ' packs. ' + g.join(' · ') + '</div>';
 }
 function packsHtml() {

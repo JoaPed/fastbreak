@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      43
+// @version      44
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,7 +24,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 43; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 44; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -54,7 +54,7 @@ const call = async (m, body, tries = 0, pub = !S.tok) => {
   if (!pub && [401, 403, 404].includes(r.status) && !/TransferNfts/.test(m)) return call(m, body, tries, true);
   // muitos pedidos seguidos: o Top Shot pode pedir para abrandar → espera e tenta outra vez (até 4 vezes)
   if ((r.status === 429 || r.status === 503) && tries < 4) { await wait(1500 * (tries + 1)); return call(m, body, tries + 1, pub); }
-  if (!r.ok) throw new Error(m.split('/').pop() + ' ' + r.status);
+  if (!r.ok) { let t = ''; if (r.status === 400) { try { const j = await r.json(); t = ' ' + String(j.message || j.code || '').slice(0, 60); } catch (e) {} } throw new Error(m.split('/').pop() + ' ' + r.status + t); }
   return r.json();
 };
 // ---- preços ----
@@ -283,7 +283,18 @@ async function readPacks(test) {
   // diagnóstico de cada pedido dos detalhes (quantos deram, o 1.º erro e os campos da 1.ª resposta): a API dos
   // detalhes ainda não está confirmada; com test só se leem os detalhes de 12 packs (para ver depressa se dá)
   const diag = {}, note = (k, ok, v) => { const g = diag[k] = diag[k] || { ok: 0, fail: 0 }; if (ok) { g.ok++; if (!g.keys && v && typeof v === 'object') g.keys = Object.keys(v).slice(0, 12).join(','); } else { g.fail++; if (!g.err) g.err = String((v && v.message) || v).slice(0, 80); } };
-  const dc = async (k, m, body) => { try { const r = await call(m, body); note(k, true, r); return r; } catch (err) { note(k, false, err); return null; } };
+  const forms = id => [{ product: 'nba', distributionId: id }, { distributionId: id }, { product: 'nba', id }, { id }, { product: 'nba', distributionIds: [id] }];
+  const good = {};
+  const dc = async (k, m, body) => {
+    const id = body.distributionId, extra = Object.assign({}, body); delete extra.distributionId;
+    const L = good[k] != null ? [good[k]] : forms(id).map((_, i) => i);
+    let last = null;
+    for (const i of L) {
+      try { const r = await call(m, Object.assign({}, forms(id)[i], extra)); if (good[k] == null) { good[k] = i; (diag[k] = diag[k] || { ok: 0, fail: 0 }).form = Object.keys(forms(id)[i]).join('+'); } note(k, true, r); return r; }
+      catch (err) { last = err; if (!/ 400/.test(String(err.message))) break; }
+    }
+    note(k, false, last); return null;
+  };
   say('A ler os packs…');
   const by = new Map(), add = list => (list || []).forEach(d => { if (d && d.id && !by.has(d.id)) by.set(d.id, d); });
   // à venda no mercado (os mais recentes primeiro) e os da loja que estão a decorrer
