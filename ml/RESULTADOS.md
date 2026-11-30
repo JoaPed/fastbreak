@@ -280,3 +280,35 @@ estatísticas (pontos +4,7 → +7,8; lançamentos tentados +5,7 → +10,6) e em 
 adversário não junta nada. É o máximo (usa quem faltou mesmo); no site viria do relatório de lesões. Atenção: o motor do
 site já sobe os colegas de quem está "Out" (mateBoost), por isso parte deste ganho o site já tem; ao ligar isto ao
 modelo é preciso não contar duas vezes.
+
+## 2026-11-30 · de mês a mês, 2023-12 a 2026-11 (501 dias de jogos)
+
+Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_10, minutos_5, minutos_epoca, por_minuto_epoca, dias_sem_jogar, casa, jogou_ontem, adversario_jogou_ontem, jogos_ultimos_7_dias, adversario_concede, adversario_ritmo, antecedencia, colegas_em_falta, tendencia_minutos, jogos_desde_paragem, irregularidade, colegas_fora_hoje, motor
+
+| Estatística | Previsões | Erro médio motor | Erro médio modelo | Desvio motor | Desvio modelo | Melhoria |
+|---|---|---|---|---|---|---|
+| pts | 219696 | 4.748 | 4.717 | 4.0747 | 3.8530 | +5.4% |
+| reb | 219696 | 1.955 | 1.946 | 1.7213 | 1.6437 | +4.5% |
+| ast | 219696 | 1.378 | 1.381 | 1.4803 | 1.4283 | +3.5% |
+| fg3 | 219696 | 0.903 | 0.913 | 1.2265 | 1.2013 | +2.1% |
+| fg3a | 219696 | 1.542 | 1.541 | 1.3515 | 1.3022 | +3.6% |
+| fgm | 219696 | 1.823 | 1.812 | 1.6339 | 1.5478 | +5.3% |
+| fga | 219696 | 2.904 | 2.864 | 1.9809 | 1.8446 | +6.9% |
+| ftm | 219696 | 1.346 | 1.355 | 1.9713 | 1.9287 | +2.2% |
+| fta | 219696 | 1.627 | 1.637 | 2.3006 | 2.2463 | +2.4% |
+| stl | 219696 | 0.718 | 0.723 | 1.1720 | 1.1487 | +2.0% |
+| blk | 219696 | 0.527 | 0.541 | 0.9568 | 0.9504 | +0.7% |
+| tov | 219696 | 0.909 | 0.907 | 1.2142 | 1.1771 | +3.1% |
+
+| Época | Previsões por estatística | Melhoria média |
+|---|---|---|
+| 2023-24 | 50175 | +1.8% |
+| 2024-25 | 71901 | +3.6% |
+| 2025-26 | 79177 | +4.1% |
+| 2026-27 | 18443 | +4.6% |
+
+| Antecedência | Previsões por estatística | Melhoria média |
+|---|---|---|
+| 1 dia(s) | 73712 | +4.3% |
+| 7 dia(s) | 73229 | +2.9% |
+| 13 dia(s) | 72755 | +3.2% |
