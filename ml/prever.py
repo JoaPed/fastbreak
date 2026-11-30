@@ -132,6 +132,21 @@ def main():
 
     t = pd.read_csv(AQUI / 'tabela.csv.gz', parse_dates=['data'])
     t = t[t.real.notna() & t.motor.notna() & (t.data <= corte)]
+    # guarda: antes de publicar, o modelo treinado até há 4 semanas tem de errar menos que o motor nessas 4 semanas
+    # (se não, não escreve o ficheiro e o site fica com as médias)
+    ini = corte - pd.Timedelta(days=28)
+    melh = []
+    for s in STATS:
+        a, b = t[(t.stat == s) & (t.data < ini)], t[(t.stat == s) & (t.data >= ini)]
+        if len(b) < 500:
+            continue
+        p = modelo().fit(a[ENTRADAS], a.real).predict(b[ENTRADAS])
+        melh.append(1 - dev(b.real, p) / dev(b.real, b.motor))
+        print(f'  guarda {s:5} {melh[-1] * 100:+.1f}%', flush=True)
+    if melh and np.mean(melh) <= 0:
+        print('guarda: o modelo não ganhou ao motor nas últimas 4 semanas (%+.1f%%); não escrevo previsões' % (np.mean(melh) * 100))
+        sys.exit(1)
+    print('guarda: melhoria média nas últimas 4 semanas %+.1f%%' % (np.mean(melh) * 100 if melh else 0), flush=True)
     F['ml'] = np.nan
     for s in STATS:
         a, b = t[t.stat == s], F.stat == s
@@ -145,7 +160,7 @@ def main():
     for r in F.itertuples():
         x = dias.setdefault(str(r.data.date()), {}).setdefault(ids[r.p], [1.0] * len(STATS))
         x[STATS.index(r.stat)] = round(float(r.f), 3)
-    out = {'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'corte': str(corte.date()), 'stats': STATS, 'dias': dias}
+    out = {'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'corte': str(corte.date()), 'guarda': round(float(np.mean(melh)) * 100, 1) if melh else None, 'stats': STATS, 'dias': dias}
     json.dump(out, open(destino, 'w'), separators=(',', ':'))
     print('escrito:', destino, '·', len(dias), 'dias ·', sum(len(x) for x in dias.values()), 'jogadores-dia')
 
