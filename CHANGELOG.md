@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-11-30
+- **João** — Modelo (ML): passa a saber quem falta a cada jogo (relatório de lesões da ESPN) e atualiza-se 3 vezes por dia (manhã, fim de tarde e antes dos jogos). Nos dias das runs ganhou mais dias: +1,6% contra +0,9% do modelo anterior.
 - **João** — Modelo (ML): a tarefa das previsões passa de ~1 h para ~15 min por dia (só junta os jogos novos ao treino).
 - **João** — Plano: nos dias que ainda não têm odds, as médias de cada jogador passam a ser corrigidas pelo modelo de machine learning (treinado com 5 épocas; descanso, viagens, adversário, colegas em falta, forma), que nos dias das nossas runs escolheu lineups que ganharam mais vezes. Atualiza-se todas as manhãs. Com odds, mandam as odds. Para voltar ao de antes: Ajustes → Preferências → Previsão dos dias sem odds → Só médias.
 

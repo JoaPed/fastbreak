@@ -312,3 +312,18 @@ Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_
 | 1 dia(s) | 73712 | +4.3% |
 | 7 dia(s) | 73229 | +2.9% |
 | 13 dia(s) | 72755 | +3.2% |
+
+### Dias ganhos com a coluna das lesões (37 dias das runs, 300 plantéis por dia)
+
+| Variante | Alvos reais | Alvos 0,97 × top 5 |
+|---|---|---|
+| Motor atual (com a subida pelos colegas) | 29,8% | 38,9% |
+| Modelo de agora, 1 dia | 30,7% (+0,9% ± 0,4) | 39,6% (+0,7% ± 0,5) |
+| **Modelo com lesões, 1 dia, motor com a subida** | **31,4% (+1,6% ± 0,6)** | **39,8% (+0,9% ± 0,6)** |
+| Modelo com lesões, 1 dia, sem a subida do motor | 30,3% (+0,5% ± 0,4) | 39,0% (+0,1% ± 0,5) |
+| Modelo com lesões, 7 dias, sem a subida do motor | 29,2% (−0,6% ± 0,5) | 38,1% (−0,8% ± 0,6) |
+
+**Leitura (30 nov):** com as lesões o modelo ganha mais dias (+1,6% contra +0,9% do modelo de agora). Ao contrário do
+que se pensava, tirar a subida do motor pelos colegas lesionados **piora**: as duas juntas ganham mais (o fator do
+modelo é sobre o motor sem essa subida, e a subida do motor é por jogador e por quem falta, mais fina). Fica: modelo
+com a coluna das lesões e o motor como está.

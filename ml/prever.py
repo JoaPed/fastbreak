@@ -50,9 +50,9 @@ def juntar_futuro(cal, eq, futuros, fora=None):
     """Põe os jogos que aí vêm no calendário e nos jogos de cada equipa (sem resultado), para as colunas de descanso e
     viagem saberem o jogo anterior de cada equipa. fora(equipa, data) = {jogador: minutos} dos habituais que vão faltar."""
     por_eq = {}
-    for d, casa, fora in futuros:
-        por_eq.setdefault(casa, []).append((d, fora, 1))
-        por_eq.setdefault(fora, []).append((d, casa, 0))
+    for d, casa, visit in futuros:
+        por_eq.setdefault(casa, []).append((d, visit, 1))
+        por_eq.setdefault(visit, []).append((d, casa, 0))
     for t, js in por_eq.items():
         js.sort()
         cal.setdefault(t, set()).update(d for d, _, _ in js)
@@ -122,9 +122,9 @@ def linhas_futuras(jogos, D, corte, futuros, fora=None):
     liga = {s: float(np.mean([x[s] for x in xs])) for s in STATS} if xs else {}
 
     por_eq = {}
-    for d, casa, fora in futuros:
-        por_eq.setdefault(casa, []).append((d, fora, 1))
-        por_eq.setdefault(fora, []).append((d, casa, 0))
+    for d, casa, visit in futuros:
+        por_eq.setdefault(casa, []).append((d, visit, 1))
+        por_eq.setdefault(visit, []).append((d, casa, 0))
     epoca = int(jogos.season.max())
     # a equipa de cada jogador é a do catálogo (apanha as trocas); no teste, a do último jogo antes do corte
     equipa_cat = {i: p[2] for i, p in enumerate(D['players'])}

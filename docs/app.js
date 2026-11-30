@@ -74,7 +74,7 @@ const mlOpts = () => {
   if (!mlOn || !mlFresh()) return null;
   if (mlMemo && mlMemo.src === S.ml && mlMemo.days === S.days) return mlMemo.out;
   const dias = {}; (S.days || []).forEach(d => { if (S.ml.dias[d.date]) dias[d.date] = S.ml.dias[d.date]; });
-  mlMemo = { src: S.ml, days: S.days, out: { stats: S.ml.stats, dias, lesoes: !!S.ml.lesoes } };
+  mlMemo = { src: S.ml, days: S.days, out: { stats: S.ml.stats, dias } };
   return mlMemo.out;
 };
 try { if (localStorage.getItem('fb-luview') === 'pessoa') S.luView = 'pessoa'; } catch (e) {}

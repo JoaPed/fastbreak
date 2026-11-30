@@ -94,6 +94,7 @@ até ao dia do corte.
 | `tendencia_minutos` | minutos dos últimos 3 jogos ÷ os da época |
 | `jogos_desde_paragem` | jogos desde que voltou de uma paragem de 10+ dias |
 | `irregularidade` | quanto varia nos últimos 10 jogos |
+| `colegas_fora_hoje` | minutos por jogo dos habituais que vão faltar a este jogo (no site: os "Out" do relatório de lesões; com mais de 1 dia, só os que já faltavam) |
 | `motor` | o que o motor atual previa (assim o modelo só aprende as correções) |
 
 ### Acrescentar uma coluna (exemplo)
