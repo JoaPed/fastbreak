@@ -258,3 +258,11 @@ NLL média: o modelo da dispersão fica +0.0057 melhor que o motor por jogo (pos
   Ganho pequeno (NLL −0,6% nos pontos); fica por agora a do motor (kOf). Voltar a ver com as lesões.
 - **Jogadores que se influenciam:** correlação dos erros entre colegas no mesmo jogo 0,00–0,05 e entre adversários
   0,01–0,03 (340 mil pares, 1 dia antes). Quase independentes: não compensa mexer no motor.
+
+## 2026-11-30 · medianas contra médias, motor e modelo (1 dia antes, desde out 2024)
+
+Melhoria do desvio contra o motor (média das 12 estatísticas): média da época −4,4% · mediana da época −43,5% ·
+média dos últimos 10 −5,9% · mediana dos últimos 10 −40,1% · **modelo +2,5%**. A mediana só ganha no erro absoluto
+das estatísticas raras (desarmes 0,43 contra 0,52), porque prevê muitas vezes 0 e isso costuma acertar; mas falha a
+probabilidade dos jogos grandes. Para um objetivo do Fast Break (soma de 5 jogadores ≥ alvo) o que se soma são as
+médias, não as medianas. Fica o modelo.
