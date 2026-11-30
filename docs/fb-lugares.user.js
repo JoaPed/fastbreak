@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      40
+// @version      41
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,12 +24,12 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 39; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 41; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
 // precisam da sessão: para essas espera que toques em Leaderboard (a página põe a autorização nos pedidos dela)
-const needTok = Array.isArray(job.do) && job.do.includes('tr');
+const needTok = Array.isArray(job.do) && (job.do.includes('tr') || job.do.includes('pk')); // os packs vão pela API com a sessão (a pública não foi testada)
 say(needTok ? 'Toca uma vez em <b>Leaderboard</b> (ou muda de separador) para eu começar…' : 'A começar…');
 // a sessão: o cabeçalho que a própria página põe nos pedidos à API (fica só aqui, em memória)
 const grab = (n, v) => { try { if (String(n).toLowerCase() === 'authorization' && v && !S.tok) { S.tok = String(v); go(); } } catch (e) {} };
@@ -266,6 +266,63 @@ async function latestRun(runs, test, prefix, back) {
 }
 // ---- Historic: lendas e Roster Points dos dias abertos, resultados simulados (e os 40 primeiros) dos dias fechados ----
 const H_KEYS = ['points', 'rebounds', 'assists', 'steals', 'blocks', 'turnovers', 'three_points_made', 'double_double', 'triple_double', 'field_goals_made', 'field_goals_att', 'offensive_rebounds'];
+// ---- packs (pedido do João, 30 nov): todos os packs do Top Shot (loja e mercado), o que falta sair e o que vale ----
+// DistributionService (notas/topshot-api.md, sonda de 18 nov). Valor esperado de um pack = soma, por posição no pack,
+// do low ask médio do que ainda pode sair nessa posição (cada Moment pesa pelo que falta dele). Para o site vão só
+// números públicos (preços, quantidades, nomes, a imagem do pack): nada da sessão.
+const cents = (o, k) => { // dinheiro de um campo: ...Cents em cêntimos; sem "Cents", em dólares (número ou texto)
+  if (!o) return null; const c = o[k + 'Cents']; if (c != null && c !== '' && isFinite(+c)) return Math.round(+c);
+  const v = o[k]; if (v == null || v === '') return null; if (typeof v === 'object') return cents(v, 'value') ?? cents(v, 'amount');
+  return isFinite(+v) ? Math.round(+v * 100) : null; };
+const imgOf = o => { // a 1.ª imagem que o objeto do pack traga (os nomes dos campos não são certos)
+  const seen = new Set(); let out = null;
+  const walk = (x, d) => { if (out || !x || d > 4 || seen.has(x)) return; if (typeof x === 'string') { if (/^https:\/\/[^\s"']+\.(png|jpe?g|webp|gif)(\?|$)/i.test(x)) out = x; return; } if (typeof x !== 'object') return; seen.add(x);
+    const ks = Object.keys(x).sort((a, b) => (/image|asset|art/i.test(b) ? 1 : 0) - (/image|asset|art/i.test(a) ? 1 : 0)); for (const k of ks) walk(x[k], d + 1); };
+  walk(o, 0); return out; };
+async function readPacks() {
+  say('A ler os packs…');
+  const by = new Map(), add = list => (list || []).forEach(d => { if (d && d.id && !by.has(d.id)) by.set(d.id, d); });
+  // à venda no mercado (os mais recentes primeiro) e os da loja que estão a decorrer
+  for (let off = 0; off < 240; off += 24) {
+    let r = null; try { r = await call('DistributionService/SearchDistributions', { product: 'nba', hasPackListings: true, sortByOption: 'START_TIME', sortByDirection: 'DESC', limit: '24', offset: String(off) }); } catch (err) { if (!off) throw err; break; }
+    const L = (r && r.distributions) || []; add(L); if (L.length < 24) break;
+  }
+  try { const now = new Date().toISOString(); add(((await call('DistributionService/GetDistributions', { product: 'nba', isEnabled: true, byStartDateBefore: now, byEndDateAfter: now, byHasBuyback: false, limit: '200', includeFeaturedEditions: true })) || {}).distributions); } catch (err) {}
+  // os da loja a decorrer e os do mercado com mais à venda (até 40: cada pack são 3 pedidos)
+  const all = [...by.values()], open = d => Date.parse(d.endTime || 0) > Date.now() && Date.parse(d.startTime || 0) < Date.now();
+  all.sort((a, b) => (open(b) - open(a)) || ((+b.packNumListed || 0) - (+a.packNumListed || 0)));
+  const list = [];
+  await pool(all.slice(0, 40), async (d, i) => {
+    say('A ler os packs… ' + (i + 1) + ' de ' + Math.min(40, all.length));
+    const id = d.id, x = { id, t: d.title || '', img: imgOf(d), tier: d.tier || null, st: d.startTime || null, en: d.endTime || null, n: +d.numberOfPackSlots || null,
+      price: cents(d, 'price'), la: cents(d, 'packLowAsk'), asp: cents(d, 'packAverageSalePrice'), last: cents(d, 'packLastPurchasePrice'), listed: +d.packNumListed || 0,
+      tot: +d.totalPackCount || null, avail: d.availableSupply != null ? +d.availableSupply : null };
+    try { const c = await call('DistributionService/GetDistributionContentSummary', { distributionId: id }); x.left = c.unopenedCount != null ? +c.unopenedCount : null; if (c.totalPackCount != null) x.tot = +c.totalPackCount; x.byT = c.remainingByTier || null; x.byT0 = c.originalCountsByTier || null; } catch (err) {}
+    // low ask e ASP de cada Moment do pack (só os que ainda faltam sair)
+    const ed = new Map();
+    try { const r = await call('DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }); ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
+    try {
+      const o = await call('DistributionService/GetDistributionPackOdds', { distributionId: id });
+      let ev = 0, okSlots = 0; const top = new Map();
+      for (const sl of (o && o.slots) || []) {
+        let w = 0, v = 0;
+        for (const e of sl.editions || []) {
+          const r = e.remainingCount != null ? +e.remainingCount : +e.count || 0, m = ed.get(e.editionId) || {}, la = m.la ?? cents(e, 'lowAsk');
+          if (r > 0 && la != null) { w += r; v += r * la; }
+          const k = e.editionId; if (k && la != null && !top.has(k)) top.set(k, [e.playerName || '', e.setName || '', e.tier || '', la, m.asp ?? null, m.tot ?? (+e.count || null), m.rem ?? (e.remainingCount != null ? +e.remainingCount : null), e.oneInX != null ? +e.oneInX : null]);
+        }
+        if (w > 0) { ev += v / w; okSlots++; }
+      }
+      if (okSlots) x.ev = Math.round(ev);
+      x.evSlots = okSlots; x.slots = ((o && o.slots) || []).length;
+      // os melhores jogadores do pack: os 6 com o low ask mais alto (com o ASP, quantos havia e quantos faltam)
+      x.top = [...top.values()].sort((a, b) => b[3] - a[3]).slice(0, 6);
+      if (o && o.remainingPackCount != null) x.left = +o.remainingPackCount;
+    } catch (err) { x.err = String(err.message || err).slice(0, 60); }
+    list.push(x);
+  });
+  return { v: 1, at: new Date().toISOString(), n: all.length, list };
+}
 async function readHist(withPx) {
   say('A ler o Historic…');
   let runs = [];
@@ -352,12 +409,14 @@ async function go() {
     if (want.has('picks')) { try { say('A ler os picks…'); out.picks = await picks(job.accs[0] && job.accs[0].a); } catch (err) { out.picksErr = String(err.message || err).slice(0, 80); } }
     // Historic: lendas de hoje e resultados dos dias que passaram (para sugerir a equipa)
     if (want.has('hist') || want.has('hpx')) { try { out.hist = await readHist(want.has('hpx')); } catch (err) { out.histErr = String(err.message || err).slice(0, 80); } }
+    // packs: os do Top Shot, o que falta sair e o valor esperado
+    if (want.has('pk')) { try { out.packs = await readPacks(); } catch (err) { out.packsErr = String(err.message || err).slice(0, 80); } }
     // raridade e ASP das cartas que o grupo tem (vai pelo set de cada carta)
     if (want.has('pro') && Array.isArray(job.pro) && job.pro.length) { try { out.pro = await proMarket(job.pro, Array.isArray(job.prd) ? job.prd : []); } catch (err) { out.pro = { at: new Date().toISOString(), p: {}, err: String(err.message || err).slice(0, 80) }; } }
     if (want.has('ed') && Array.isArray(job.cs) && job.cs.length) { try { out.ed = await editions(job.cs); } catch (err) { out.ed = { at: new Date().toISOString(), p: {}, err: String(err.message || err).slice(0, 80) }; } }
     const back = (job.back || 'https://joaped.github.io/fastbreak/') + '#fbranks=' + B64.enc(out);
     const luN = (out.days || []).reduce((t, d) => t + Object.values(d.accs || {}).filter(a => a.lu && a.lu.length).length, 0);
-    say('Feito: ' + [out.tr ? out.tr.done.length + ' Moments mandados' : '', want.has('ranks') || want.has('lu') ? out.accs.filter(x => x.found).length + ' contas na classificação' : '', want.has('lu') ? luN + ' lineups em ' + (out.days || []).length + ' dias' : '', out.picks ? out.picks.ev.length + ' picks' : out.picksErr ? 'picks: ' + out.picksErr : '', out.px ? 'preços de ' + Object.keys(out.px.p).length + ' jogadores' : '', out.ed ? 'cartas de ' + Object.keys(out.ed.p).length + ' jogadores' : '', out.pro ? 'preços do Pro de ' + Object.keys(out.pro.p).length + ' jogadores' : '', out.runs ? out.runs.map(r => (r.name || r.id) + ': ' + r.days.length + ' dias').join(', ') || 'nenhuma run Classic' : out.runErr ? 'run: ' + out.runErr : '', out.hist ? 'Historic: ' + out.hist.days.filter(d => d.lines && d.lines.length).length + ' dias jogados, ' + ((out.hist.days.find(d => d.players && d.players.length) || {}).players || []).length + ' lendas no próximo dia' : out.histErr ? 'Historic: ' + out.histErr : ''].filter(Boolean).join(', ') + '. A voltar ao site…');
+    say('Feito: ' + [out.tr ? out.tr.done.length + ' Moments mandados' : '', want.has('ranks') || want.has('lu') ? out.accs.filter(x => x.found).length + ' contas na classificação' : '', want.has('lu') ? luN + ' lineups em ' + (out.days || []).length + ' dias' : '', out.picks ? out.picks.ev.length + ' picks' : out.picksErr ? 'picks: ' + out.picksErr : '', out.px ? 'preços de ' + Object.keys(out.px.p).length + ' jogadores' : '', out.ed ? 'cartas de ' + Object.keys(out.ed.p).length + ' jogadores' : '', out.pro ? 'preços do Pro de ' + Object.keys(out.pro.p).length + ' jogadores' : '', out.runs ? out.runs.map(r => (r.name || r.id) + ': ' + r.days.length + ' dias').join(', ') || 'nenhuma run Classic' : out.runErr ? 'run: ' + out.runErr : '', out.packs ? 'packs: ' + out.packs.list.length : out.packsErr ? 'packs: ' + out.packsErr : '', out.hist ? 'Historic: ' + out.hist.days.filter(d => d.lines && d.lines.length).length + ' dias jogados, ' + ((out.hist.days.find(d => d.players && d.players.length) || {}).players || []).length + ' lendas no próximo dia' : out.histErr ? 'Historic: ' + out.histErr : ''].filter(Boolean).join(', ') + '. A voltar ao site…');
     try { localStorage.removeItem('fb-lugares'); } catch (e) {}
     setTimeout(() => { location.href = back; }, 900);
   } catch (err) { started = false; say('Não deu: ' + String(err.message || err).slice(0, 120) + '. Toca outra vez em <b>Leaderboard</b> para tentar de novo.'); S.tok = null; }

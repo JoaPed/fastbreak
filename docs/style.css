@@ -1480,3 +1480,41 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .note.so .so-s b { font-weight: 700; }
 .note.so .so-warn { color: var(--bad); font-size: 11px; margin-top: 2px; }
 .note.so .so-row.blk { opacity: .7; }
+
+/* Packs (30 nov) */
+.pk-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 2px 10px; }
+.pk-none { padding: 0 4px 10px; }
+.pk-list { overflow: hidden; }
+.pk-card { border-top: 1px solid var(--rule); } .pk-card:first-child { border-top: 0; }
+.pk-sum { display: flex; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; } .pk-sum::-webkit-details-marker { display: none; }
+.pk-img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; background: var(--surface-2); }
+.pk-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pk-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .pk-h b { overflow: hidden; text-overflow: ellipsis; }
+.pk-ev b { font-family: var(--font-display); font-size: 22px; font-weight: 800; }
+.pk-more { padding: 0 14px 12px 82px; color: var(--muted); }
+.pk-top-t { width: 100%; border-collapse: collapse; margin-top: 8px; color: var(--ink); font-size: 12.5px; }
+.pk-top-t th { text-align: right; font-weight: 600; color: var(--muted); padding: 3px 0 3px 8px; } .pk-top-t th:first-child, .pk-top-t td:first-child { text-align: left; padding-left: 0; }
+.pk-top-t td { text-align: right; padding: 4px 0 4px 8px; border-top: 1px solid var(--rule); }
+.pk-foot { padding: 8px 4px; }
+.tag { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.tag.g { background: var(--good-bg); color: var(--good); } .tag.b { background: var(--bad-bg); color: var(--bad); } .tag.n { background: var(--surface-2); color: var(--muted); }
+
+/* folha do perfil: a run em resumo (30 nov) */
+.me-top { display: flex; justify-content: space-between; align-items: baseline; }
+.me-rec { font-family: var(--font-display); font-size: 40px; font-weight: 800; line-height: 1.1; margin-top: 4px; }
+.me-rec .small { font-family: var(--font-body); font-size: 14px; font-weight: 500; }
+.me-prz { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.me-prz div { background: var(--surface-2); border-radius: 12px; padding: 9px 6px; text-align: center; display: flex; flex-direction: column; }
+.me-prz b { font-family: var(--font-display); font-size: 28px; line-height: 1.1; } .me-prz small { color: var(--muted); font-size: 12px; }
+.me-prz .c-good { color: var(--good); } .me-prz .c-warn { color: var(--warn); } .me-prz .c-bad { color: var(--bad); }
+.me-rows { margin-top: 8px; } .me-row { width: 100%; display: flex; justify-content: space-between; padding: 12px 2px; border: 0; border-top: 1px solid var(--rule); background: none; text-align: left; font-size: 15px; }
+.me-sep { height: 8px; }
+
+/* Plantel mais leve (30 nov): ordenar/mostrar em duas listas e as bolinhas com o peso do jogador no dia */
+.pl-tools2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 14px 6px; }
+.pl-sel select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.s-on.w1 { background: color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+.s-on.w2 { background: color-mix(in srgb, var(--accent) 75%, var(--surface)); }
+.s-on.w3 { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.s-g.w3 { border-color: color-mix(in srgb, var(--accent) 60%, var(--faint)); }

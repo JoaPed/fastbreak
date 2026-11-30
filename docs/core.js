@@ -469,13 +469,16 @@
       const f = s => {
         if (cache[s] != null) return cache[s];
         const c = (STATS[s] && STATS[s].ctx) || [0.2, 0.8], T = num(tot[s]) > 0 ? +tot[s] : LEAGUE_TOT[s];
-        let D = 0, P = 1;
+        // as subidas medidas (jogos sem cada colega) não se multiplicam: com dois colegas de fora ao mesmo tempo, os
+        // jogos "sem o A" e "sem o B" são quase os mesmos e multiplicar contava a mesma subida duas vezes (30 nov: Hield
+        // com Powell e Wilson de fora passava de 2,5 para 6,7 triplos). Fica a maior subida e a maior descida
+        let D = 0, up = 1, down = 1;
         for (const x of ds) {
           const a = avgOf(x.A, s), part = a && T > 0 ? a.v / T * (c[0] + c[1] * tier) : 0;
           const sp = splitRatio(p, x.A.id, s, 1 + part);
-          if (sp) P *= splitFactor(sp.R, x.out, x.frac); else D += x.d * part;
+          if (sp) { const g = splitFactor(sp.R, x.out, x.frac); if (g >= 1) up = Math.max(up, g); else down = Math.min(down, g); } else D += x.d * part;
         }
-        return (cache[s] = clamp(P * (1 + D), 0.6, 3.5));
+        return (cache[s] = clamp(up * down * (1 + D), 0.6, 3.5));
       };
       return { f, mates: ds.map(x => ({ id: x.A.id, out: x.out, frac: x.frac, split: !!splitRatio(p, x.A.id, 'pts') })) };
     }

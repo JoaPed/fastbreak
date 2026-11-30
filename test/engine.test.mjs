@@ -531,6 +531,14 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   ok('colega habitual fora: o titular sobe pouco, o suplente sobe mais, a outra equipa não mexe', near(fT, 1 + share * 0.33, 1e-6) && fS > fT + 0.1 && near(fS, 1 + share * (0.33 + 0.94 * (34 - 16) / 20), 1e-6) && near(mu(outM, 'out') / mu(base, 'out'), 1, 1e-9), [fT, fS]);
   const info = outM.days[0].info[outM.pIndex.get('sup')][0];
   ok('o efeito dos colegas fica à vista (para o "Porquê")', info.ctx && near(info.ctx.f, fS, 1e-6) && info.ctx.mates[0].id === 'star' && info.ctx.mates[0].out === 1 && !base.days[0].info[base.pIndex.get('sup')][0].ctx, info.ctx);
+  { // dois colegas de fora ao mesmo tempo, com a subida medida sem cada um: não se multiplicam (fica a maior)
+    const star2 = JSON.parse(JSON.stringify(star)); star2.id = 'star2';
+    const ro9 = JSON.parse(JSON.stringify(ro)); ro9.players.sup.avg.sem = { star: [8, 24, 14.4, 6, 2, 1, 0.5, 0.3, 5, 11, 1], star2: [8, 24, 14.4, 6, 2, 1, 0.5, 0.3, 5, 11, 1] };
+    const inj2 = Object.assign({}, inj, { star2: inj.star });
+    const one = FB.buildModel(rn, ro9, { days: {} }, {}, { now: NOW, teams, mates: { BOS: [star] }, injuries: inj });
+    const two = FB.buildModel(rn, ro9, { days: {} }, {}, { now: NOW, teams, mates: { BOS: [star, star2] }, injuries: inj2 });
+    ok('dois colegas de fora com subida medida: não se multiplicam', mu(one, 'sup') > mu(base, 'sup') * 1.05 && Math.abs(mu(two, 'sup') / mu(one, 'sup') - 1) < 1e-6, [mu(base, 'sup'), mu(one, 'sup'), mu(two, 'sup')]);
+  }
   // se as médias já foram feitas sem o colega (faltou a época toda), não há nada a acrescentar
   const ro2 = JSON.parse(JSON.stringify(ro)); ro2.players.sup.avg.sem = { star: [12] };
   const outAll = FB.buildModel(rn, ro2, { days: {} }, {}, { now: NOW, teams, mates: { BOS: [star] }, injuries: inj });

@@ -9,7 +9,7 @@ const TEAMS = ['ATL','BOS','BKN','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU'
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const QLABEL = { 1: 'Q1', 2: 'Q2', 3: 'Q3', 4: 'Q4' };
-const TABS = ['hoje', 'run', 'plantel', 'grupo', 'ajustes'];
+const TABS = ['hoje', 'run', 'plantel', 'packs', 'grupo', 'ajustes'];
 const LIVE_STAT = { pts: 'points', reb: 'reboundsTotal', ast: 'assists', fg3: 'threePointersMade', stl: 'steals', blk: 'blocks', tov: 'turnovers', oreb: 'reboundsOffensive', dreb: 'reboundsDefensive', fgm: 'fieldGoalsMade', fga: 'fieldGoalsAttempted', fg3a: 'threePointersAttempted', ftm: 'freeThrowsMade', fta: 'freeThrowsAttempted', pip: 'pointsInThePaint' };
 // estatísticas que se podem escolher como objetivo à mão (as da blockchain entram sozinhas)
 const OBJ_STATS = ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk', 'oreb', 'dreb', 'tov', 'ast-tov', 'fgm', 'fga', 'fg3a', 'ftm', 'fta', 'pip', 'pts+reb', 'pts+ast', 'pts+reb+ast', 'stl+blk'];
@@ -87,10 +87,10 @@ const LANG = (() => { try { return localStorage.getItem('fb-lang') === 'en' ? 'e
 function setLang(l) { try { localStorage.setItem('fb-lang', l); } catch (e) {} location.reload(); }
 // textos que estão no index.html (separadores, botões sem texto)
 function staticTexts() {
-  const tabs = { hoje: 'Matchday', run: 'Run', plantel: 'Players', grupo: 'Group', ajustes: 'Settings' };
+  const tabs = { hoje: 'Matchday', run: 'Run', plantel: 'Players', packs: 'Packs', grupo: 'Group', ajustes: 'Settings' };
   Object.entries(tabs).forEach(([k, label]) => { const b = $('t-' + k); if (b && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = label; });
   const lbl = (id, text) => { const e = $(id); if (e) e.setAttribute('aria-label', text); };
-  lbl('meBtn', 'Settings and profile');
+  lbl('meBtn', 'Your run, profile and settings');
   const nav = document.querySelector('.tabbar'); if (nav) nav.setAttribute('aria-label', 'Sections');
   const bg = document.querySelector('.sheet-bg'); if (bg) bg.setAttribute('aria-label', 'Close');
   const meta = $('runMeta'); if (meta && /carregar|Loading/.test(meta.textContent)) meta.textContent = 'Loading…';
@@ -939,6 +939,8 @@ function takeRanksHash() {
     S.pickNote = !d || !Array.isArray(d.accs) || (Array.isArray(d.do) && !d.do.includes('picks')) ? null : d.picks && Array.isArray(d.picks.ev) ? ' Picks: ' + d.picks.ev.length + ' games.' : d.picksErr ? ' Picks: failed (' + d.picksErr + ').' : (+d.sv || 0) < 8 ? ' Picks: the Top Shot script is old — if you use the automatic one (Tampermonkey/Userscripts), reinstall it or turn it off and use the bookmark.' : ' Picks: none open.';
     if (d && d.picks && Array.isArray(d.picks.ev)) { S.picksMine = d.picks; try { localStorage.setItem('fb-picks', JSON.stringify(d.picks)); } catch (e) {} delete d.picks; }
     if (d && d.hist && Array.isArray(d.hist.days)) { histTake(d.hist); delete d.hist; }
+    if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
+    else if (d && d.packsErr) S.pickNote = (S.pickNote || '') + ' Packs: failed (' + d.packsErr + ').';
     if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + plural(d.prorun.days.length, 'day', 'days') + ' with the rules.'; S.lastSummary = ''; delete d.prorun; }
     else if (d && d.histErr) S.pickNote = (S.pickNote || '') + ' Historic: failed (' + d.histErr + ').';
     if (d && d.ed && d.ed.p) { edTake(d.ed); S.edNew = { n: Object.keys(d.ed.p).length, err: d.ed.err || null }; delete d.ed; }
@@ -1365,7 +1367,7 @@ function publishSummary() {
     days, next_p: v.days[0] ? Math.round(v.days[0].P * 1000) / 1000 : null,
   };
   const share = shareDoc(), accs = accSummaries();
-  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
+  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {}, S.packsMine && S.packsMine.at && Date.now() - Date.parse(S.packsMine.at) < 3 * 864e5 ? { packs: S.packsMine } : {});
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
   if (key === S.lastSummary) return;
@@ -1927,6 +1929,7 @@ function render() {
   if (S.tab === 'hoje') renderHoje();
   if (S.tab === 'run') renderRun();
   if (S.tab === 'plantel') renderPlantel();
+  if (S.tab === 'packs') renderPacks();
   if (S.tab === 'grupo') renderGrupo();
   if (S.tab === 'ajustes' && !typingIn('tab-ajustes')) renderAjustes();
 }
@@ -3948,6 +3951,38 @@ function opUse(i) {
 }
 
 // ---- Run ----
+// ---------- Packs (30 nov): os packs do Top Shot, lidos pelo leitor (Ler os packs), com o valor esperado ----------
+try { S.packsMine = JSON.parse(localStorage.getItem('fb-packs') || 'null'); } catch (e) { S.packsMine = null; }
+// a leitura mais recente do grupo (a minha ou a partilhada por alguém)
+function groupPacks() {
+  const docs = [S.packsMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.packs)).filter(d => d && d.at && Array.isArray(d.list));
+  return docs.sort((p, q) => String(q.at).localeCompare(String(p.at)))[0] || null;
+}
+// quanto vale em média o que sai, contra o preço (na loja se ainda há, senão o low ask do mercado)
+const PACK_GOOD = 0.3, PACK_GOOD_C = 500; // "vale muito a pena": +30% e pelo menos $5 a mais
+function packPrice(x) { const loja = x.price > 0 && (x.avail == null || x.avail > 0) && (!x.en || Date.parse(x.en) > Date.now()) ? x.price : null; return loja && (!x.la || loja <= x.la) ? { c: loja, w: 'store' } : x.la > 0 ? { c: x.la, w: 'mercado' } : loja ? { c: loja, w: 'store' } : null; }
+function packVal(x) { const pr = packPrice(x); if (!pr || !(x.ev > 0)) return null; const r = x.ev / pr.c - 1; return { pr, r, good: r >= PACK_GOOD && x.ev - pr.c >= PACK_GOOD_C }; }
+function renderPacks() {
+  const el = $('tab-packs'), P = groupPacks();
+  const btn = '<button class="btn primary small" type="button" data-action="ranks-go" data-do="pk">' + (P ? 'Read again' : 'Read the packs') + '</button>';
+  if (!P) { el.innerHTML = '<div class="card pad"><h2 class="sec-h" style="margin:0 0 6px">Packs</h2><div class="small muted">Nobody in the group has read the packs yet. The reader opens Top Shot with your session, reads every pack (store and market) and comes back.</div><div style="margin-top:10px">' + btn + '</div></div>'; return; }
+  const L = P.list.map(x => Object.assign({ v: packVal(x) }, x)).sort((a, b) => ((b.v ? b.v.r : -9) - (a.v ? a.v.r : -9)));
+  const good = L.filter(x => x.v && x.v.good);
+  const pctS = r => (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + '%';
+  const leftTxt = x => x.tot ? (x.left != null ? plural(x.left, 'pack to open', 'packs to open') + ' of ' + x.tot.toLocaleString('en-GB') + ' (' + Math.round(100 * x.left / x.tot) + '%)' : x.tot.toLocaleString('en-GB') + ' packs') : '';
+  const top = x => (x.top || []).length ? '<table class="pk-top-t"><thead><tr><th>Best pulls</th><th>low ask</th><th>ASP</th><th>left</th></tr></thead><tbody>' + x.top.map(t => '<tr><td><b>' + esc(t[0]) + '</b><small class="muted"> ' + esc([t[1], String(t[2] || '').replace(/^MOMENT_TIER_/, '').toLowerCase()].filter(Boolean).join(' · ')) + '</small></td><td class="num">' + gcMoney(t[3]) + '</td><td class="num">' + (t[4] != null ? gcMoney(t[4]) : '—') + '</td><td class="num">' + (t[6] != null ? t[6] + (t[5] ? ' of ' + t[5] : '') : '—') + '</td></tr>').join('') + '</tbody></table>' : '';
+  const card = x => { const v = x.v, pr = packPrice(x);
+    const tag = v ? '<span class="tag ' + (v.good ? 'g' : v.r >= 0 ? 'n' : 'b') + '">' + pctS(v.r) + '</span>' : '<span class="tag n">no value</span>';
+    return '<details class="pk-card"><summary class="pk-sum">' + (x.img ? '<img class="pk-img" src="' + esc(x.img) + '" alt="" loading="lazy" width="56" height="56">' : '<span class="pk-img pk-noimg" aria-hidden="true"></span>') +
+      '<span class="pk-main"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span>' +
+      '<span class="small muted">' + [x.price ? 'store ' + gcMoney(x.price) + (x.avail === 0 ? ' (sold out)' : '') : '', x.la ? 'market ' + gcMoney(x.la) : '', x.n ? plural(x.n, 'Moment', 'Moments') : ''].filter(Boolean).join(' · ') + '</span>' +
+      (x.ev ? '<span class="pk-ev"><span class="small muted">worth on average</span> <b class="num">' + gcMoney(x.ev) + '</b>' + (pr ? '<span class="small muted"> · costs ' + gcMoney(pr.c) + ' (' + pr.w + ')</span>' : '') + '</span>' : '') + '</span></summary>' +
+      '<div class="pk-more small">' + [leftTxt(x), x.asp ? 'pack ASP ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' listed on the market' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'value from ' + x.evSlots + ' of ' + x.slots + ' slots (prices missing)' : ''].filter(Boolean).join(' · ') + top(x) + '</div></details>'; };
+  el.innerHTML = '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + plural(P.list.length, 'pack', 'packs') + ' · read ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
+    (good.length ? '<div class="note info"><b>Well worth it</b> (+30% and $5 or more): ' + good.map(x => esc(x.t)).join(', ') + '.</div>' : '<div class="small muted pk-none">None is worth much more than it costs (+30% and $5).</div>') +
+    '<div class="card pk-list">' + L.map(card).join('') + '</div>' +
+    '<div class="small muted pk-foot">Expected value = the average low ask of what can still be pulled in each pack slot. Tap a pack to see the best players.</div>';
+}
 function renderRun() {
   const el = $('tab-run');
   if (!guard(el, true)) return;
@@ -3998,6 +4033,19 @@ function runDaysHtml(r, v) {
   return '<div class="card"><div class="list-head"><h2>Days ' + helpBtn('dias') + '</h2><span class="small muted">' + recordTxt(r.wins, r.losses) + '</span></div><ul class="list">' + rows + '</ul></div>';
 }
 // Placar da run: vitórias e derrotas, e um aro por patamar de prémio com a probabilidade em palavras
+// o perfil (o J no canto, 30 nov): a run em resumo e o caminho para os dias, a análise, as runs anteriores e os Ajustes
+// (a aba Run saiu da barra de baixo; o que tinha fica aqui)
+function meSheet() {
+  const r = S.result ? mainResult() : null, v = r && r.normal, P = r ? r.prizes : [], left = r ? r.model.days.length : 0;
+  const tone = x => (x >= 0.6 ? 'good' : x >= 0.25 ? 'warn' : 'bad');
+  const head = r ? '<div class="me-run"><div class="me-top"><b>Your run</b><span class="small muted">' + (left ? plural(left, 'day to play', 'days to play') : 'run finished') + '</span></div>' +
+    '<div class="me-rec num">' + r.wins + '–' + r.losses + ' <span class="small muted">expected ' + f1(r.wins + v.expected) + ' wins</span></div>' +
+    (P.length ? '<div class="me-prz">' + P.map((p, i) => '<div><small>' + p.wins + ' wins</small><b class="num c-' + tone(v.prizeProbs[i]) + '">' + pct(v.prizeProbs[i]) + '</b>' + (p.label ? '<small>' + esc(p.label) + '</small>' : '') + '</div>').join('') + '</div>' : '') + '</div>' : '';
+  const row = (lab, tab, sub, extra) => '<button class="row me-row" type="button" data-action="goto" data-tab="' + tab + '"' + (sub ? ' data-sub="' + sub + '"' : '') + '><span>' + lab + '</span><span class="muted">' + (extra || '') + ' ›</span></button>';
+  const done = r ? r.wins + r.losses : 0;
+  openSheet(head + '<div class="me-rows">' + row('Prizes and wins', 'run', 'premios') + row('Days', 'run', 'dias', S.days.length ? S.days.length + ' · ' + done + ' played' : '') + row('Run analysis', 'run', 'analise') + row('Previous runs', 'run', 'historico') +
+    '<div class="me-sep"></div>' + row('Profile and Settings', 'ajustes') + '</div>');
+}
 function runBoard(r, v) {
   const left = r.model.days.length, P = r.prizes;
   const head = '<div class="hero-top"><span class="eyebrow">' + (S.multi ? esc(accLabel(S.acc)) : 'Your run') + ' ' + helpBtn('premios') + '</span><span class="small">' + (left ? plural(left, 'day to play', 'days to play') : 'run finished') + '</span></div>';
@@ -4412,16 +4460,9 @@ function renderPlantel() {
   const qq = norm(S.filter);
   const list = r.model.players.filter(p => !qq || norm(p.name).includes(qq) || p.team.toLowerCase().includes(qq));
   const ctx = { r, v, days, nd, planned, played, elsewhere, list };
-  const PV = S.plView;
-  const view3 = PV.mode === 'valor' ? plHeatHtml(ctx) : plListHtml(ctx);
-  const totalU = r.model.uses.reduce((a, b) => a + b, 0), totalP = Object.values(v.usage).reduce((a, b) => a + b, 0);
-  let usedTot = 0; Object.values(played).forEach(pl => { if (pl && pl.done) usedTot += (pl.lineup || []).length; });
-  const closed = Object.values(played).filter(pl => pl && pl.done).length;
-  body.innerHTML = accSwitch() +
-    '<div class="card"><div class="list-head"><h2>Uses' + (groupMode() ? ' · ' + esc(accLabel(S.acc)) : '') + ' ' + helpBtn('plantel') + '</h2></div>' +
-    '<div class="kv" style="padding:0 16px 12px"><div><div class="label">Used</div><div class="v num">' + usedTot + '</div><div class="small muted">' + plural(closed, 'day', 'days') + '</div></div><div><div class="label">Left</div><div class="v num">' + totalU + '</div><div class="small muted">' + ids.length + ' players</div></div><div><div class="label">In the plan</div><div class="v num">' + totalP + '</div><div class="small muted">until the end</div></div></div>' +
-    '<div class="seg pl-seg" role="group" aria-label="How to view the roster">' + [['plano', 'Plan by day'], ['valor', 'Value by day']].map(([k, l]) => '<button type="button" data-action="pl-view" data-v="' + k + '" aria-pressed="' + ((PV.mode === 'valor') === (k === 'valor')) + '">' + l + '</button>').join('') + '</div>' +
-    view3 + '</div>';
+  // (30 nov) uma lista só, mais leve: sem os totais de usos nem a vista "valor por dia" (a cor das bolinhas já diz o peso)
+  ctx.mdOf = new Map(r.model.days.map(m => [m.day.date, m])); ctx.size = ((r.model.days[0] || {}).size) || 5;
+  body.innerHTML = accSwitch() + '<div class="card">' + plListHtml(ctx) + '</div>';
 }
 // ---- Plantel: duas maneiras de ver (plano por dia, com as médias de cada jogador; valor por dia) ----
 S.plView = { mode: 'plano', sort: 'plano', filter: 'todos' };
@@ -4466,19 +4507,21 @@ function plFilter(ctx) {
   return { rows, counts, fk };
 }
 function plToolbar(counts, fk, withFilter) {
-  const PV = S.plView;
-  return '<div class="pl-tools"><div class="chips scroll" role="group" aria-label="Sort"><span class="chips-lbl">Sort</span>' + PL_SORTS.map(([k, l]) => '<button type="button" data-action="pl-sort" data-v="' + k + '" aria-pressed="' + (PV.sort === k) + '">' + l + '</button>').join('') + '</div>' +
-    (withFilter ? '<div class="chips scroll" role="group" aria-label="Show">' + PL_FILTERS.filter(([k]) => k === 'todos' || counts[k] || k === fk).map(([k, l]) => '<button type="button" data-action="pl-filter" data-v="' + k + '" aria-pressed="' + (fk === k) + '">' + l + ' <span class="cnt-s">' + counts[k] + '</span></button>').join('') + '</div>' : '') + '</div>';
+  const PV = S.plView, sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+  return '<div class="pl-tools2">' + sel('plSort', 'Sort', PL_SORTS.map(([k, l]) => [k, 'Sort: ' + l]), PV.sort) +
+    (withFilter ? sel('plFilt', 'Show', PL_FILTERS.filter(([k]) => k === 'todos' || counts[k] || k === fk).map(([k, l]) => [k, l + ' (' + counts[k] + ')']), fk) : '') + '</div>';
 }
 // os dias da run numa faixa de quadradinhos, alinhada com os números do cabeçalho: usado, no plano, na outra conta,
 // tem jogo, não joga
 function plDays(ctx, p) {
-  const { days, nd, planned, played, elsewhere } = ctx, set = planned[p.id] || new Set();
+  const { days, nd, planned, played, elsewhere } = ctx, set = planned[p.id] || new Set(), pi = ctx.r.model.pIndex.get(p.id), par = 1 / (ctx.size || 5);
+  // peso no dia: o que faz do alvo a dividir pela parte de um jogador (1/5): forte ≥ 1,2 · médio ≥ 0,8 · fraco
+  const lvl = day => { const md = ctx.mdOf && ctx.mdOf.get(day.date), sh = md && pi != null ? shareOf(md, pi) : null; return sh == null ? '' : sh / par >= 1.2 ? ' w3' : sh / par >= 0.8 ? ' w2' : ' w1'; };
   return '<span class="pl-days" style="--nd:' + days.length + '">' + days.map(day => {
     const pl = played[day.date], nx = nd && nd.date === day.date ? ' nx' : '', oth = (elsewhere[p.id] || {})[day.date];
     const k = pl && pl.done ? ((pl.lineup || []).includes(p.id) ? 'u' : 'p') : set.has(day.date) ? 'on' : oth ? 'ot' : FB.teamsOn(day).has(p.team) ? 'g' : 'n';
     const t = { u: 'used', on: 'in the plan', ot: oth ? 'plays for ' + oth.join(' and ') : '', g: 'has a game' }[k];
-    return '<span class="pc"' + (t ? ' title="Day ' + (day.idx + 1) + ': ' + esc(t) + '"' : '') + '><i class="s-' + k + nx + '"></i></span>';
+    return '<span class="pc"' + (t ? ' title="Day ' + (day.idx + 1) + ': ' + esc(t) + '"' : '') + '><i class="s-' + k + nx + (k === 'on' || k === 'g' ? lvl(day) : '') + '"></i></span>';
   }).join('') + '</span>';
 }
 const plDayHead = ctx => '<div class="pl-dhead" aria-hidden="true"><span class="pl-days" style="--nd:' + ctx.days.length + '">' + ctx.days.map((d, i) => '<span class="pc' + (ctx.nd && ctx.nd.date === d.date ? ' nx' : '') + '">' + (i + 1) + '</span>').join('') + '</span></div>';
@@ -4493,12 +4536,12 @@ function plListHtml(ctx) {
     const full = f.uses > 0 && f.plan >= f.uses, none = f.uses <= 0;
     return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
       '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (f.tier ? '<span class="tpill t-' + TIER_CLS[f.tier] + '">' + f.tier + '</span>' : '') + st + '</div>' +
-      '<div class="ps">' + teamTag(p.team) + ' · ' + plural(f.left.length, 'game', 'games') + ' left</div>' + (nextTxt ? '<div class="ps">' + nextTxt + '</div>' : '') + (f.sh != null ? fxHtml(p.id, nd, f.fStats.length ? f.fStats : ['pts']) : '') + '</div>' +
-      '<div class="pl-uses' + (none ? ' none' : full ? ' full' : '') + '"><b class="num">' + (f.uses >= UNL - 30 ? '∞' : f.uses) + '</b><span>' + (f.uses === 1 ? 'use' : 'uses') + '</span><small>' + (f.plan ? 'plan ' + f.plan : 'not in the plan') + (f.usedN ? ' · used ' + f.usedN : '') + '</small></div>' +
-      plDays(ctx, p) + (avgs ? '<div class="pl-avgs">' + avgs + '</div>' : '') + '</button></li>';
+      '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + '</div>' +
+      '<div class="pl-uses' + (none ? ' none' : full ? ' full' : '') + '"><b class="num">' + (f.uses >= UNL - 30 ? '∞' : f.uses) + '</b><span>' + (f.uses === 1 ? 'use' : 'uses') + '</span>' + (f.plan ? '' : '<small>not in the plan</small>') + '</div>' +
+      plDays(ctx, p) + '</button></li>';
   }).join('');
-  return plToolbar(counts, fk, true) + (items ? plDayHead(ctx) : '') + '<ul class="list pl-list">' + (items || '<li class="row small muted">No player with this filter.</li>') + '</ul>' +
-    '<div class="legend"><span><i class="ls s-u"></i>used</span><span><i class="ls s-on"></i>in the plan</span>' + (S.multi ? '<span><i class="ls s-ot"></i>on the other account</span>' : '') + '<span><i class="ls s-g"></i>has a game</span><span>▲▼ form over the last 5 games</span></div>';
+  return plToolbar(counts, fk, true) + '<ul class="list pl-list">' + (items || '<li class="row small muted">No player with this filter.</li>') + '</ul>' +
+    '<div class="legend"><span><i class="ls s-on w3"></i>in the plan (darker = weighs more)</span><span><i class="ls s-u"></i>used</span>' + (S.multi ? '<span><i class="ls s-ot"></i>other account</span>' : '') + '</div>';
 }
 // valor por dia: quanto do alvo de cada dia o jogador faz sozinho (mapa de calor); contorno = no plano
 function plHeatHtml(ctx) {
@@ -7973,6 +8016,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'auth-mode': renderAuth(b.dataset.mode); break;
     case 'logout': if (mineTimer) { clearTimeout(mineTimer); await saveNow(); } else await mineSaving; clearTimeout(sumTimer); await sb.auth.signOut(); S.session = null; S.role = null; S.profile = null; S.invite = null; closeSheet(); renderAuth(); break;
+    case 'me-sheet': meSheet(); break;
     case 'goto': closeSheet(); if (b.dataset.sub) setSub(b.dataset.tab, b.dataset.sub); setTab(b.dataset.tab); break;
     case 'sub': setSub(b.dataset.stab, b.dataset.sub); if (document.activeElement) document.activeElement.blur(); render(); window.scrollTo(0, 0); break;
     case 'acc-run': S.acc = b.dataset.acc; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; setSub('run', 'premios'); render(); window.scrollTo(0, 0); break;
@@ -8271,6 +8315,8 @@ document.addEventListener('change', async e => {
   if (t.id === 'jmode') { S.jmode = t.value; try { localStorage.setItem('fb-jmode', t.value); } catch (e2) {} t.blur(); S.hdCenter = true; renderHeader(); renderHoje(); return; }
   if (t.id === 'hMaxIn') { S.hmax = Math.max(0, +t.value || 0); try { localStorage.setItem('fb-hmax', String(S.hmax)); } catch (e2) {} t.blur(); S.hForce = true; renderHoje(); return; }
   if (t.id === 'gcRunSel') { S.gcRun = t.value; renderGrupo(); return; }
+  if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
+  if (t.id === 'plFilt') { setPlView({ filter: t.value }); return; }
   if (t.dataset && t.dataset.sellf) { const F = sellF(); F[t.dataset.sellf] = !!t.checked; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'runPick') { S.loading = true; render(); await loadRun(t.value); S.loading = false; t.blur(); compute(); render(); renderAjustes(); return; }
   if (t.id === 'chainPick') { const run = curRun(); if (await adminWrite(sb.from('runs').update({ chain_run_id: t.value || null }).eq('id', run.id), t.value ? 'Run linked to the blockchain.' : 'Link removed.')) { run.chain_run_id = t.value || null; await loadGroup(); schedule(); } return; }
