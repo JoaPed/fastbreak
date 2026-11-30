@@ -55,6 +55,16 @@ tarefa "Modelo (ML) - previsões" (GitHub, 07:41 UTC, ~15 min)  site
 - Testar no passado: `python3 ml/prever.py /tmp/ml.json --corte 2026-11-10` (treina só até esse dia e compara com
   o que aconteceu nos 14 dias seguintes).
 
+## Histórico e medir nas runs reais
+
+Cada manhã a tarefa guarda no ramo `ml-historico` o relatório de lesões da ESPN (`lesoes/`) e o que o motor e o
+modelo previam para os 14 dias seguintes (`previsoes/`). Para ver se o modelo está mesmo a ganhar:
+```
+git fetch origin ml-historico && git worktree add /tmp/hist origin/ml-historico
+python3 ml/medir.py /tmp/hist          # com --runs, só os dias das runs
+```
+As lesões guardadas servem, daqui a umas semanas, para treinar o modelo com quem vai faltar.
+
 ## As colunas (o que o modelo sabe)
 
 Estão todas em **`colunas.py`**, uma função por coluna, com uma linha a explicar. A regra: só pode usar o que já

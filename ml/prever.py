@@ -162,6 +162,15 @@ def main():
         x[STATS.index(r.stat)] = round(float(r.f), 3)
     out = {'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'corte': str(corte.date()), 'guarda': round(float(np.mean(melh)) * 100, 1) if melh else None, 'stats': STATS, 'dias': dias}
     json.dump(out, open(destino, 'w'), separators=(',', ':'))
+    hist = argumento('--historico')
+    if hist:  # para medir depois nas runs reais (ml/medir.py): o que o motor e o modelo previam, jogo a jogo
+        import gzip
+        from pathlib import Path
+        d = Path(hist) / 'previsoes'
+        d.mkdir(parents=True, exist_ok=True)
+        linhas = [[ids[r.p], str(r.data.date()), int(r.h), r.stat, round(float(r.motor), 3), round(float(r.ml), 3)] for r in F.itertuples()]
+        with gzip.open(d / (str((corte + pd.Timedelta(days=1)).date()) + '.json.gz'), 'wt') as f:
+            json.dump({'corte': str(corte.date()), 'colunas': ['jogador', 'data', 'h', 'stat', 'motor', 'modelo'], 'linhas': linhas}, f, separators=(',', ':'))
     print('escrito:', destino, '·', len(dias), 'dias ·', sum(len(x) for x in dias.values()), 'jogadores-dia')
 
     if corte_teste:  # medir: os jogos que houve mesmo depois do corte
