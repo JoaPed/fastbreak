@@ -6030,8 +6030,15 @@ async function runDays(x) {
     .sort((a, b) => String(a.locks || a.date || '').localeCompare(String(b.locks || b.date || '')));
   let prev = null, fixed = 0;
   const hasGames = async dt => { try { return (await espnBoard(dt)).some(g => g.away && g.home); } catch (e) { return true; } };
-  for (const d of L) {
-    if (prev && (!d.date || d.date <= prev)) { let t = addDaysISO(prev, 1); for (let k = 0; k < 4 && !(await hasGames(t)); k++) t = addDaysISO(t, 1); d.date = t; fixed++; }
+  for (let i = 0; i < L.length; i++) {
+    const d = L[i];
+    if (prev && (!d.date || d.date <= prev)) {
+      // até ao próximo dia que já tem data certa (pelo id), o primeiro com jogos; sem jogos à vista, o dia a seguir
+      const lim = (L.slice(i + 1).find(z => /\d{4}-\d{2}-\d{2}$/.test(String(z.id || ''))) || {}).date || '9999';
+      let t = addDaysISO(prev, 1), got = null;
+      for (let k = 0; k < 4 && t < lim && !got; k++) { if (await hasGames(t)) got = t; else t = addDaysISO(t, 1); }
+      d.date = got || addDaysISO(prev, 1); fixed++;
+    }
     if (d.date) prev = d.date;
   }
   return { days: L.filter(d => d.date), fixed, total: (x.days || []).length };
