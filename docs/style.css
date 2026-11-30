@@ -1520,3 +1520,8 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .s-g.w3 { border-color: color-mix(in srgb, var(--accent) 60%, var(--faint)); }
 .pk-note { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 0; margin-bottom: 12px; }
 .pk-tools { grid-template-columns: 1fr 1fr 1fr; padding: 0 0 10px; } .pk-tools select { font-size: 13px; }
+.cup-card { display: grid; gap: 10px; margin-bottom: 12px; } .cup-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cup-games { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cup-g { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.cup-t { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.cup-t.on { border-color: var(--ball); background: color-mix(in srgb, var(--ball) 12%, var(--surface)); box-shadow: inset 0 0 0 1px var(--ball); }
+.cup-t:disabled { cursor: default; opacity: .75; } .cup-t small { color: var(--muted); }

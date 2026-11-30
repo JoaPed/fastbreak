@@ -2995,6 +2995,29 @@ with sync_playwright() as pw:
     pg.click('#sheetPanel button[data-action="goto"][data-tab="run"][data-sub="dias"]'); pg.wait_for_timeout(500)
     okM = 'A tua run' in sh and 'Prémios e vitórias' in sh and 'Perfil e Ajustes' in sh and pg.locator('#tab-run').is_visible() and not pg.locator('#t-run').is_visible()
     print('P perfil com a run:', sh[:160], '· abre a run:', pg.locator('#tab-run').is_visible(), '· ok' if okM else '· ERRO')
+    # Q (30 nov): NBA Cup com "TBD": escolhe-se quem passa (por defeito a favorita); o plano conta com essas equipas
+    # a jogar com as médias normais; a escolha fica no plano e troca com um toque
+    dQ = seeded(); TQ = dQ['tables']; TQ['members'].append({'user_id': 'u-eu', 'role': 'admin'}); TQ['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'})
+    TQ['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
+    lastQ = TQ['run_days'][-1]
+    lastQ['date'] = '2026-12-08'; lastQ['games'] = [['TBD', 'TBD', '2026-12-09T00:30:00Z', 'espn:401999901'], ['TBD', 'TBD', '2026-12-09T03:00:00Z', 'espn:401999902']]
+    lastQ['objectives'] = [{'stat': 'pts', 'target': 60}]
+    pg = new_page(b, dQ); pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(4000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#tab-hoje button[data-action="hd"][data-date="2026-12-08"]'); pg.wait_for_timeout(2500)
+    card = ' '.join(pg.locator('#tab-hoje .cup-card').inner_text().split()) if pg.locator('#tab-hoje .cup-card').count() else ''
+    on0 = pg.locator('#tab-hoje .cup-card .cup-t.on').all_inner_texts()
+    lu0 = ' '.join(pg.locator('#tab-hoje .day-hero, #tab-hoje .card').first.inner_text().split())
+    pg.locator('#tab-hoje .cup-card').screenshot(path=str(shots / 'cup-escolha.png'))
+    # troca o quarto PHI–ATL para a que não estava escolhida
+    alt = pg.locator('#tab-hoje .cup-card .cup-g').first.locator('.cup-t:not(.on)'); tq = alt.get_attribute('data-t'); alt.click(); pg.wait_for_timeout(3000)
+    on1 = pg.locator('#tab-hoje .cup-card .cup-t.on').all_inner_texts()
+    saved = pg.evaluate("JSON.stringify((__FAKE_DB.tables.user_runs.find(x => x.user_id === 'u-eu') || {}).plan.cup || null)")
+    pills = pg.locator('#tab-hoje .pill.duv').all_inner_texts()
+    okQ = 'quem passa' in card and len(on0) == 4 and len(on1) == 4 and on0 != on1 and tq in saved and 'Cup' in pills and not any('%' in x for x in pills if x.startswith('Cup'))
+    print('Q NBA Cup escolhida:', card[:140], '·', [x.split()[0] for x in on0], '→', [x.split()[0] for x in on1], '· guardado', saved, '· ok' if okQ else '· ERRO')
     pg.close()
     b.close()
 

@@ -360,6 +360,9 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   const ix = (m, id) => m.pIndex.get(id), mu = (m, id) => m.days[0].mu[ix(m, id)][0];
   ok('NBA Cup: equipa candidata entra com a hipótese de jogar (média × 0,6)', Math.abs(mu(tbd, 'a') / mu(real, 'a') - 0.6) < 1e-9 && tbd.days[0].elig.includes(ix(tbd, 'a')) && tbd.days[0].info[ix(tbd, 'a')][0].cup === 0.6, [mu(tbd, 'a'), mu(real, 'a')]);
   ok('NBA Cup: a variância conta a hipótese de não jogar', tbd.days[0].v[ix(tbd, 'a')][0] > 0.6 * real.days[0].v[ix(real, 'a')][0]);
+  // a equipa escolhida para passar (1): as médias normais, como se o jogo já estivesse marcado, e com a marca da Cup
+  const pick = FB.buildModel(mk([['TBD', 'TBD', '2026-12-09T01:00:00Z', 'x']]), ro, { days: {} }, {}, { now: NOW, cup: { '2026-12-08': { BOS: 1 } } });
+  ok('NBA Cup: equipa escolhida para passar entra com as médias normais', Math.abs(mu(pick, 'a') / mu(real, 'a') - 1) < 1e-9 && pick.days[0].info[ix(pick, 'a')][0].cup === 1 && !pick.days[0].elig.includes(ix(pick, 'b')), [mu(pick, 'a'), mu(real, 'a')]);
   ok('NBA Cup: quem não é candidato não joga; sem opts.cup ninguém joga', !tbd.days[0].elig.includes(ix(tbd, 'c')) && !none.days[0].elig.length);
 }
 

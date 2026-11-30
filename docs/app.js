@@ -128,28 +128,45 @@ function matesMap() {
 }
 const addDaysISO = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 // NBA Cup 2026, fase a eliminar (ESPN, 30 nov): quartos a 4 e 5 dez (fora, casa), meias a 8 dez (vencedor do
-// quarto 0 contra o do 2, o 1 contra o 3) e final a 11 dez. Enquanto as meias e a final estão com "TBD", cada equipa
-// dos quartos entra nesses dias com a hipótese de lá chegar (odds do jogo, ou a diferença de pontos das equipas)
+// quarto 0 contra o do 2, o 1 contra o 3) e final a 11 dez. Enquanto as meias e a final estão com "TBD", cada um
+// escolhe quem acha que passa (por defeito a favorita; fica no plano: plan.cup = {qf: [4 equipas], sf: [2]}) e o
+// plano conta com essas equipas a jogar, com as médias normais. Um quarto que já acabou conta com quem ganhou.
 const CUP = { qf: [['PHI', 'ATL', '2026-12-04'], ['SAS', 'DAL', '2026-12-04'], ['BOS', 'DET', '2026-12-05'], ['MEM', 'POR', '2026-12-05']], sf: [[0, 2], [1, 3]], sfDate: '2026-12-08', fDate: '2026-12-11' };
-function cupWin(home, away, date) { // hipótese de a equipa da casa ganhar
+function cupWin(home, away, date) { // hipótese de a equipa da casa ganhar (1 ou 0 se o jogo já acabou)
   const M = ((S.gOdds || {})[date] || {}).m || {}, g = M[away + '@' + home];
-  if (g && g.pHome > 0) return g.pHome;
+  if (g && (g.done ? g.pHome === 0 || g.pHome === 1 : g.pHome > 0)) return g.pHome;
   const net = t => { const x = (S.teams || {})[t] || {}; return (+((x.scored || {}).pts) || 0) - (+((x.allowed || {}).pts) || 0); };
   return FB.normCdf((net(home) - net(away) + 2.5) / 12);
 }
-function cupOpts() {
-  const tbd = d => (d.games || []).length && (d.games || []).every(g => Array.isArray(g) && (g[0] === 'TBD' || g[1] === 'TBD'));
-  const days = (S.days || []).filter(d => (d.date === CUP.sfDate || d.date === CUP.fDate) && tbd(d)); if (!days.length) return null;
-  // odds e resultados dos quartos (a ESPN dá as odds poucos dias antes; até lá, a diferença de pontos das equipas)
+const cupTbd = d => !!(d && (d.games || []).length && (d.games || []).every(g => Array.isArray(g) && (g[0] === 'TBD' || g[1] === 'TBD')));
+// o quadro: em cada jogo as duas equipas, a hipótese da equipa da casa, se já acabou e quem passa (a escolhida)
+function cupBracket() {
+  const pk = (S.mine && S.mine.plan && S.mine.plan.cup) || {};
   [...new Set(CUP.qf.map(q => q[2]))].forEach(dt => { if (!(S.gOdds || {})[dt] && dt <= addDaysISO(todayET(), 3)) loadGameOdds(dt); });
-  // quem passa cada quarto: o resultado (se o jogo já acabou e o dia fechou com o placar) ou a hipótese
-  const qf = CUP.qf.map(([a, h, date]) => { const ph = cupWin(h, a, date); return { [h]: ph, [a]: 1 - ph }; });
-  const sfP = {}; CUP.sf.forEach(([i, j]) => { const A = qf[i], B = qf[j];
-    Object.keys(A).forEach(a => { sfP[a] = A[a] * Object.keys(B).reduce((t, b) => t + B[b] * cupWin(a, b, CUP.sfDate), 0); });
-    Object.keys(B).forEach(b => { sfP[b] = B[b] * Object.keys(A).reduce((t, a) => t + A[a] * cupWin(b, a, CUP.sfDate), 0); }); });
-  const out = {}, r = x => Math.round(x * 1000) / 1000;
-  days.forEach(d => { const m = d.date === CUP.sfDate ? Object.assign({}, ...qf) : sfP; out[d.date] = Object.fromEntries(Object.entries(m).map(([t, p]) => [t, r(p)])); });
+  const qf = CUP.qf.map(([a, h, date], i) => {
+    const M = ((S.gOdds || {})[date] || {}).m || {}, g = M[a + '@' + h], done = !!(g && g.done && (g.pHome === 0 || g.pHome === 1)), ph = cupWin(h, a, date), fav = ph >= 0.5 ? h : a;
+    return { i, a, h, ph, done, w: done ? (ph === 1 ? h : a) : [a, h].includes((pk.qf || [])[i]) ? pk.qf[i] : fav };
+  });
+  const sf = CUP.sf.map(([i, j], k) => { const a = qf[i].w, h = qf[j].w, ph = cupWin(h, a, CUP.sfDate), fav = ph >= 0.5 ? h : a;
+    return { i: k, a, h, ph, done: false, w: [a, h].includes((pk.sf || [])[k]) ? pk.sf[k] : fav }; });
+  return { qf, sf };
+}
+function cupOpts() {
+  const days = (S.days || []).filter(d => (d.date === CUP.sfDate || d.date === CUP.fDate) && cupTbd(d)); if (!days.length) return null;
+  const B = cupBracket(), out = {};
+  days.forEach(d => { out[d.date] = Object.fromEntries((d.date === CUP.sfDate ? B.qf : B.sf).map(g => [g.w, 1])); });
   return out;
+}
+// Jornada, nos dias da Cup ainda com "TBD": quem achas que passa (um toque troca e o plano refaz-se)
+function cupCard(date) {
+  const day = (S.days || []).find(d => d.date === date);
+  if (!(date === CUP.sfDate || date === CUP.fDate) || !cupTbd(day)) return '';
+  const B = cupBracket(), lvl = date === CUP.sfDate ? 'qf' : 'sf', L = B[lvl];
+  const btn = (g, t) => { const p = t === g.h ? g.ph : 1 - g.ph, on = g.w === t;
+    return '<button type="button" class="cup-t' + (on ? ' on' : '') + '" data-action="cup-pick" data-l="' + lvl + '" data-i="' + g.i + '" data-t="' + t + '"' + (g.done ? ' disabled' : '') + ' aria-pressed="' + on + '">' + teamTag(t) + '<small class="num">' + (g.done ? (on ? 'passou' : 'fora') : pct(p)) + '</small></button>'; };
+  return '<div class="card pad cup-card"><div class="cup-h"><b>NBA Cup: quem passa?</b><span class="small muted">' + (lvl === 'qf' ? 'quartos' : 'meias') + '</span></div>' +
+    '<div class="cup-games">' + L.map(g => '<div class="cup-g">' + btn(g, g.a) + '<span class="muted small">vs</span>' + btn(g, g.h) + '</div>').join('') + '</div>' +
+    '<div class="small muted">O plano conta com as escolhidas a jogar ' + (lvl === 'qf' ? 'as meias' : 'a final') + ' (por defeito, a favorita). A % é a hipótese de passar.' + (lvl === 'sf' ? (S.days.some(d => d.date === CUP.sfDate) ? ' Quem chega às meias escolhe-se no dia ' + (S.days.findIndex(d => d.date === CUP.sfDate) + 1) + '.' : '') : '') + '</div></div>';
 }
 const engOpts = () => { const h = S.mine && S.mine.plan && S.mine.plan.hint, pr = prioAcc(); return Object.assign({ teams: S.teams, injuries: S.injuries, mates: matesMap(), prevGames: S.prevGames || {}, b2b: b2bOn, rested: restedMap(), ml: mlOpts(), cup: cupOpts() }, h && h.acc && h.run === S.runId ? { hint: h.acc } : {}, pr ? { accWeights: { [pr]: PRIO_W } } : {}); };
 // prioridade entre contas (com smurfs): a conta escolhida, ou a mais bem classificada na Geral (Automática); cada
@@ -461,7 +478,7 @@ function partBasis(p, part, md, id, opp) {
 }
 function playBasis(info) {
   const j = info.injury, pp = pPlayOf(info);
-  if (info.cup != null) return '<b>Disponibilidade</b>: ' + pct(pp) + ' de jogar — NBA Cup: a equipa dele só joga este dia se passar a eliminatória anterior (' + pct(info.cup) + ', pelas odds ou pela diferença de pontos das equipas).';
+  if (info.cup != null) return '<b>NBA Cup</b>: a equipa dele só joga este dia se passar a eliminatória anterior. O plano conta com ela porque a escolheste (ou é a favorita) no cartão da Cup.';
   if (j && !j.ignored && j.risk) return '<b>Disponibilidade</b>: ' + pct(pp) + ' de jogar — relatório de lesões: ' + esc((INJ_LABEL[j.rec.status] || '').toLowerCase()) + (j.rec.detail ? ' (' + esc(j.rec.detail) + ')' : '') + '. O plano conta com ele a jogar (100%), porque dá para o trocar até ao jogo se ficar de fora.';
   if (j && !j.ignored && j.status) return '<b>Disponibilidade</b>: ' + pct(pp) + ' de jogar — relatório de lesões: ' + esc((INJ_LABEL[j.rec.status] || '').toLowerCase()) + (j.rec.detail ? ' (' + esc(j.rec.detail) + ')' : '') + (j.k === 0 ? ', para o próximo jogo dele.' : ', no ' + (j.k + 1) + '.º jogo dele a contar de agora.') + (info.status !== j.status ? ' Puseste-o como ' + esc(STATUS[info.status].label.toLowerCase()) + ' no plantel: conta o pior.' : '');
   if (info.status !== 'ok') return '<b>Disponibilidade</b>: ' + pct(pp) + ' de jogar (estado "' + esc(STATUS[info.status].label) + '" posto por ti no plantel).';
@@ -1740,7 +1757,7 @@ const liveOn = date => { const l = liveDoc(date); return !!(l && l.active); };
 function view() { const r = S.result; return r ? r.normal : null; }
 function opp(team, day) {
   const g = FB.gameOf(day, team);
-  if (!g) return 'sem jogo';
+  if (!g) { const c = (cupOpts() || {})[day && day.date]; return c && c[team] ? 'NBA Cup, se passar' : 'sem jogo'; }
   return (g[0] === team ? '@ ' + g[1] : 'vs ' + g[0]) + (g[2] ? ' · ' + hm(g[2]) : '');
 }
 // dúvida no próximo jogo (dia a dia): o plano conta com ele, mas pode ficar de fora
@@ -3275,6 +3292,7 @@ function renderJornada(el) {
   const luAt = html.length; // o lineup vem logo a seguir ao placar (sem ter de descer)
   // por baixo do plantel: primeiro o que há para fazer, depois a dobradinha e o pick do dia
   if (isCur) html.push(todoCard(r, v, d, md, nd, live, tips));
+  html.push(cupCard(nd.date));
   if (isCur && !live) html.push(packsNote() + dobraCard(nd.date) + x10Card(nd.date) + picksCard());
   // ao vivo: o plano sugere mudar quem ainda não jogou
   if (live && d.live && (d.live.out.length || d.live.in.length || swapOpts(md, d, nd))) {
@@ -3339,7 +3357,7 @@ function renderJornada(el) {
     // com a probabilidade de jogar que o plano usa (Provável 90%, Pouco provável 25%…)
     const ppct = k => (STATUS[k] && STATUS[k].play > 0 && STATUS[k].play < 1 ? ' ' + Math.round(STATUS[k].play * 100) + '%' : '');
     let stp = info.status !== 'ok' ? '<span class="pill ' + info.status + '">' + (info.status === 'dout' ? '⚠ ' : '') + esc(STATUS[info.status].label) + ppct(info.status) + '</span>' : '';
-    if (info.cup != null) stp += '<span class="pill duv" title="NBA Cup: a equipa ainda tem de passar a eliminatória anterior">Cup ' + pct(info.cup) + '</span>';
+    if (info.cup != null) stp += '<span class="pill duv" title="NBA Cup: conta com a equipa a passar (escolhes no cartão da Cup)">Cup</span>';
     let rl = '';
     if (!live && riskOf(md, id)) { const sb = riskSub(md, nd, d.lineup, id);
       stp += '<span class="pill duv risk" title="' + esc((INJ_LABEL[info.injury.rec.status] || '') + ': conta como se jogasse; se ficar de fora, troca-o antes do jogo') + '">⚠ ' + esc(INJ_LABEL[info.injury.rec.status] || 'Dúvida') + ppct(INJ_PILL[info.injury.rec.status] || 'duv') + '</span>';
@@ -8075,6 +8093,8 @@ document.addEventListener('click', async e => {
     case 'h-reset': S.hsel[b.dataset.day] = { fix: [], ban: [] }; hSave(); renderHoje(); break;
     case 'h-card': hCardSheet(b.dataset.day, id); break;
     case 'prio': S.mine.plan.prio = b.dataset.v; saveMine(); schedule(); renderAjustes(); toast('Prioridade guardada: o plano foi refeito.'); break;
+    // NBA Cup: quem passa (o plano conta com essas equipas nos dias com "TBD")
+    case 'cup-pick': { if (!S.mine) break; const c = (S.mine.plan.cup = S.mine.plan.cup || {}), L = (c[b.dataset.l] = (c[b.dataset.l] || []).slice()); L[+b.dataset.i] = b.dataset.t; saveMine(); schedule(); render(); toast(b.dataset.t + ' passa: o plano foi refeito.'); break; }
     case 'hold-undo': holdUndoSheet(b.dataset.acc, b.dataset.date, b.dataset.i); break;
     case 'hold-undo-ok': holdUndoOk(b.dataset.acc, b.dataset.date, b.dataset.i); break;
     case 'op-pick': opPick(id); break;

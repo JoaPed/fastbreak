@@ -3725,5 +3725,21 @@
  "<div class=\"small muted pk-none\">Nenhum pack com estes filtros.</div>": "<div class=\"small muted pk-none\">No packs with these filters.</div>",
  "<button class=\"btn link small buy-more-link\" type=\"button\" data-action=\"goto\" data-tab=\"mercado\" data-sub=\"comprar\">Ver mais compras ›</button>": "<button class=\"btn link small buy-more-link\" type=\"button\" data-action=\"goto\" data-tab=\"mercado\" data-sub=\"comprar\">See more buys ›</button>",
  "Mercado": "Market",
- "Sem limite": "No limit"
+ "Sem limite": "No limit",
+ "qf": null,
+ "sf": null,
+ "passou": "through",
+ "<div class=\"card pad cup-card\"><div class=\"cup-h\"><b>NBA Cup: quem passa?</b><span class=\"small muted\">": "<div class=\"card pad cup-card\"><div class=\"cup-h\"><b>NBA Cup: who goes through?</b><span class=\"small muted\">",
+ "quartos": "quarter-finals",
+ "meias": "semi-finals",
+ "<span class=\"muted small\">vs</span>": null,
+ "<div class=\"small muted\">O plano conta com as escolhidas a jogar ": "<div class=\"small muted\">The plan counts on the picked teams playing ",
+ "as meias": "the semi-finals",
+ "a final": "the final",
+ " (por defeito, a favorita). A % é a hipótese de passar.": " (by default, the favourite). The % is the chance of going through.",
+ " Quem chega às meias escolhe-se no dia ": " Who reaches the semi-finals is picked on day ",
+ "<b>NBA Cup</b>: a equipa dele só joga este dia se passar a eliminatória anterior. O plano conta com ela porque a escolheste (ou é a favorita) no cartão da Cup.": "<b>NBA Cup</b>: his team only plays this day if it wins the previous round. The plan counts on it because you picked it (or it is the favourite) in the Cup card.",
+ "NBA Cup, se passar": "NBA Cup, if through",
+ "<span class=\"pill duv\" title=\"NBA Cup: conta com a equipa a passar (escolhes no cartão da Cup)\">Cup</span>": "<span class=\"pill duv\" title=\"NBA Cup: counts on the team going through (pick it in the Cup card)\">Cup</span>",
+ " passa: o plano foi refeito.": " goes through: the plan was redone."
 }

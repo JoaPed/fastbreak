@@ -512,8 +512,8 @@
     const mlFac = (arr, s) => { const i = mlS.indexOf(ML_ALIAS[s] || s), x = i >= 0 ? +arr[i] : NaN; return x > 0 ? clamp(x, 0.5, 2) : 1; };
     const days = open.map((day, di) => {
       const teams = teamsOn(day);
-      // NBA Cup (meias e final ainda com "TBD"): opts.cup[data] = {equipa: hipótese de jogar nesse dia}. Os jogadores
-      // dessas equipas entram com essa hipótese (como quem está em dúvida): o plano não gasta nem guarda usos às cegas
+      // NBA Cup (meias e final ainda com "TBD"): opts.cup[data] = {equipa: hipótese de jogar nesse dia}. O site manda 1
+      // para as equipas que a pessoa escolheu (ou as favoritas); com menos de 1 entram como quem está em dúvida
       const cupDay = (opts.cup || {})[day.date] || null;
       if (cupDay) Object.entries(cupDay).forEach(([t, q]) => { if (+q > 0) teams.add(t); });
       const mlDay = mlS ? mlDays[day.date] || null : null;
@@ -583,6 +583,7 @@
         if (mlF) dists.forEach((x, k) => { if (x.src === 'media' || x.src === 'estimativa') x.ml = { f: termF(objs[k].stat, s => mlFac(mlF, s)) }; });
         const pCup = cupDay && cupDay[p.team] != null && !(day.games || []).some(g => Array.isArray(g) && (g[0] === p.team || g[1] === p.team)) ? clamp(+cupDay[p.team] || 0, 0, 1) : null;
         if (pCup != null && pCup < 1) dists.forEach(x => { const pc = (x.pPlay != null ? x.pPlay : 1) * pCup; x.mu = pc * x.muIf; x.v = Math.max(0, pc * (x.vIf + x.muIf * x.muIf) - x.mu * x.mu); x.pPlay = pc; x.cup = pCup; });
+        else if (pCup != null) dists.forEach(x => { x.cup = pCup; }); // escolhida para passar: médias normais, só a marca
         mu[pi] = dists.map(x => x.mu);
         v[pi] = dists.map(x => x.v);
         pairs.forEach(([a, b]) => v[pi].push(distCov(dists[a], dists[b])));
