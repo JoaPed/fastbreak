@@ -14,12 +14,12 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 42; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 43; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
 // precisam da sessão: para essas espera que toques em Leaderboard (a página põe a autorização nos pedidos dela)
-const needTok = Array.isArray(job.do) && (job.do.includes('tr') || job.do.includes('pk')); // os packs vão pela API com a sessão (a pública não foi testada)
+const needTok = Array.isArray(job.do) && (job.do.includes('tr') || job.do.includes('pk') || job.do.includes('pkt')); // os packs vão pela API com a sessão (a pública não foi testada)
 say(needTok ? 'Toca uma vez em <b>Leaderboard</b> (ou muda de separador) para eu começar…' : 'A começar…');
 // a sessão: o cabeçalho que a própria página põe nos pedidos à API (fica só aqui, em memória)
 const grab = (n, v) => { try { if (String(n).toLowerCase() === 'authorization' && v && !S.tok) { S.tok = String(v); go(); } } catch (e) {} };
@@ -269,7 +269,11 @@ const imgOf = o => { // a 1.ª imagem que o objeto do pack traga (os nomes dos c
   const walk = (x, d) => { if (out || !x || d > 4 || seen.has(x)) return; if (typeof x === 'string') { if (/^https:\/\/[^\s"']+\.(png|jpe?g|webp|gif)(\?|$)/i.test(x)) out = x; return; } if (typeof x !== 'object') return; seen.add(x);
     const ks = Object.keys(x).sort((a, b) => (/image|asset|art/i.test(b) ? 1 : 0) - (/image|asset|art/i.test(a) ? 1 : 0)); for (const k of ks) walk(x[k], d + 1); };
   walk(o, 0); return out; };
-async function readPacks() {
+async function readPacks(test) {
+  // diagnóstico de cada pedido dos detalhes (quantos deram, o 1.º erro e os campos da 1.ª resposta): a API dos
+  // detalhes ainda não está confirmada; com test só se leem os detalhes de 12 packs (para ver depressa se dá)
+  const diag = {}, note = (k, ok, v) => { const g = diag[k] = diag[k] || { ok: 0, fail: 0 }; if (ok) { g.ok++; if (!g.keys && v && typeof v === 'object') g.keys = Object.keys(v).slice(0, 12).join(','); } else { g.fail++; if (!g.err) g.err = String((v && v.message) || v).slice(0, 80); } };
+  const dc = async (k, m, body) => { try { const r = await call(m, body); note(k, true, r); return r; } catch (err) { note(k, false, err); return null; } };
   say('A ler os packs…');
   const by = new Map(), add = list => (list || []).forEach(d => { if (d && d.id && !by.has(d.id)) by.set(d.id, d); });
   // à venda no mercado (os mais recentes primeiro) e os da loja que estão a decorrer
@@ -282,18 +286,18 @@ async function readPacks() {
   const all = [...by.values()], open = d => Date.parse(d.endTime || 0) > Date.now() && Date.parse(d.startTime || 0) < Date.now();
   all.sort((a, b) => (open(b) - open(a)) || ((+b.packNumListed || 0) - (+a.packNumListed || 0)));
   const list = [];
-  const sel = all;
+  const sel = test ? all.slice(0, 12) : all;
   await pool(sel, async (d, i) => {
     say('A ler os packs… ' + (i + 1) + ' de ' + sel.length);
     const id = d.id, x = { id, t: d.title || '', img: imgOf(d), tier: d.tier || null, st: d.startTime || null, en: d.endTime || null, n: +d.numberOfPackSlots || null,
       price: cents(d, 'price'), la: cents(d, 'packLowAsk'), asp: cents(d, 'packAverageSalePrice'), last: cents(d, 'packLastPurchasePrice'), listed: +d.packNumListed || 0,
       tot: +d.totalPackCount || null, avail: d.availableSupply != null ? +d.availableSupply : null };
-    try { const c = await call('DistributionService/GetDistributionContentSummary', { distributionId: id }); x.left = c.unopenedCount != null ? +c.unopenedCount : null; if (c.totalPackCount != null) x.tot = +c.totalPackCount; x.byT = c.remainingByTier || null; x.byT0 = c.originalCountsByTier || null; } catch (err) {}
+    try { const c = await dc('resumo', 'DistributionService/GetDistributionContentSummary', { distributionId: id }); if (!c) throw 0; const cc = c.summary || c.contentSummary || c; x.left = cc.unopenedCount != null ? +cc.unopenedCount : null; if (cc.totalPackCount != null) x.tot = +cc.totalPackCount; x.byT = cc.remainingByTier || null; x.byT0 = cc.originalCountsByTier || null; } catch (err) {}
     // low ask e ASP de cada Moment do pack (só os que ainda faltam sair)
     const ed = new Map();
-    try { const r = await call('DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }); ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
+    try { const r = await dc('edições', 'DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }); ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
     try {
-      const o = await call('DistributionService/GetDistributionPackOdds', { distributionId: id });
+      const o0 = await dc('odds', 'DistributionService/GetDistributionPackOdds', { distributionId: id }); if (!o0) throw new Error('sem odds'); const o = o0.odds || o0.packOdds || o0;
       let ev = 0, okSlots = 0, noR = 1, noL = 1; const top = new Map();
       const rk = t => (/ULTIMATE/i.test(t) ? 4 : /LEGENDARY/i.test(t) ? 3 : /RARE/i.test(t) ? 2 : 1);
       for (const sl of (o && o.slots) || []) {
@@ -317,7 +321,7 @@ async function readPacks() {
     } catch (err) { x.err = String(err.message || err).slice(0, 60); }
     list.push(x);
   });
-  return { v: 1, at: new Date().toISOString(), n: all.length, list };
+  return { v: 1, at: new Date().toISOString(), n: all.length, list, diag, test: !!test };
 }
 async function readHist(withPx) {
   say('A ler o Historic…');
@@ -406,7 +410,7 @@ async function go() {
     // Historic: lendas de hoje e resultados dos dias que passaram (para sugerir a equipa)
     if (want.has('hist') || want.has('hpx')) { try { out.hist = await readHist(want.has('hpx')); } catch (err) { out.histErr = String(err.message || err).slice(0, 80); } }
     // packs: os do Top Shot, o que falta sair e o valor esperado
-    if (want.has('pk')) { try { out.packs = await readPacks(); } catch (err) { out.packsErr = String(err.message || err).slice(0, 80); } }
+    if (want.has('pk') || want.has('pkt')) { try { out.packs = await readPacks(!want.has('pk')); } catch (err) { out.packsErr = String(err.message || err).slice(0, 80); } }
     // raridade e ASP das cartas que o grupo tem (vai pelo set de cada carta)
     if (want.has('pro') && Array.isArray(job.pro) && job.pro.length) { try { out.pro = await proMarket(job.pro, Array.isArray(job.prd) ? job.prd : []); } catch (err) { out.pro = { at: new Date().toISOString(), p: {}, err: String(err.message || err).slice(0, 80) }; } }
     if (want.has('ed') && Array.isArray(job.cs) && job.cs.length) { try { out.ed = await editions(job.cs); } catch (err) { out.ed = { at: new Date().toISOString(), p: {}, err: String(err.message || err).slice(0, 80) }; } }

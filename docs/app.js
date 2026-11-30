@@ -1007,7 +1007,7 @@ function takeRanksHash() {
     S.pickNote = !d || !Array.isArray(d.accs) || (Array.isArray(d.do) && !d.do.includes('picks')) ? null : d.picks && Array.isArray(d.picks.ev) ? ' Picks: ' + d.picks.ev.length + ' jogos.' : d.picksErr ? ' Picks: não deu (' + d.picksErr + ').' : (+d.sv || 0) < 8 ? ' Picks: o script do Top Shot é antigo — se usas o automático (Tampermonkey/Userscripts), reinstala-o ou desliga-o e usa o favorito.' : ' Picks: nenhum aberto.';
     if (d && d.picks && Array.isArray(d.picks.ev)) { S.picksMine = d.picks; try { localStorage.setItem('fb-picks', JSON.stringify(d.picks)); } catch (e) {} delete d.picks; }
     if (d && d.hist && Array.isArray(d.hist.days)) { histTake(d.hist); delete d.hist; }
-    if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; S.packsShared = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} if (S.role === 'admin') q(sb.from('packs_reads').upsert({ id: 'nba', doc: d.packs, updated_at: new Date().toISOString() })).catch(e => toast('Os packs não ficaram guardados para o grupo: ' + errText(e))); S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
+    if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; S.packsShared = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} if (S.role === 'admin' && !d.packs.test) q(sb.from('packs_reads').upsert({ id: 'nba', doc: d.packs, updated_at: new Date().toISOString() })).catch(e => toast('Os packs não ficaram guardados para o grupo: ' + errText(e))); S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
     else if (d && d.packsErr) S.pickNote = (S.pickNote || '') + ' Packs: não deu (' + d.packsErr + ').';
     if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + plural(d.prorun.days.length, 'dia', 'dias') + ' com as regras.'; S.lastSummary = ''; delete d.prorun; }
     else if (d && d.histErr) S.pickNote = (S.pickNote || '') + ' Historic: não deu (' + d.histErr + ').';
@@ -4047,6 +4047,12 @@ function packsNote() {
   return '<button class="note info pk-note" type="button" data-action="goto" data-tab="mercado" data-sub="packs"><span><b>' + (g.length === 1 ? 'Um pack vale muito a pena' : g.length + ' packs valem muito a pena') + '</b>: ' + g.slice(0, 2).map(x => esc(x.t)).join(', ') + '</span><span aria-hidden="true">›</span></button>';
 }
 // Jogadores → Packs (30 nov: era uma aba; passou para junto de Comprar e Vender)
+// para o admin: quantos detalhes chegaram em cada pedido (e o 1.º erro), para ver se a leitura deu
+function packDiag(P) {
+  if (S.role !== 'admin' || !P.diag) return '';
+  const nEv = P.list.filter(x => x.ev > 0).length, g = Object.entries(P.diag).map(([k, v]) => k + ' ' + v.ok + '/' + (v.ok + v.fail) + (v.fail && v.err ? ' (' + esc(v.err) + ')' : '') + (v.keys ? ' <span class="muted">[' + esc(v.keys) + ']</span>' : ''));
+  return '<div class="note' + (nEv ? '' : ' warn') + ' small"><b>Leitura' + (P.test ? ' de teste' : '') + '</b>: valor em ' + nEv + ' de ' + P.list.length + ' packs. ' + g.join(' · ') + '</div>';
+}
 function packsHtml() {
   loadPacksShared();
   const P = groupPacks();
@@ -4054,9 +4060,10 @@ function packsHtml() {
   if (!P) return '<div class="card pad"><h2 class="sec-h" style="margin:0 0 6px">Packs</h2><div class="small muted">' + (S.packsLoading ? 'A carregar os packs…' : S.role === 'admin' ? 'Ainda não leste os packs. O leitor abre o Top Shot com a tua sessão, lê todos os packs (na loja e no mercado) e volta; fica para o grupo todo.' : 'O admin ainda não leu os packs.') + '</div><div style="margin-top:10px">' + btn + '</div></div>';
   const all = P.list.map(x => Object.assign({ v: packVal(x) }, x)), good = all.filter(x => x.v && x.v.good), K = S.pkView;
   // filtros (juntam-se) e ordem: o que mostra, preço máximo e como ordena
-  const show = { todos: () => true, valem: x => x.v && x.v.r > 0, loja: x => x.v && x.v.pr.w === 'loja', mercado: x => x.v && x.v.pr.w === 'mercado' };
-  const by = { valor: x => (x.v ? x.v.r : -9), preco: x => -(x.v ? x.v.pr.c : 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => (x.pR != null ? x.pR : -1), lendario: x => (x.pL != null ? x.pL : -1), novos: x => Date.parse(x.st || 0) || 0 };
-  const L = all.filter(x => (show[K.show] || show.todos)(x) && (!K.max || (x.v && x.v.pr.c <= K.max))).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
+  const prOf = x => packPrice(x); // o preço (loja ou low ask do mercado), mesmo sem o valor esperado
+  const show = { todos: () => true, valem: x => x.v && x.v.r > 0, loja: x => (prOf(x) || {}).w === 'loja', mercado: x => (prOf(x) || {}).w === 'mercado' };
+  const by = { valor: x => (x.v ? x.v.r : -9), preco: x => -((prOf(x) || {}).c || 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => (x.pR != null ? x.pR : -1), lendario: x => (x.pL != null ? x.pL : -1), novos: x => Date.parse(x.st || 0) || 0 };
+  const L = all.filter(x => (show[K.show] || show.todos)(x) && (!K.max || ((prOf(x) || {}).c || 1e9) <= K.max)).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
   const sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(cur) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
   const tools = '<div class="pl-tools2 pk-tools">' + sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['preco', 'Mais baratos'], ['menos', 'Menos por abrir'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['novos', 'Mais recentes']], K.sort) +
     sel('pkShow', 'Mostrar', [['todos', 'Todos'], ['valem', 'Valem a pena'], ['loja', 'Na loja'], ['mercado', 'No mercado']], K.show) +
@@ -4069,10 +4076,11 @@ function packsHtml() {
     const tag = v ? '<span class="tag ' + (v.good ? 'g' : v.r >= 0 ? 'n' : 'b') + '">' + pctS(v.r) + '</span>' : '<span class="tag n">sem valor</span>';
     return '<details class="pk-card"><summary class="pk-sum">' + (x.img ? '<img class="pk-img" src="' + esc(x.img) + '" alt="" loading="lazy" width="56" height="56">' : '<span class="pk-img pk-noimg" aria-hidden="true"></span>') +
       '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span>' +
-      '<span class="small muted">' + [x.price ? 'loja ' + gcMoney(x.price) + (x.avail === 0 ? ' (esgotado)' : '') : '', x.la ? 'mercado ' + gcMoney(x.la) : '', x.n ? plural(x.n, 'Moment', 'Moments') : ''].filter(Boolean).join(' · ') + '</span>' +
+      '<span class="small muted">' + [x.price ? 'loja ' + gcMoney(x.price) + (x.avail === 0 ? ' (esgotado)' : '') : '', x.la ? 'low ask ' + gcMoney(x.la) : '', x.n ? plural(x.n, 'Moment', 'Moments') : ''].filter(Boolean).join(' · ') + '</span>' +
       (x.ev ? '<span class="pk-ev"><span class="small muted">vale em média</span> <b class="num">' + gcMoney(x.ev) + '</b>' + (pr ? '<span class="small muted"> · paga-se ' + gcMoney(pr.c) + ' (' + pr.w + ')</span>' : '') + '</span>' : '') + (odds(x) ? '<span class="small muted">' + odds(x) + '</span>' : '') + '</span></summary>' +
       '<div class="pk-more small">' + [leftTxt(x), x.asp ? 'ASP do pack ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' à venda no mercado' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'valor com ' + x.evSlots + ' de ' + x.slots + ' posições (faltam preços)' : ''].filter(Boolean).join(' · ') + top(x) + '</div></details>'; };
   return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + (L.length < all.length ? L.length + ' de ' : '') + plural(all.length, 'pack', 'packs') + ' · lidos ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
+    packDiag(P) +
     (good.length ? '<div class="note info"><b>Valem muito a pena</b> (+30% e $5 ou mais): ' + good.map(x => esc(x.t)).join(', ') + '.</div>' : '<div class="small muted pk-none">Nenhum vale muito mais do que custa (+30% e $5).</div>') +
     tools + (L.length ? '<div class="card pk-list">' + L.slice(0, S.pkMore || 50).map(card).join('') + '</div>' + (L.length > (S.pkMore || 50) ? '<button class="btn small pk-moreb" type="button" data-action="pk-more">Ver mais ' + Math.min(50, L.length - (S.pkMore || 50)) + ' de ' + (L.length - (S.pkMore || 50)) + '</button>' : '') : '<div class="small muted pk-none">Nenhum pack com estes filtros.</div>') +
     '<div class="small muted pk-foot">Valor esperado = o low ask médio do que ainda pode sair em cada posição do pack. Toca num pack para ver os melhores jogadores.</div>';
@@ -6195,6 +6203,7 @@ function adminHtml(run) {
     // três leituras (pedido do João): a run quando sai, o dia a dia de manhã, os preços de 3 em 3 dias
     '<div class="ts-read"><button class="btn primary" type="button" data-action="ranks-go" data-do="ranks,picks,lu,hist">Dia a dia</button><span class="small muted">Classificação, picks, lineups e Historic. Todas as manhãs, 1–2 minutos.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="' + (edOn() ? 'px,ed' : 'px') + ',pro,hpx">Preços</button><span class="small muted">Jogadores' + (edOn() ? ' e cartas (ASP)' : '') + ', Pro e lendas do Historic. De 3 em 3 dias, 5–8 minutos.</span></div>' +
+    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pkt">Packs (teste)</button><span class="small muted">Os detalhes só de 12 packs, para ver depressa se o valor e o que falta abrir chegam. Não muda a lista do grupo.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pk">Packs</button><span class="small muted">Todos os packs à venda, para o grupo todo (Mercado → Packs). 3 a 5 minutos.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="run,hist">Run nova</button><span class="small muted">Quando sai uma run: a Classic, o Historic e o Pro, com os prémios.</span></div>' +
     '<div class="small muted">No Top Shot toca no favorito <b>FB lugares</b> e depois em <b>Leaderboard</b>. <a href="' + siteBase() + 'lugares.html" target="_blank" rel="noopener">Como instalar</a></div></div>');
