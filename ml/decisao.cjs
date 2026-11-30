@@ -44,7 +44,7 @@ function model(v, date, objs) {
   const m = H.dayModel(date, objs, withOdds);
   if (!m) return null;
   if (!v[2]) { const m2 = rebuildNoB2b(date, objs, withOdds); return m2; }
-  if (v[4]) applyML(m, date, v[4], v[5] === 2 ? ML2 : ML);
+  if (v[4]) applyML(m, date, v[4], v[5] === 2 ? ML2 : ML, v[7]);
   return m;
 }
 // sem b2b: o mesmo modelo com opts.b2b = false (o dayModel não deixa passar opções, por isso troca-se buildModel)
@@ -55,10 +55,12 @@ function rebuildNoB2b(date, objs, withOdds) {
 }
 // troca a média de cada jogador pela do modelo novo (mesma proporção: ml ÷ motor), na antecedência h
 let mlHit = 0, mlMiss = 0;
-function applyML(m, date, h, ML) {
+// skip: estatísticas em que o modelo fica desligado (fica a média do motor)
+function applyML(m, date, h, ML, skip) {
   const md = m.md;
   m.model.players.forEach((p, pi) => md.objs.forEach((o, k) => {
     const terms = String(o.stat).split('+'); let a = 0, b = 0, ok = true;
+    if (skip && terms.some(s => skip.includes(s))) return;
     terms.forEach(s => { const x = ML[date + '|' + p.id + '|' + s + '|' + h]; if (!x) ok = false; else { a += x[0]; b += x[1]; } });
     if (!ok || !(a > 0)) { mlMiss++; return; }
     mlHit++; const r = Math.min(2, Math.max(0.5, b / a)); md.mu[pi][k] *= r; md.v[pi][k] *= r;

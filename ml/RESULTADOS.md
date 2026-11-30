@@ -327,3 +327,19 @@ Colunas: media_epoca, media_passada, jogos_epoca, jogos_passada, media_5, media_
 que se pensava, tirar a subida do motor pelos colegas lesionados **piora**: as duas juntas ganham mais (o fator do
 modelo é sobre o motor sem essa subida, e a subida do motor é por jogador e por quem falta, mais fina). Fica: modelo
 com a coluna das lesões e o motor como está.
+
+## 2026-11-30 · modelo desligado em algumas estatísticas (37 dias das runs, 300 plantéis por dia)
+
+`VARS` com `v[7]` = estatísticas em que fica a média do motor. FT e perdas de bola nunca aparecem nos objetivos.
+
+| Variante | Alvos reais, 1 dia | 7 dias | Alvos 0,97 × top 5, 1 dia | 7 dias |
+|---|---|---|---|---|
+| Motor (só médias) | 29,8% | 29,8% | 38,9% | 38,9% |
+| Modelo em todas | +1,56% ± 0,56 | +0,51% ± 0,33 | +0,90% ± 0,55 | +0,67% ± 0,43 |
+| Sem desarmes | +1,60% | +0,58% | +0,91% | +0,66% |
+| Sem desarmes e roubos | +1,49% | +0,50% | +0,86% | +0,70% |
+| Sem desarmes, roubos e triplos | +1,21% | +0,42% | +0,92% | +0,64% |
+| Sem triplos (certos e tentados) | +1,10% | — | +0,32% | — |
+
+**Leitura:** desligar não ganha nada que se veja (sem desarmes +0,04%, muito abaixo do ±); desligar os triplos
+**perde** (−0,5%). Fica o modelo em todas as estatísticas.
