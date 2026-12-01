@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-01
+- **João** — Leitura dos packs mais rápida: os pedidos de cada pack vão ao mesmo tempo e lêem-se 4 packs de cada vez (leitor v53).
 - **João** — Ficha do pack: volta a hipótese de Legendary, e mostra 0% quando já não falta sair nenhum (antes dizia «<1%»).
 - **João** — Ficha do pack mais limpa: sem a % de Legendary nem o texto de baixo; os melhores jogadores são só os que ainda podem sair (antes apareciam os já esgotados). Leitor v52.
 
