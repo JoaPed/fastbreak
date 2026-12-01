@@ -7747,11 +7747,11 @@ function luRender() {
   if (keep) p0.scrollTop = keep;
   luBuyLoad(date);
 }
-// «Comprar para hoje» (no Mudar de hoje, antes dos jogos, e dos dias que aí vêm): jogadores que não tens, que jogam neste dia e ainda
-// não começaram, com o escalão mais barato à venda, a previsão para o objetivo do dia e quanto sobe o prémio da run.
-// As contas são as do Comprar (a run toda refeita com cada compra, noutros fios); só entram as que sobem um prémio
-// 1% ou mais. Sem preços lidos (Admin → Preços, há menos de 3 dias), não aparece.
-const LUBUY_N = 8;
+// «Comprar para hoje» (no Mudar de hoje, antes dos jogos, e dos dias que aí vêm): os 5 jogadores que não tens, que
+// jogam nesse dia e ainda não começaram, que mais rendem para o objetivo do dia, com o escalão mais barato à venda e o
+// preço; logo a seguir, quanto sobe o prémio da run com cada um (as contas do Comprar: a run toda refeita com a compra,
+// noutros fios). Sem preços lidos (Admin → Preços, há menos de 3 dias), diz isso.
+const LUBUY_N = 5;
 async function luBuyLoad(date) {
   const el = $('luBuy'); if (!el) return;
   const nd = nextDay(), key = date + '|' + calcKey;
@@ -7778,26 +7778,25 @@ async function luBuyLoad(date) {
       const tt = FB.tipTime(day, p.team); if (tt != null && tt <= now) return; // o jogo já começou: não dá tempo
       const us = [1, 2, 3, 4].filter(u => askOf(id, u) != null).sort((a, b) => askOf(id, a) - askOf(id, b)); if (!us.length) return;
       const pl = {}; buyAdd(id, us[0])(pl);
-      const mus = objs.map(o => { try { return FB.playerDist(pl[id], o.stat, oddsD[id]).mu || 0; } catch (e) { return 0; } });
-      cands.push({ id, u: us[0], mu: mus[0], w: objs.reduce((t, o, i) => t + mus[i] / Math.max(1, +o.target || 1), 0) });
+      const vals = objs.map(o => { let v = 0; try { v = FB.playerDist(pl[id], o.stat, oddsD[id]).mu || 0; } catch (e) {} return { o, v }; });
+      cands.push({ id, u: us[0], ask: askOf(id, us[0]), vals, w: vals.reduce((t, x) => t + x.v / Math.max(1, +x.o.target || 1), 0) });
     });
-    // os que mais rendem para o objetivo do dia vão à run inteira (como no Comprar)
-    const top = cands.sort((a, b) => b.w - a.w).slice(0, LUBUY_N);
-    if (top.length) {
+    if (!cands.length) html = why('Buy for this day: no one you don\'t have, with a Moment for sale, plays this day before the games start.');
+    else {
+      // os 5 que mais rendem para o objetivo do dia, logo, com o preço (pedido do João); a % de quanto sobe o prémio da
+      // run com cada um chega a seguir (a run inteira refeita com a compra, como no Comprar)
+      const top = cands.sort((a, b) => b.w - a.w).slice(0, LUBUY_N);
+      const ttl = date === nd.date ? 'Buy for today' : 'Buy for day ' + (S.days.findIndex(y => y.date === date) + 1);
+      const card = upOf => '<div class="card lu-buy"><div class="list-head"><h2>' + ttl + '</h2><span class="small muted">you don\'t have them · best for the day</span></div><ul class="list">' +
+        top.map(c => { const p = S.players.get(c.id) || {}, up = upOf ? upOf[c.id] : undefined;
+          return '<li class="lu-row"><button class="lu-main" type="button" data-action="buy-player" data-id="' + esc(c.id) + '">' + face(c.id, 'sm') + '<span class="lu-t"><span class="pn"><span class="nm">' + esc(p.name || c.id) + '</span></span><span class="ps">' + esc(p.team || '') + ' ' + esc(opp(p.team, day)) + '<br><b>' + tierName(c.u) + ' ' + usd(c.ask) + '</b></span></span></button>' +
+            pvHtml(c.vals) + '<span class="lu-buy-up num' + (up == null ? ' muted' : up >= 1 ? '' : ' muted') + '">' + (up == null ? '…' : up >= 1 ? '+' + up + '%' : '—') + '</span></li>'; }).join('') +
+        '</ul><div class="small muted lu-buy-n">' + (upOf ? '% = how much the run prize goes up with the purchase (counting uses on other days); — = almost nothing. Buy on Top Shot.' : 'Checking how much each one raises the run prize…') + '</div></div>';
+      html = card(null);
+      const el1 = $('luBuy'); if (el1 && !(S.luBuy.date === date && /lu-buy"/.test(S.luBuy.html || ''))) el1.innerHTML = html; // já com os nomes e preços (se ainda não havia nada à vista)
       const R = await computeBuy({ ids: top.map(c => c.id), mode: 'new', U: 0, topN: top.length, Uof: Object.fromEntries(top.map(c => [c.id, c.u])), alive: () => !!$('luBuy'), sort: 'gain' });
-      if (R && R.base && R.list.length) {
-        const muOf = Object.fromEntries(top.map(c => [c.id, c.mu]));
-        const ok = R.list.map(x => ({ x, up: buyPzUp(R, x, true) })).filter(z => z.up >= 1).sort((a, b) => b.up - a.up).slice(0, 3);
-        const unit = statShort(objs[0].stat);
-        const ttl = date === nd.date ? 'Buy for today' : 'Buy for day ' + (S.days.findIndex(y => y.date === date) + 1);
-        if (ok.length) html = '<div class="card lu-buy"><div class="list-head"><h2>' + ttl + '</h2><span class="small muted">you don\'t have them</span></div><ul class="list">' +
-          ok.map(({ x, up }) => { const id = String(x.id), p = S.players.get(id) || {}, day2 = S.days.find(y => y.date === date) || {};
-            return '<li class="lu-row"><button class="lu-main" type="button" data-action="buy-player" data-id="' + esc(id) + '">' + face(id, 'sm') + '<span class="lu-t"><span class="pn"><span class="nm">' + esc(p.name || id) + '</span></span><span class="ps">' + esc(p.team || '') + ' ' + esc(opp(p.team, day2)) + '<br><b>' + tierName(x.U) + ' ' + usd(x.ask) + '</b></span></span></button>' +
-              '<div class="pv"><div class="v num">' + f1(muOf[id] || 0) + '</div><div class="u">' + esc(unit) + '</div></div><span class="lu-buy-up num">+' + up + '%</span></li>'; }).join('') +
-          '</ul><div class="small muted lu-buy-n">% = how much the run prize goes up with the purchase (counting the uses on other days). Buy on Top Shot.</div></div>';
-        else html = why('Buy for this day: no purchase raises the run prize by 1% or more.');
-      }
-    } else html = why('Buy for this day: no one you don\'t have, with a Moment for sale, plays this day before the games start.');
+      if (R && R.base) { const upOf = {}; R.list.forEach(x => { upOf[String(x.id)] = buyPzUp(R, x, true); }); top.forEach(c => { if (upOf[c.id] == null) upOf[c.id] = 0; }); html = card(upOf); }
+    }
   } catch (e) { console.warn('comprar para hoje:', e); html = ''; }
   // a folha fechou a meio: não guarda nada (da próxima vez refaz)
   if (!$('luBuy')) { S.luBuy = { date: S.luBuy.date, html: S.luBuy.html }; return; }

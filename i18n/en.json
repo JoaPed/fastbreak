@@ -3921,5 +3921,8 @@
  "Comprar para este dia: ninguém que não tens, com Moment à venda, joga neste dia antes de os jogos começarem.": "Buy for this day: no one you don't have, with a Moment for sale, plays this day before the games start.",
  "A procurar compras para este dia…": "Looking for buys for this day…",
  "\" aria-pressed=\"false\" aria-label=\"Marcar todas como feitas\" title=\"Marcar todas\">": "\" aria-pressed=\"false\" aria-label=\"Mark all as done\" title=\"Mark all\">",
- "<div class=\"card todo\"><div class=\"list-head\"><h2>A fazer</h2><span class=\"todo-hd\"><span class=\"small muted\">": "<div class=\"card todo\"><div class=\"list-head\"><h2>To do</h2><span class=\"todo-hd\"><span class=\"small muted\">"
+ "<div class=\"card todo\"><div class=\"list-head\"><h2>A fazer</h2><span class=\"todo-hd\"><span class=\"small muted\">": "<div class=\"card todo\"><div class=\"list-head\"><h2>To do</h2><span class=\"todo-hd\"><span class=\"small muted\">",
+ "</h2><span class=\"small muted\">não tens · melhores para o dia</span></div><ul class=\"list\">": "</h2><span class=\"small muted\">you don't have them · best for the day</span></div><ul class=\"list\">",
+ "% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias); — = quase nada. Compra-se no Top Shot.": "% = how much the run prize goes up with the purchase (counting uses on other days); — = almost nothing. Buy on Top Shot.",
+ "A ver quanto cada um sobe o prémio da run…": "Checking how much each one raises the run prize…"
 }

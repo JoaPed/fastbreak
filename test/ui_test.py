@@ -1465,8 +1465,10 @@ with sync_playwright() as pw:
     pg.click('#tab-hoje button[data-action="lu-edit"]'); pg.wait_for_function(lu_idle6f, timeout=60000)
     try: pg.wait_for_selector('#luBuy .lu-buy', timeout=60000)
     except Exception: pass
+    try: pg.wait_for_function("() => document.querySelector('#luBuy .lu-buy') && !document.querySelector('#luBuy .lu-buy-up.muted') || [...document.querySelectorAll('#luBuy .lu-buy-up')].every(e => e.textContent !== '…')", timeout=60000)
+    except Exception: pass
     rows6f = pg.locator('#luBuy .lu-row').all_inner_texts()
-    print('K6f comprar para hoje:', [' '.join(x.split())[:70] for x in rows6f], '· ok' if 0 < len(rows6f) <= 3 and all('%' in x and '$' in x for x in rows6f) else '· ERRO')
+    print('K6f comprar para hoje:', [' '.join(x.split())[:70] for x in rows6f], '· ok' if 0 < len(rows6f) <= 5 and all('$' in x and '…' not in x for x in rows6f) and any('%' in x for x in rows6f) else '· ERRO')
     if rows6f:
         pg.locator('#luBuy .lu-buy').scroll_into_view_if_needed(); pg.screenshot(path=str(shots / 'mudar-comprar.png'))
         # o plano muda com a folha aberta (fixar um jogador): o bloco fica à vista enquanto se refaz e volta com o novo
