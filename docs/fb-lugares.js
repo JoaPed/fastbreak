@@ -14,7 +14,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 53; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 54; // v54 = a velocidade da v52 (a v53, mais rápida, saiu por cautela com a conta) // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -310,15 +310,12 @@ async function readPacks(test) {
     const id = d.id, x = { id, t: d.title || '', img: imgOf(d), tier: d.tier || null, st: d.startTime || null, en: d.endTime || null, n: +d.numberOfPackSlots || null,
       price: cents(d, 'price'), la: cents(d, 'packLowAsk'), asp: cents(d, 'packAverageSalePrice'), last: cents(d, 'packLastPurchasePrice'), listed: +d.packNumListed || 0,
       tot: +d.totalPackCount || null, avail: d.availableSupply != null ? +d.availableSupply : null };
-    // os 3 pedidos de cada pack vão ao mesmo tempo (antes um depois do outro): a leitura fica ~3× mais rápida
-    const pEd = dc('edições', 'DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }), pOd = dc('odds', 'DistributionService/GetDistributionPackOdds', { distributionId: id });
-    pEd.catch(() => {}); pOd.catch(() => {});
     try { const c = await dc('resumo', 'DistributionService/GetDistributionContentSummary', { distributionId: id }); if (!c) throw 0; const cc = c.summary || c.contentSummary || c; x.left = cc.unopenedCount != null ? +cc.unopenedCount : null; if (cc.totalPackCount != null) x.tot = +cc.totalPackCount; x.byT = cc.remainingByTier || null; x.byT0 = cc.originalCountsByTier || null; } catch (err) {}
     // low ask e ASP de cada Moment do pack (só os que ainda faltam sair)
     const ed = new Map();
-    try { const r = await pEd; ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (!diag.edKeys) diag.edKeys = Object.keys(e).slice(0, 30).join(','); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), of: offerOf(e), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
+    try { const r = await dc('edições', 'DistributionService/GetDistributionEditions', { distributionId: id, hideOpened: false }); ((r && r.editions) || []).forEach(e => { const k = e.editionId || (e.edition && e.edition.id); if (!diag.edKeys) diag.edKeys = Object.keys(e).slice(0, 30).join(','); if (k) ed.set(k, { la: cents(e, 'lowAsk'), asp: cents(e, 'averageSalePrice'), of: offerOf(e), rem: e.remainingCount != null ? +e.remainingCount : null, tot: e.originalCount != null ? +e.originalCount : null }); }); } catch (err) {}
     try {
-      const o0 = await pOd; if (!o0) throw new Error('sem odds'); const o = o0.odds || o0.packOdds || o0;
+      const o0 = await dc('odds', 'DistributionService/GetDistributionPackOdds', { distributionId: id }); if (!o0) throw new Error('sem odds'); const o = o0.odds || o0.packOdds || o0;
       let ev = 0, okSlots = 0, noR = 1, noL = 1, nOf = 0, nAsp = 0; const top = new Map();
       // o valor de cada Moment: a melhor oferta (o que se recebe já, se houver), senão o preço médio de venda (ASP), e o
       // low ask só quando não há mais nada (há low asks de $99 999 que não querem dizer nada); nunca acima do low ask
@@ -346,7 +343,7 @@ async function readPacks(test) {
       if (o && o.remainingPackCount != null) x.left = +o.remainingPackCount;
     } catch (err) { x.err = String(err.message || err).slice(0, 60); }
     list.push(x);
-  }, 4);
+  });
   return { v: 1, at: new Date().toISOString(), n: all.length, list, diag, test: !!test };
 }
 async function readHist(withPx) {
