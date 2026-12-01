@@ -3837,7 +3837,6 @@
  "sellTabSel": null,
  "Lista": "List",
  "sellSortSel": null,
- "Sugeridos primeiro": "Suggested first",
  "sellPxSel": null,
  "ask": {
   "en": "ask",
@@ -3847,5 +3846,6 @@
  },
  "Pelo low ask": "By low ask",
  "Vender já (oferta)": "Sell now (offer)",
- "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Opções</button></div>": "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Options</button></div>"
+ "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Opções</button></div>": "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Options</button></div>",
+ "Sugeridos": "Suggested"
 }

@@ -6669,7 +6669,7 @@ function sellHtml() {
     '<div class="lu-search"><input class="field" id="sellSearch" type="search" placeholder="Jogador, equipa ou raridade…" autocomplete="off" aria-label="Procurar jogador, equipa ou raridade" value="' + esc(S.sellQ || '') + '"></div>' +
     // a lista, a ordem e o preço em menus numa linha (como no Plantel); as opções das trocas só no Poupar
     '<div class="pl-tools2 sell-tools">' + plSel('sellTabSel', 'Lista', tabs.map(([v, l, n]) => [v, l + ' (' + n + ')']), tab) +
-      plSel('sellSortSel', 'Ordenar', [['sug', 'Sugeridos primeiro'], ['valor', 'Mais valor'], ['nome', 'Nome']], S.sellSort || 'sug') +
+      plSel('sellSortSel', 'Ordenar', [['sug', 'Sugeridos'], ['valor', 'Mais valor'], ['nome', 'Nome']], S.sellSort || 'sug') +
       plSel('sellPxSel', 'Preço', [['ask', 'Pelo low ask'], ['fast', 'Vender já (oferta)']], FAST ? 'fast' : 'ask') + '</div>' +
     (tab === 'poupar' ? '<div class="row small sell-fbar"><span class="muted">' + sellFTxt(tab) + '</span><button class="btn small" type="button" data-action="sell-fsheet">Opções</button></div>' : '') +
     (!hasPx ? '<div class="note info" style="margin:0 16px 10px">' + (S.edPending ? 'Há uma leitura das cartas por aplicar: Ajustes → Admin → <b>Ver o que muda</b> → <b>Aplicar</b>.' : 'Faltam os preços das cartas: ' + (S.role === 'admin' ? 'lê-os em Ajustes → Admin → <b>Cartas (ASP)</b>.' : 'pede a quem gere o grupo para ler as <b>Cartas (ASP)</b>.')) +
