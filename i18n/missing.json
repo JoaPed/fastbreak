@@ -1,17 +1,1 @@
-[
- {
-  "file": "docs/app.js",
-  "text": "</h2><span class=\"small muted\">não tens · melhores para o dia</span></div><ul class=\"list\">",
-  "line": "const card = upOf => '<div class=\"card lu-buy\"><div class=\"list-head\"><h2>' + ttl + '</h2><span class=\"small muted\">não tens · melhores para o dia</span></div><"
- },
- {
-  "file": "docs/app.js",
-  "text": "% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias); — = quase nada. Compra-se no Top Shot.",
-  "line": "'</ul><div class=\"small muted lu-buy-n\">' + (upOf ? '% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias); — = quase nada. Compra-se no"
- },
- {
-  "file": "docs/app.js",
-  "text": "A ver quanto cada um sobe o prémio da run…",
-  "line": "'</ul><div class=\"small muted lu-buy-n\">' + (upOf ? '% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias); — = quase nada. Compra-se no"
- }
-]
+[]
