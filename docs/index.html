@@ -77,6 +77,10 @@ try { var t = localStorage.getItem('fb-theme'); if (t === 'light' || t === 'dark
 (function () {
   var en = false; try { en = localStorage.getItem('fb-lang') === 'en'; } catch (e) {}
   document.documentElement.lang = en ? 'en' : 'pt-PT';
+  // ligação ao Supabase aberta já (os dados vêm logo a seguir)
+  try { var pc = document.createElement('link'); pc.rel = 'preconnect'; pc.href = window.FB_CONFIG.supabaseUrl; pc.crossOrigin = 'anonymous'; document.head.appendChild(pc); } catch (e) {}
+  // a app e a biblioteca do Supabase começam a descarregar já, ao mesmo tempo que o motor (antes: uma depois da outra)
+  [en ? 'app.en.js' : 'app.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; if (/^https:/.test(u)) l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
   var c = document.createElement('script'); c.src = en ? 'core.en.js' : 'core.js';
   c.onload = function () { var a = document.createElement('script'); a.type = 'module'; a.src = en ? 'app.en.js' : 'app.js'; document.body.appendChild(a); };
   c.onerror = function () { try { localStorage.removeItem('fb-lang'); } catch (e) {} if (en) location.reload(); };

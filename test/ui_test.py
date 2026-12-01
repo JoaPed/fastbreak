@@ -1418,9 +1418,9 @@ with sync_playwright() as pw:
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     go_sub(pg, 'ajustes', 'prefs'); pg.wait_for_timeout(400)
     if pg.locator('#tab-ajustes button[data-action="form-level"][data-level="1.5"]').count():
-        pg.click('#tab-ajustes button[data-action="form-level"][data-level="1.5"]'); pg.wait_for_timeout(3500)
-    c3 = pg.evaluate('window.FB_CALC || ""')
-    print('K6e plano: ao abrir', c1, '· ao reabrir', c2, '· ao mudar', c3, '· ok' if c1 == 'aqui' and c2 == 'guardado' and c3 == 'fio' and lu_ok else '· ERRO')
+        pg.click('#tab-ajustes button[data-action="form-level"][data-level="1.5"]'); pg.wait_for_timeout(60); busy = pg.locator('#calcBusy').count() and pg.locator('#calcBusy').is_visible(); pg.wait_for_timeout(3500)
+    c3 = pg.evaluate('window.FB_CALC || ""'); busy_off = not (pg.locator('#calcBusy').count() and pg.locator('#calcBusy').is_visible())
+    print('K6e plano: ao abrir', c1, '· ao reabrir', c2, '· ao mudar', c3, '· aviso', bool(busy), '→', not busy_off, '· ok' if c1 == 'aqui' and c2 == 'guardado' and c3 == 'fio' and lu_ok and busy_off else '· ERRO')
     pg.close()
     # K6b: um dia sem lineup a que as estatísticas puseram o total do lineup sugerido: o total sai e fica 0
     db6 = k_db({'played': {d1: {'done': True, 'result': 'loss', 'lineup': [], 'ts': True, 'none': True, 'box': True, 'tot': [118], 'points': 118}}}, {pid: 2 for pid in lu1})

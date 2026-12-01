@@ -3887,5 +3887,9 @@
  "?en": null,
  "guardado": null,
  "fio": null,
- "aqui": null
+ "aqui": null,
+ "calcBusy": null,
+ "calc-busy": null,
+ "A atualizar o plano…": "Updating the plan…",
+ "dados ": "data "
 }

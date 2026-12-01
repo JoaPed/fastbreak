@@ -883,8 +883,9 @@ async function loadRun(runId) {
   mergeDuplicates();
   await carryRoster(run);
   syncTierUses();
-  await loadOdds();
-  await loadGroup();
+  // as odds e o grupo ao mesmo tempo (não dependem um do outro): a app abre mais cedo
+  await Promise.all([loadOdds(), loadGroup()]);
+  if (S.perf.data == null) S.perf.data = performance.now(); // os dados todos chegaram (Admin → Tarefas)
   applyChainResults();
   schedule();
   loadPrevGames();
@@ -909,9 +910,12 @@ async function carryRoster(run) {
 async function loadOdds() {
   if (!S.runId || !S.days.length) return false;
   const runId = S.runId, dates = S.days.map(d => d.date);
+  // as odds da run e (uma vez) as dobradinhas de antes pedidas ao mesmo tempo
+  const prevP = S.dobraPrev ? null : q(sb.from('odds_days').select('date,dobra:players->_dobra').gte('date', new Date(Date.parse(dates[0] + 'T12:00:00Z') - 60 * 864e5).toISOString().slice(0, 10)).lt('date', dates[0]));
+  if (prevP) prevP.catch(() => {});
   const rows = await q(sb.from('odds_days').select('*').gte('date', dates[0]).lte('date', dates[dates.length - 1]));
   // dobradinhas dos 60 dias antes da run (só essa parte do registo): a escada vem do dia anterior
-  if (!S.dobraPrev) try { const pv = await q(sb.from('odds_days').select('date,dobra:players->_dobra').gte('date', new Date(Date.parse(dates[0] + 'T12:00:00Z') - 60 * 864e5).toISOString().slice(0, 10)).lt('date', dates[0])); S.dobraPrev = {}; (pv || []).forEach(r => { const x = r.dobra || (r.players && r.players._dobra); if (x) S.dobraPrev[r.date] = x; }); } catch (e) { S.dobraPrev = {}; }
+  if (prevP) try { const pv = await prevP; S.dobraPrev = {}; (pv || []).forEach(r => { const x = r.dobra || (r.players && r.players._dobra); if (x) S.dobraPrev[r.date] = x; }); } catch (e) { S.dobraPrev = {}; }
   S.oddsAt = Date.now();
   if (runId !== S.runId) return false;
   let changed = false;
@@ -1790,6 +1794,8 @@ function engineInputs(acc, raw) {
 // e, até chegar, continua o que está; compute devolve false enquanto o plano que se vê não é o destas entradas.
 // O último plano fica guardado no aparelho (IndexedDB): ao abrir a app com as mesmas entradas aparece logo.
 let calcKey = null, calcWant = null, PW = null, pwSeq = 0;
+// um aviso discreto no topo enquanto o plano novo é feito noutro fio (o que se vê ainda é o anterior)
+function calcBusy(on) { let el = document.getElementById('calcBusy'); if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'calcBusy'; el.className = 'calc-busy'; el.setAttribute('role', 'status'); el.textContent = 'Updating the plan…'; document.body.appendChild(el); } el.hidden = !on; }
 const calcHash = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + k.length; };
 let calcCache = []; // os últimos planos guardados no aparelho ({ h, multi, result }), lidos ao abrir
 function cacheDb() { return new Promise((ok, no) => { try { const q = indexedDB.open('fb-plano', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); } catch (e) { no(e); } }); }
@@ -1829,17 +1835,18 @@ function compute(o) {
         const id = ++pwSeq;
         PW.onmessage = e => {
           if (e.data.id !== id || calcWant !== key) return;
-          calcWant = null;
+          calcWant = null; calcBusy(false);
           if (e.data.err) { console.warn('plano noutro fio:', e.data.err); schedule(); return; } // refaz aqui
           S.calcError = null; S.multi = multi ? e.data.out : null; S.result = multi ? (S.multi.byKey[S.acc] || S.multi.byKey.main) : e.data.out; calcKey = key;
           perfNote('calc', performance.now() - t1); calcCacheSave(h); window.FB_CALC = 'fio'; schedule();
         };
         PW.postMessage({ id, kind: multi ? 'fullGroup' : 'fullRun', args, form: +formLevel });
+        calcBusy(true);
         return false;
       }
     } catch (e) { PW = false; }
   }
-  calcWant = null;
+  calcWant = null; calcBusy(false);
   S.result = null; S.multi = null; S.calcError = null; calcKey = null;
   const t0 = performance.now();
   try {
@@ -6265,7 +6272,7 @@ function jobsCard() {
   const status = J === false ? '<div class="note">For this button to work, run the new <span class="kbd">supabase/schema.sql</span> in Supabase (SQL Editor).</div>'
     : '<div class="small muted">' + (pending ? 'Requested at ' + hm(o.at) + '. The odds arrive in 2–5 min and the app redoes the plan by itself.' : 'Odds read ' + (last ? ago(last) : 'not yet') + (o && o.ran ? ' · last request ' + ago(o.ran) + (o.ok === false ? ' (failed)' : '') : '') + '.') + '</div>';
   const P = S.perf || {}, sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
-  const perf = '<div class="small muted">On this device: ' + [P.boot ? 'open ' + sec(P.boot) : '', P.calc ? 'plan ' + sec(P.calc.last) + (P.calc.n > 1 ? ' (slowest ' + sec(P.calc.max) + ', ' + P.calc.n + '×)' : '') : '', P.buy ? 'buy ' + sec(P.buy.last) : '', EWS.length ? EWS.length + ' engine threads' : ''].filter(Boolean).join(' · ') + '.</div>';
+  const perf = '<div class="small muted">On this device: ' + [P.data ? 'data ' + sec(P.data) : '', P.boot ? 'open ' + sec(P.boot) : '', P.calc ? 'plan ' + sec(P.calc.last) + (P.calc.n > 1 ? ' (slowest ' + sec(P.calc.max) + ', ' + P.calc.n + '×)' : '') : '', P.buy ? 'buy ' + sec(P.buy.last) : '', EWS.length ? EWS.length + ' engine threads' : ''].filter(Boolean).join(' · ') + '.</div>';
   return '<div class="card panel" id="jobsCard"><h2>Tasks</h2>' + perf + '<div class="ts-read"><button class="btn" type="button" data-action="job-odds"' + (pending || J === false || J == null ? ' disabled' : '') + '>Read the odds now</button><span class="small muted">Today and tomorrow. Uses The Odds API credits (~1 per game).</span></div>' + status + '</div>';
 }
 async function jobOdds() {
