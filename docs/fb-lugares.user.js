@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      51
+// @version      52
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -24,7 +24,7 @@ const S = window.__fbl = { tok: null, box: document.createElement('div'), log: [
 const box = S.box;
 box.style.cssText = 'position:fixed;z-index:2147483647;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;background:#111;color:#eee;font:14px/1.45 system-ui,sans-serif;padding:12px 14px;border:2px solid #f80;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)';
 if (document.body) document.body.appendChild(box); else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
-const VER = 51; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
+const VER = 52; // versão do leitor: é a do script automático (fb-lugares.user.js) e aparece no título da caixa
 const say = (html) => { box.innerHTML = '<b style="color:#f80">Fast Break · lugares</b> <span style="color:#aaa;font-size:12px">v' + VER + '</span><div style="margin-top:6px">' + html + '</div>'; };
 if (!job || !Array.isArray(job.accs) || !job.accs.length) { say('Abre isto a partir do site (Classificação → <b>Atualizar lugares</b>), para eu saber que contas procurar.'); return; }
 // as leituras (runs, dias, classificações, Moments) vão pela API pública do Top Shot, sem sessão: começa já. As trocas
@@ -349,7 +349,7 @@ async function readPacks(test) {
       x.pR = +(1 - noR).toFixed(4); x.pL = +(1 - noL).toFixed(4);
       x.evSlots = okSlots; x.slots = ((o && o.slots) || []).length;
       // os melhores jogadores do pack: os 5 que valem mais (com o low ask, o ASP, a oferta, quantos havia e quantos faltam)
-      x.top = [...top.values()].sort((a, b) => b[9] - a[9]).slice(0, 5);
+      x.top = [...top.values()].filter(z => z[6] !== 0).sort((a, b) => b[9] - a[9]).slice(0, 5); // só os que ainda podem sair
       if (o && o.remainingPackCount != null) x.left = +o.remainingPackCount;
     } catch (err) { x.err = String(err.message || err).slice(0, 60); }
     list.push(x);

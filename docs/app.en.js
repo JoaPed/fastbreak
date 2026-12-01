@@ -4072,14 +4072,15 @@ function packsHtml() {
   const tools = '<div class="pl-tools2 pk-tools">' + sel('pkSort', 'Sort', [['valor', 'Most value'], ['preco', 'Cheapest'], ['menos', 'Fewest left to open'], ['raro', 'Most Rare'], ['lendario', 'Most Legendary'], ['novos', 'Newest']], K.sort) +
     sel('pkShow', 'Show', [['todos', 'All'], ['muito', 'Well worth it'], ['valem', 'Worth it'], ['store', 'In the shop'], ['mercado', 'On the market']], K.show) +
     sel('pkMax', 'Max price', [[0, 'No limit'], [1000, 'Up to $10'], [2500, 'Up to $25'], [5000, 'Up to $50'], [10000, 'Up to $100']], K.max) + '</div>';
-  const odds = x => [x.pR != null ? 'Rare or better <b class="num">' + pct(x.pR) + '</b>' : '', x.pL != null ? 'Legendary <b class="num">' + pct(x.pL) + '</b>' : ''].filter(Boolean).join(' · ');
+  const odds = x => x.pR != null ? 'Rare or better <b class="num">' + pct(x.pR) + '</b>' : '';
   const pctS = r => (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + '%';
   const leftTxt = x => x.tot ? (x.left != null ? plural(x.left, 'pack to open', 'packs to open') + ' of ' + x.tot.toLocaleString('en-GB') + ' (' + Math.round(100 * x.left / x.tot) + '%)' : x.tot.toLocaleString('en-GB') + ' packs') : '';
   // os melhores jogadores: o nome numa linha e o set e a raridade por baixo; o low ask e o ASP; quantos faltam numa barra
-  const top = x => (x.top || []).length ? '<div class="pk-pls"><div class="pk-pl pk-pl-hd"><span>The best</span><span>worth</span><span>left</span></div>' + x.top.map(t => { const f = t[5] ? Math.max(0, Math.min(1, (t[6] || 0) / t[5])) : null;
-    return '<div class="pk-pl"><span class="pk-pl-n"><b>' + esc(t[0]) + '</b><small>' + esc([t[1], String(t[2] || '').replace(/^MOMENT_TIER_/, '').toLowerCase()].filter(Boolean).join(' · ')) + '</small></span>' +
-      '<span class="pk-pl-p"><b class="num">' + gcMoney(t[9] != null ? t[9] : t[3]) + '</b><small class="num">' + [t[8] ? 'offer ' + gcMoney(t[8]) : '', t[4] != null ? 'ASP ' + gcMoney(t[4]) : '', t[3] != null ? 'ask ' + gcMoney(t[3]) : ''].filter(Boolean).slice(0, 2).join(' · ') + '</small></span>' +
-      '<span class="pk-pl-r">' + (t[6] != null ? '<span class="pk-bar"><i style="width:' + Math.round((f || 0) * 100) + '%"></i></span><small class="num">' + t[6] + (t[5] ? '/' + t[5] : '') + '</small>' : '<small>—</small>') + '</span></div>'; }).join('') + '</div>' : '';
+  // só os que ainda podem sair (com 0 por sair já não contam)
+  const top = x => { const T = (x.top || []).filter(t => t[6] !== 0); return T.length ? '<div class="pk-pls"><div class="pk-pl pk-pl-hd"><span>The best still to come</span><span>worth</span><span>left</span></div>' + T.map(t => { const f = t[5] ? Math.max(0, Math.min(1, (t[6] || 0) / t[5])) : null;
+    return '<div class="pk-pl"><span class="pk-pl-n"><b>' + esc(t[0]) + '</b><small>' + esc(t[1] || '') + '</small></span>' +
+      '<span class="pk-pl-p"><b class="num">' + gcMoney(t[9] != null ? t[9] : t[3]) + '</b></span>' +
+      '<span class="pk-pl-r">' + (t[6] != null ? '<span class="pk-bar"><i style="width:' + Math.round((f || 0) * 100) + '%"></i></span><small class="num">' + t[6] + (t[5] ? '/' + t[5] : '') + '</small>' : '<small>—</small>') + '</span></div>'; }).join('') + '</div>' : ''; };
   // quanto há de cada raridade e quanto falta sair (como no Top Shot): {common: n, …} ou [{tier, count}]
   const tierMap = o => { const m = {}; (Array.isArray(o) ? o.map(z => [z.tier || z.label || z.name, z.count != null ? z.count : z.value]) : Object.entries(o || {})).forEach(([k, n]) => { const t = String(k || '').replace(/^MOMENT_TIER_/i, '').toLowerCase(); if (t && +n > 0) m[t] = (m[t] || 0) + +n; }); return m; };
   const TIERS = ['common', 'uncommon', 'fandom', 'rare', 'legendary', 'ultimate'];
@@ -4091,13 +4092,13 @@ function packsHtml() {
   const card = x => { const v = x.v, pr = packPrice(x);
     const tag = v ? '<span class="tag ' + (v.good ? 'g' : v.r >= 0 ? 'n' : 'b') + '">' + pctS(v.r) + '</span>' : '';
     const chips = [x.price ? '<span class="pk-chip">Shop <b class="num">' + gcMoney(x.price) + '</b>' + (x.avail === 0 ? ' · sold out' : '') + '</span>' : '', x.la ? '<span class="pk-chip">Low ask <b class="num">' + gcMoney(x.la) + '</b></span>' : '', x.n ? '<span class="pk-chip">' + plural(x.n, 'Moment', 'Moments') + '</span>' : ''].join('');
-    const valBox = x.ev ? '<span class="pk-ev"><span class="pk-evv"><small>average value</small><b class="num">' + gcMoney(x.ev) + '</b></span>' + (pr ? '<span class="pk-evv"><small>costs (' + pr.w + ')</small><b class="num pk-c">' + gcMoney(pr.c) + '</b></span>' : '') + '</span>' : '';
+    const valBox = x.ev ? '<span class="pk-ev"><span class="pk-evv"><small>average value</small><b class="num">' + gcMoney(x.ev) + '</b></span>' + (pr ? '<span class="pk-evv"><small>' + (pr.w === 'loja' ? 'costs in the shop' : 'costs on the market') + '</small><b class="num pk-c">' + gcMoney(pr.c) + '</b></span>' : '') + '</span>' : '';
     const img = big => (x.img ? '<img class="pk-img' + (big ? ' big' : '') + '" src="' + esc(x.img) + '" alt="" loading="lazy" width="' + (big ? 96 : 64) + '" height="' + (big ? 96 : 64) + '">' : '<span class="pk-img pk-noimg' + (big ? ' big' : '') + '" aria-hidden="true"></span>');
     // a ficha do pack (abre numa folha, com espaço): raridades, hipóteses, os melhores e de onde vem o valor
     const key = String(x.id || x.t || '');
     S.pkDetail[key] = '<div class="pk-det"><div class="pk-det-h">' + img(true) + '<div><h3>' + esc(x.t || 'Pack') + '</h3>' + tag + '<div class="pk-chips">' + chips + '</div></div></div>' + valBox + leftBar(x) +
       tiers(x) + (odds(x) ? '<div class="small">In one pack: ' + odds(x) + '</div>' : '') +
-      '<div class="small muted">' + [x.evBy ? 'Value from the ' + (x.evBy === 'low ask' ? 'low asks' : x.evBy) + ' of each Moment that can still come out' : '', x.asp ? 'pack ASP ' + gcMoney(x.asp) : '', x.listed ? x.listed + ' listed on the market' : '', x.evSlots && x.slots && x.evSlots < x.slots ? 'value from ' + x.evSlots + ' of ' + x.slots + ' slots (prices missing)' : ''].filter(Boolean).join(' · ') + '</div>' + top(x) + '</div>';
+      (x.evSlots && x.slots && x.evSlots < x.slots ? '<div class="small muted">Value from ' + x.evSlots + ' of ' + x.slots + ' slots (prices missing).</div>' : '') + top(x) + '</div>';
     return '<button class="pk-card pk-sum" type="button" data-action="pk-open" data-id="' + esc(key) + '">' + img(false) +
       '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span><span class="pk-chips">' + chips + '</span>' + valBox + leftBar(x) + '</span></button>'; };
   return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + (L.length < all.length ? L.length + ' of ' : '') + plural(all.length, 'pack', 'packs') + ' · read ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +

@@ -3,6 +3,9 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-01
+- **João** — Ficha do pack mais limpa: sem a % de Legendary nem o texto de baixo; os melhores jogadores são só os que ainda podem sair (antes apareciam os já esgotados). Leitor v52.
+
 ## 2026-11-30
 - **João** — Admin: o diagnóstico da leitura dos packs já não alarga a página (as listas partem a linha).
 - **João** — Tu com várias contas: uma linha por conta com vitórias, esperadas e a % de cada prémio. Jogadores: os números voltam a cada dia (quanto do alvo do dia o jogador faz, em %).

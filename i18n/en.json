@@ -3816,5 +3816,10 @@
  "</b><small class=\"muted\">esperadas ": "</b><small class=\"muted\">expected ",
  "V</small><b class=\"num\">": "W</small><b class=\"num\">",
  "% do alvo": "% of the target",
- "<span class=\"small muted me-more\">Prémios e vitórias ›</span></button>": "<span class=\"small muted me-more\">Prizes and wins ›</span></button>"
+ "<span class=\"small muted me-more\">Prémios e vitórias ›</span></button>": "<span class=\"small muted me-more\">Prizes and wins ›</span></button>",
+ "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>Os melhores que faltam</span><span>vale</span><span>faltam</span></div>": "<div class=\"pk-pls\"><div class=\"pk-pl pk-pl-hd\"><span>The best still to come</span><span>worth</span><span>left</span></div>",
+ "custa na loja": "costs in the shop",
+ "custa no mercado": "costs on the market",
+ "<div class=\"small muted\">Valor com ": "<div class=\"small muted\">Value from ",
+ " posições (faltam preços).</div>": " slots (prices missing).</div>"
 }
