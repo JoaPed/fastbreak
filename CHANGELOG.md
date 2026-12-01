@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-01
+- **João** — Mudar: «Comprar para hoje» (e «para o dia N» nos dias que vêm): até 3 jogadores que não tens, que jogam nesse dia e ainda não começaram, com o escalão mais barato à venda, a previsão para o objetivo e quanto sobe o prémio da run (só se sobe 1% ou mais).
 - **João** — Abrir mais depressa: a app e a biblioteca do Supabase descarregam ao mesmo tempo que o motor, e as odds e o grupo são pedidos juntos. Quando o plano está a ser refeito aparece «A atualizar o plano…» no topo. Admin mostra também quanto demoram os dados.
 - **João** — App mais rápida: quando chegam odds, lesões ou mudanças, o plano é refeito noutro fio (o ecrã já não congela, vê-se o plano anterior até chegar o novo); ao abrir a app sem nada de novo, o plano aparece logo (fica guardado no aparelho).
 - **João** — Comprar mais rápido: as runs de ensaio de cada compra (e do carrinho) correm ao mesmo tempo em vários fios do motor, com o mesmo resultado. Admin → Tarefas mostra quanto demora abrir, o plano e as compras neste aparelho.

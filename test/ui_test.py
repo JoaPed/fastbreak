@@ -1422,6 +1422,24 @@ with sync_playwright() as pw:
     c3 = pg.evaluate('window.FB_CALC || ""'); busy_off = not (pg.locator('#calcBusy').count() and pg.locator('#calcBusy').is_visible())
     print('K6e plano: ao abrir', c1, '· ao reabrir', c2, '· ao mudar', c3, '· aviso', bool(busy), '→', not busy_off, '· ok' if c1 == 'aqui' and c2 == 'guardado' and c3 == 'fio' and lu_ok and busy_off else '· ERRO')
     pg.close()
+    # K6f (1 dez): no Mudar, «Comprar para hoje»: quem não tens, joga hoje e sobe o prémio (com preços lidos por alguém)
+    db6f = k_db({}, {pid: 1 for pid in lu1}); T6f = db6f['tables']
+    T6f.setdefault('summaries', []).append({'user_id': 'u-x', 'run_id': 'run-1', 'updated_at': '2026-10-20T08:00:00Z', 'share': {'px': {'at': '2026-10-20T08:00:00Z', 'p': dict({p_['id']: [50, 150, 600] for p_ in T6f['nba_players']}, **{'x%d' % k: [100, 200, 300] for k in range(40)})}}})  # 50+ preços: «preços lidos»
+    pg = new_page(b, db6f)
+    pg.route('https://site.api.espn.com/**', k_route({}, []))
+    pg.clock.set_fixed_time('2026-10-20T08:30:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    lu_idle6f = "() => { const b = document.getElementById('luBody'); return b && !b.classList.contains('busy') && !document.getElementById('luProg'); }"
+    pg.click('#tab-hoje button[data-action="lu-edit"]'); pg.wait_for_function(lu_idle6f, timeout=60000)
+    try: pg.wait_for_selector('#luBuy .lu-buy', timeout=60000)
+    except Exception: pass
+    rows6f = pg.locator('#luBuy .lu-row').all_inner_texts()
+    print('K6f comprar para hoje:', [' '.join(x.split())[:70] for x in rows6f], '· ok' if 0 < len(rows6f) <= 3 and all('%' in x and '$' in x for x in rows6f) else '· ERRO')
+    if rows6f:
+        pg.locator('#luBuy .lu-buy').scroll_into_view_if_needed(); pg.screenshot(path=str(shots / 'mudar-comprar.png'))
+    pg.close()
     # K6b: um dia sem lineup a que as estatísticas puseram o total do lineup sugerido: o total sai e fica 0
     db6 = k_db({'played': {d1: {'done': True, 'result': 'loss', 'lineup': [], 'ts': True, 'none': True, 'box': True, 'tot': [118], 'points': 118}}}, {pid: 2 for pid in lu1})
     [x.update({'flow_address': '0x' + A5}) for x in db6['tables']['profiles'] if x['user_id'] == 'u-eu']

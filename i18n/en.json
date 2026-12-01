@@ -3891,5 +3891,11 @@
  "calcBusy": null,
  "calc-busy": null,
  "A atualizar o plano…": "Updating the plan…",
- "dados ": "data "
+ "dados ": "data ",
+ "</ul><div class=\"small muted lu-buy-n\">% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias). Compra-se no Top Shot.</div></div>": "</ul><div class=\"small muted lu-buy-n\">% = how much the run prize goes up with the purchase (counting the uses on other days). Buy on Top Shot.</div></div>",
+ "comprar para hoje:": null,
+ "Comprar para hoje": "Buy for today",
+ "Comprar para o dia ": "Buy for day ",
+ "<div class=\"card lu-buy\"><div class=\"list-head\"><h2>": null,
+ "</h2><span class=\"small muted\">não tens</span></div><ul class=\"list\">": "</h2><span class=\"small muted\">you don't have them</span></div><ul class=\"list\">"
 }

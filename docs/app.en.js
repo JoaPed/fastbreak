@@ -7685,6 +7685,7 @@ function luRender() {
     (cand.length ? '<div class="card"><div class="list-head"><h2>Add to the lineup</h2><span class="small muted" id="luCount">' + plural(cand.length, 'player', 'players') + '</span></div>' +
       '<div class="lu-search"><input class="field" id="luSearch" type="search" placeholder="Search player or team…" autocomplete="off" aria-label="Search player" value="' + esc(L.q || '') + '"></div>' + luSortChips(md, 'data-date="' + date + '"') +
       '<ul class="list" id="luCand">' + candRows + '<li class="row small muted lu-none" hidden>Nobody with that name plays on this day.</li></ul>' + (cand.length > 8 && !L.all ? '<button class="btn quiet" type="button" id="luAllBtn" data-action="lu-all" data-date="' + date + '" style="margin:4px 16px 14px">See all (' + cand.length + ')</button>' : '') + '</div>' : '') +
+    '<div id="luBuy">' + (S.luBuy && S.luBuy.key === date + '|' + calcKey ? S.luBuy.html : '') + '</div>' +
     (bans.length ? '<div class="card"><div class="list-head"><h2>Out of this day</h2><span class="small muted">the plan doesn’t use them on day ' + dn + '</span></div><ul class="list">' + bans.map(id => '<li class="lu-row"><div class="lu-main">' + face(id, 'sm') + '<span class="lu-t"><span class="pn"><span class="nm">' + esc(nameOf(id)) + '</span></span><span class="ps">' + esc(pTeam(id)) + ' ' + esc(opp(pTeam(id), day)) + '</span></span></div>' +
       '<button class="btn small" type="button" data-action="lu-unban" data-id="' + esc(id) + '" data-date="' + date + '">Restore</button></li>').join('') + '</ul>' +
       (bans.length > 1 ? '<div class="lu-unban-all"><button class="btn small" type="button" data-action="lu-unban-all" data-date="' + date + '">Restore all (' + bans.length + ')</button></div>' : '') + '</div>' : '') +
@@ -7692,6 +7693,56 @@ function luRender() {
   openSheet(html);
   luFilter();
   if (keep) p0.scrollTop = keep;
+  luBuyLoad(date);
+}
+// «Comprar para hoje» (no Mudar de hoje, antes dos jogos, e dos dias que aí vêm): jogadores que não tens, que jogam neste dia e ainda
+// não começaram, com o escalão mais barato à venda, a previsão para o objetivo do dia e quanto sobe o prémio da run.
+// As contas são as do Comprar (a run toda refeita com cada compra, noutros fios); só entram as que sobem um prémio
+// 1% ou mais. Sem preços lidos (Admin → Preços, há menos de 3 dias), não aparece.
+const LUBUY_N = 8;
+async function luBuyLoad(date) {
+  const el = $('luBuy'); if (!el) return;
+  const nd = nextDay(), key = date + '|' + calcKey;
+  // hoje e os dias que aí vêm (a compra conta para a run toda; num dia futuro nenhum jogo começou ainda)
+  if (!nd || date < nd.date || !pxReady() || !calcKey) { el.innerHTML = ''; return; }
+  S.luBuy = S.luBuy || {};
+  if (S.luBuy.key === key) { el.innerHTML = S.luBuy.html; return; }
+  if (S.luBuy.busy === key) return;
+  S.luBuy.busy = key;
+  let html = '';
+  try {
+    const day = S.days.find(x => x.date === date) || {}, objs = (day.objectives || []).filter(o => o && o.stat), now = Date.now();
+    const playing = FB.teamsOn(day), oddsD = ((S.odds[date] || {}).players) || {};
+    const cands = [];
+    if (objs.length) S.players.forEach((p, id) => {
+      id = String(id);
+      if (S.mine.roster[id] || !p.team || !p.avg || !playing.has(p.team)) return;
+      const tt = FB.tipTime(day, p.team); if (tt != null && tt <= now) return; // o jogo já começou: não dá tempo
+      const us = [1, 2, 3, 4].filter(u => askOf(id, u) != null).sort((a, b) => askOf(id, a) - askOf(id, b)); if (!us.length) return;
+      const pl = {}; buyAdd(id, us[0])(pl);
+      const mus = objs.map(o => { try { return FB.playerDist(pl[id], o.stat, oddsD[id]).mu || 0; } catch (e) { return 0; } });
+      cands.push({ id, u: us[0], mu: mus[0], w: objs.reduce((t, o, i) => t + mus[i] / Math.max(1, +o.target || 1), 0) });
+    });
+    // os que mais rendem para o objetivo do dia vão à run inteira (como no Comprar)
+    const top = cands.sort((a, b) => b.w - a.w).slice(0, LUBUY_N);
+    if (top.length) {
+      const R = await computeBuy({ ids: top.map(c => c.id), mode: 'new', U: 0, topN: top.length, Uof: Object.fromEntries(top.map(c => [c.id, c.u])), alive: () => S.luBuy.busy === key, sort: 'gain' });
+      if (R && R.base && R.list.length) {
+        const muOf = Object.fromEntries(top.map(c => [c.id, c.mu]));
+        const ok = R.list.map(x => ({ x, up: buyPzUp(R, x, true) })).filter(z => z.up >= 1).sort((a, b) => b.up - a.up).slice(0, 3);
+        const unit = statShort(objs[0].stat);
+        const ttl = date === nd.date ? 'Buy for today' : 'Buy for day ' + (S.days.findIndex(y => y.date === date) + 1);
+        if (ok.length) html = '<div class="card lu-buy"><div class="list-head"><h2>' + ttl + '</h2><span class="small muted">you don\'t have them</span></div><ul class="list">' +
+          ok.map(({ x, up }) => { const id = String(x.id), p = S.players.get(id) || {}, day2 = S.days.find(y => y.date === date) || {};
+            return '<li class="lu-row"><button class="lu-main" type="button" data-action="buy-player" data-id="' + esc(id) + '">' + face(id, 'sm') + '<span class="lu-t"><span class="pn"><span class="nm">' + esc(p.name || id) + '</span></span><span class="ps">' + esc(p.team || '') + ' ' + esc(opp(p.team, day2)) + '<br><b>' + tierName(x.U) + ' ' + usd(x.ask) + '</b></span></span></button>' +
+              '<div class="pv"><div class="v num">' + f1(muOf[id] || 0) + '</div><div class="u">' + esc(unit) + '</div></div><span class="lu-buy-up num">+' + up + '%</span></li>'; }).join('') +
+          '</ul><div class="small muted lu-buy-n">% = how much the run prize goes up with the purchase (counting the uses on other days). Buy on Top Shot.</div></div>';
+      }
+    }
+  } catch (e) { console.warn('comprar para hoje:', e); html = ''; }
+  if (S.luBuy.busy !== key) return;
+  S.luBuy = { key, html };
+  const el2 = $('luBuy'); if (el2) el2.innerHTML = html;
 }
 // procura em "Pôr no lineup": mostra só quem tem o nome (ou a equipa) escrito, entre todos os que jogam nesse dia
 function luFilter() {
