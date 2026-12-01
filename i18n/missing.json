@@ -1,7 +1,1 @@
-[
- {
-  "file": "docs/app.js",
-  "text": "dados ",
-  "line": "const perf = '<div class=\"small muted\">Neste aparelho: ' + [P.data ? 'dados ' + sec(P.data) : '', P.boot ? 'abrir ' + sec(P.boot) : '', P.calc ? 'plano ' + sec("
- }
-]
+[]

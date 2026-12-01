@@ -1468,7 +1468,7 @@ function publishSummary() {
 
 // ---------- cálculo ----------
 let scheduled = false;
-function schedule() { if (scheduled) return; scheduled = true; setTimeout(() => { scheduled = false; if (!S.session) return; if (compute({ bg: true }) === false) { render(); return; } holdSync(); render(); if (S.lu && $('luBody')) luRender(); publishSummary(); publishNext(); snapshotProj(); scheduleAutoBuy(); scheduleImprove(); scheduleHoldCheck(); ensureLive(); boxTick(); }, 16); }
+function schedule() { if (scheduled) return; scheduled = true; setTimeout(() => { scheduled = false; if (!S.session) return; if (!calcCacheDone) { calcCacheReady.then(schedule); return; } if (compute({ bg: true }) === false) { render(); return; } holdSync(); render(); if (S.lu && $('luBody')) luRender(); publishSummary(); publishNext(); snapshotProj(); scheduleAutoBuy(); scheduleImprove(); scheduleHoldCheck(); ensureLive(); boxTick(); }, 16); }
 function recalcNow() { if (!S.session) return; compute(); holdSync(); render(); publishSummary(); publishNext(); }
 // ---- Lineup de hoje mantido: menos trocas no dia ----
 // O primeiro lineup do dia fica (plan.hold). Só muda sozinho se alguém dele não puder jogar (fora no relatório, sem
@@ -1799,7 +1799,8 @@ const calcHash = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) {
 let calcCache = []; // os últimos planos guardados no aparelho ({ h, multi, result }), lidos ao abrir
 function cacheDb() { return new Promise((ok, no) => { try { const q = indexedDB.open('fb-plano', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); } catch (e) { no(e); } }); }
 async function calcCacheLoad() { try { const db = await cacheDb(); calcCache = await new Promise(ok => { const q = db.transaction('p').objectStore('p').get('last'); q.onsuccess = () => ok(Array.isArray(q.result) ? q.result : []); q.onerror = () => ok([]); }); db.close(); } catch (e) { calcCache = []; } }
-const calcCacheReady = calcCacheLoad(); // lê logo ao carregar a página (antes de entrar)
+// antes do primeiro cálculo, espera pelo plano guardado no aparelho (o schedule também)
+let calcCacheDone = false; const calcCacheReady = calcCacheLoad().then(() => { calcCacheDone = true; }); // lê logo ao carregar a página (antes de entrar)
 // guarda os 3 últimos (o plano muda logo depois de abrir, p. ex. ao fixar o lineup de hoje)
 function calcCacheSave(h) { const v = { h, multi: S.multi, result: S.multi ? null : S.result }; calcCache = [v].concat(calcCache.filter(x => x.h !== h)).slice(0, 3); const L = calcCache;
   setTimeout(async () => { try { const db = await cacheDb(); db.transaction('p', 'readwrite').objectStore('p').put(L, 'last'); } catch (e) { /* sem espaço: não faz mal */ } }, 1500); }
