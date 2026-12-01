@@ -781,7 +781,7 @@ async function enterApp() {
 async function loadShared() {
   const [runs, players, chainRuns, teams] = await Promise.all([
     q(sb.from('runs').select('*').order('start_date', { ascending: false })),
-    fetchAll('nba_players', 'id,name,team,avg,gp,updated_at'),
+    loadCatalog(),
     q(sb.from('chain_runs').select('*').order('run_start', { ascending: false }).limit(40)),
     q(sb.from('nba_teams').select('id,stats')).catch(() => []), // o que cada equipa concede (sem a tabela: vazio)
     loadInjuries(),
@@ -842,6 +842,28 @@ async function loadInjuries() {
 async function loadAlerts() {
   try { S.alerts = await q(sb.from('alerts').select('*').eq('user_id', S.session.user.id).maybeSingle()) || {}; S.alertsOk = true; }
   catch (e) { S.alerts = {}; S.alertsOk = false; }
+}
+// Catálogo dos jogadores (com as médias, o maior pedido ao abrir): fica guardado no aparelho e, ao abrir, só vêm os
+// que mudaram desde a última vez (a tarefa das médias muda-os todos uma vez por dia) e a lista dos ids (para tirar
+// quem saiu do catálogo). Sem nada guardado, ou se correr mal, vem tudo como antes.
+const CAT_COLS = 'id,name,team,avg,gp,updated_at';
+async function loadCatalog() {
+  let c = null;
+  try { const db = await cacheDb(); c = await new Promise(ok => { const q0 = db.transaction('p').objectStore('p').get('cat'); q0.onsuccess = () => ok(q0.result || null); q0.onerror = () => ok(null); }); db.close(); } catch (e) { c = null; }
+  let rows;
+  try {
+    if (c && c.v === 1 && Array.isArray(c.rows) && c.rows.length && c.at) {
+      const [fresh, ids] = await Promise.all([fetchAll('nba_players', CAT_COLS, x => x.gt('updated_at', c.at)), fetchAll('nba_players', 'id')]);
+      const keep = new Set(ids.map(r => String(r.id))), m = new Map(c.rows.map(r => [String(r.id), r]));
+      fresh.forEach(r => m.set(String(r.id), r));
+      rows = [...m.values()].filter(r => keep.has(String(r.id)));
+      if (rows.length !== keep.size) rows = null; // falta algum: vem tudo
+    }
+  } catch (e) { rows = null; }
+  if (!rows) rows = await fetchAll('nba_players', CAT_COLS);
+  const at = rows.reduce((m, r) => (r.updated_at && r.updated_at > m ? r.updated_at : m), '');
+  if (rows.length && at) setTimeout(async () => { try { const db = await cacheDb(); db.transaction('p', 'readwrite').objectStore('p').put({ v: 1, at, rows }, 'cat'); } catch (e) { /* sem espaço: não faz mal */ } }, 2500);
+  return rows;
 }
 async function fetchAll(table, cols, filter) {
   const out = []; const size = 1000;

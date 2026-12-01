@@ -3897,5 +3897,7 @@
  "Comprar para hoje": "Buy for today",
  "Comprar para o dia ": "Buy for day ",
  "<div class=\"card lu-buy\"><div class=\"list-head\"><h2>": null,
- "</h2><span class=\"small muted\">não tens</span></div><ul class=\"list\">": "</h2><span class=\"small muted\">you don't have them</span></div><ul class=\"list\">"
+ "</h2><span class=\"small muted\">não tens</span></div><ul class=\"list\">": "</h2><span class=\"small muted\">you don't have them</span></div><ul class=\"list\">",
+ "id,name,team,avg,gp,updated_at": null,
+ "cat": null
 }

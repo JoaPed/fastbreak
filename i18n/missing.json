@@ -1,1 +1,12 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "id,name,team,avg,gp,updated_at",
+  "line": "const CAT_COLS = 'id,name,team,avg,gp,updated_at';"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "cat",
+  "line": "if (rows.length && at) setTimeout(async () => { try { const db = await cacheDb(); db.transaction('p', 'readwrite').objectStore('p').put({ v: 1, at, rows }, 'cat"
+ }
+]

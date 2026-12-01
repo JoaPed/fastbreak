@@ -1420,6 +1420,9 @@ with sync_playwright() as pw:
     if pg.locator('#tab-ajustes button[data-action="form-level"][data-level="1.5"]').count():
         pg.click('#tab-ajustes button[data-action="form-level"][data-level="1.5"]'); pg.wait_for_timeout(60); busy = pg.locator('#calcBusy').count() and pg.locator('#calcBusy').is_visible(); pg.wait_for_timeout(3500)
     c3 = pg.evaluate('window.FB_CALC || ""'); busy_off = not (pg.locator('#calcBusy').count() and pg.locator('#calcBusy').is_visible())
+    # o catálogo dos jogadores também fica no aparelho (ao reabrir só vêm os que mudaram)
+    cat6 = pg.evaluate("""() => new Promise(ok => { const q = indexedDB.open('fb-plano', 1); q.onsuccess = () => { const g = q.result.transaction('p').objectStore('p').get('cat'); g.onsuccess = () => ok(g.result ? g.result.rows.length : 0); g.onerror = () => ok(-1); }; q.onerror = () => ok(-2); })""")
+    print('K6e catálogo guardado:', cat6, 'jogadores', '· ok' if cat6 and cat6 > 10 else '· ERRO')
     print('K6e plano: ao abrir', c1, '· ao reabrir', c2, '· ao mudar', c3, '· aviso', bool(busy), '→', not busy_off, '· ok' if c1 == 'aqui' and c2 == 'guardado' and c3 == 'fio' and lu_ok and busy_off else '· ERRO')
     pg.close()
     # K6f (1 dez): no Mudar, «Comprar para hoje»: quem não tens, joga hoje e sobe o prémio (com preços lidos por alguém)
