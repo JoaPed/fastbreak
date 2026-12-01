@@ -2896,21 +2896,12 @@ function hGroupSlots(dayId) {
   const n = all.length, sh = (+histDayNo(dayId) || 0) % n;
   return { n, mine: mineK.map(k => (all.indexOf(k) + sh) % n) };
 }
-// Historic só com as cartas que tens (Top Shot, 30 nov): só as lendas de que a conta principal tem carta (carteira lida
-// em Coleção). Sem a carteira lida (null), contam todas, como antes
-function hOwned() {
-  const col = (S.profile || {}).collection || {}; if (!col.lg) return null;
-  const out = new Set(); Object.entries(col.lg).forEach(([k, L]) => { if (L && L.c && (L.c.main || []).length) out.add(k); });
-  return out;
-}
 function histCalc(H, dayId) {
   const nArch = S.histArch && S.histArch.runs ? S.histArch.runs.reduce((t, r) => t + (r.days || []).length, 0) : 0;
-  // só a conta principal (pedido do João, 30 nov): as smurfs não jogam o Historic
-  const accs = accounts().slice(0, 1), dd = (H.days || []).find(d => d.id === dayId), prow = ((dd && dd.players) || []).map(p => ({ id: p[0], name: p[1] }));
-  const owned = hOwned(), notOwn = owned ? prow.filter(p => !owned.has(norm(p.name))).map(p => p.id) : [], notOwnS = new Set(notOwn);
+  const accs = accounts(), dd = (H.days || []).find(d => d.id === dayId), prow = ((dd && dd.players) || []).map(p => ({ id: p[0], name: p[1] }));
   // cada conta com os descontos das cartas dela (carteira) e os marcados à mão
   const discs = accs.map(a => hDiscs(a.id, prow)), slots = hGroupSlots(dayId);
-  const sel = S.hsel[dayId] || { fix: [], ban: [] }, key = [H.at, dayId, JSON.stringify(sel), JSON.stringify(discs), JSON.stringify(slots), nArch, notOwn.join()].join('|');
+  const sel = S.hsel[dayId] || { fix: [], ban: [] }, key = [H.at, dayId, JSON.stringify(sel), JSON.stringify(discs), JSON.stringify(slots), nArch].join('|');
   // guardadas por dia (a faixa dos dias mostra a hipótese de cada dia aberto)
   const hc = S.histCache || (S.histCache = {}); if (hc[key]) return hc[key];
   if (Object.keys(hc).length > 40) S.histCache = {};
@@ -2923,7 +2914,7 @@ function histCalc(H, dayId) {
   const base = FB.histBest(M0, 300), spread = FB.histSpread(base, slots.n, 2);
   base.forEach(t => seen.set(kk(t), t));
   // candidatas de cada conta: as melhores que cabem no orçamento dela (com as cartas dela e o que fixou/tirou)
-  discs.forEach((d, k) => { const js = JSON.stringify(d); if (done.has(js)) return; done.add(js); FB.histBest(Ms[k], 200, sel.fix, sel.ban.concat(notOwn)).forEach(t => { if (!seen.has(kk(t))) seen.set(kk(t), t); }); });
+  discs.forEach((d, k) => { const js = JSON.stringify(d); if (done.has(js)) return; done.add(js); FB.histBest(Ms[k], 200, sel.fix, sel.ban).forEach(t => { if (!seen.has(kk(t))) seen.set(kk(t), t); }); });
   // por pontos esperados (escolher pela «hipótese de prémio» das simulações era pior: a variação de cada lenda não se repete)
   const ev = FB.histEval(M0, [...seen.values()], 3000).sort((p, q) => (q.mean - p.mean) || (q.p40 - p.p40));
   const evOf = new Map(ev.map(e => [kk(e), e]));
@@ -2934,7 +2925,7 @@ function histCalc(H, dayId) {
   // mesmos 9 dias com prémio e com mais prémio, por ~2 pts a menos por equipa)
   const mine = [];
   accs.forEach((a, k) => {
-    const others = spread.filter((t, i) => i !== slots.mine[k]), ok = e => fits(e, k) && (!sel0 || okSel(e)) && !e.ids.some(id => notOwnS.has(id));
+    const others = spread.filter((t, i) => i !== slots.mine[k]), ok = e => fits(e, k) && (!sel0 || okSel(e));
     const t = ev.find(e => ok(e) && others.every(o => diff(o, e) >= 2) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 2)) || ev.find(ok);
     if (t) mine.push(Object.assign({}, t, { cost: costIn(t.ids, k) }));
   });
@@ -2943,8 +2934,8 @@ function histCalc(H, dayId) {
   let any = 0; const N = ev.length ? ev[0].hit.length : 0;
   for (let i = 0; i < N; i++) if (team.some(t => t.hit[i])) any++;
   const grp = { n: team.length, union: N ? any / N : 0, one: team.length ? evOf.get(kk(spread[0])).p40 : 0, no: slots.mine.map(i => i + 1) };
-  const port = accs.length > 1 ? mine : null, ev0 = ev.filter(e => fits(e, 0) && !e.ids.some(id => notOwnS.has(id))).map(e => Object.assign({}, e, { cost: costIn(e.ids, 0) }));
-  return (S.histCache[key] = { key, M: Ms[0], M0, Ms, ev: ev0, sel, port, mine, grp, spread, fits, costIn, discs, owned, notOwn: notOwnS, prow });
+  const port = accs.length > 1 ? mine : null, ev0 = ev.filter(e => fits(e, 0)).map(e => Object.assign({}, e, { cost: costIn(e.ids, 0) }));
+  return (S.histCache[key] = { key, M: Ms[0], Ms, ev: ev0, sel, port, mine, grp, spread, fits, costIn, discs });
 }
 // faixa dos dias como a da run: nos abertos a hipótese de top 40 da equipa sugerida, nos que acabaram o lugar da conta
 function histStrip(H, open, day, C) {
@@ -3065,44 +3056,6 @@ function histBuySheet() {
 // as contas guardam-se por leitura do Historic (não se refazem a cada desenho da página)
 // a conta escolhida nos botões das contas (a mesma da Equipa)
 const hBuyAcc = () => { const a = accounts(); return (a[Math.min(S.hacc || 0, a.length - 1)] || {}).id || 'main'; };
-// Sugestões de compra do Historic (como as do Pro): quatro equipas para a conta principal
-// · Só o que tens: as tuas cartas, $0
-// · Barata: a que mais pontos dá por dólar (pelo menos +2 pts)
-// · Equilibrada: a mais barata que chega a 60% do caminho até à melhor
-// · A melhor: a de mais pontos, comprando o que falta
-// Cada lenda que não tens compra-se pela carta mais barata à venda (e o custo em RP fica com o desconto dessa carta)
-function histOpts(H, day, C) {
-  if (!C || !C.M0 || !C.owned) return null;
-  const k0 = day.id + '|' + C.key + '|' + (H.pxAt || '') + '|' + (S.hmax || 0); if (C.optK === k0) return C.opts;
-  const px = H.px || {}, cents = v => +(Array.isArray(v) ? v[0] : v) || 0, maxP = (+S.hmax || 0) * 100;
-  const buy = new Map(); // lenda que não tens → a carta mais barata à venda (dentro do preço máximo)
-  C.prow.forEach(p => { if (!C.notOwn.has(p.id)) return; let b = null; (px[p.id] || []).forEach((v, k) => { const c = cents(v); if (c > 0 && (!maxP || c <= maxP) && (!b || c < b.c)) b = { c, k }; }); if (b) buy.set(p.id, b); });
-  const disc0 = C.discs[0] || {}, M = Object.assign({}, C.M0, { rows: C.M0.rows.map(x => { const b = buy.get(x.id), pc = b ? H_TIER_DISC[b.k][1] : +disc0[x.id] || 0; return Object.assign({}, x, { cost: x.rp * (1 - pc / 100) }); }) });
-  const noBuy = C.prow.filter(p => C.notOwn.has(p.id) && !buy.has(p.id)).map(p => p.id);
-  const cand = FB.histBest(M, 300, C.sel.fix, C.sel.ban.concat(noBuy));
-  const ev = FB.histEval(C.M0, cand, 2000).map(e => { const ids = e.ids.filter(id => C.notOwn.has(id)); return Object.assign(e, { buy: ids.map(id => Object.assign({ id }, buy.get(id))), usd: ids.reduce((t, id) => t + buy.get(id).c, 0) }); });
-  const own = C.mine && C.mine[0] ? ev.find(e => e.usd === 0 && e.ids.slice().sort().join() === C.mine[0].ids.slice().sort().join()) || Object.assign({ buy: [], usd: 0 }, C.mine[0]) : null;
-  const top = ev.slice().sort((p, q) => q.mean - p.mean)[0];
-  const base = own ? own.mean : 0, paid = ev.filter(e => e.usd > 0 && e.mean >= base + 2);
-  const cheap = paid.slice().sort((p, q) => (q.mean - base) / q.usd - (p.mean - base) / p.usd)[0] || null;
-  const mid = top ? paid.filter(e => e.mean >= base + 0.6 * (top.mean - base)).sort((p, q) => p.usd - q.usd)[0] || null : null;
-  // a mesma equipa em duas opções (ex.: a barata já é a equilibrada): fica só a primeira
-  const seenT = new Set(), out = [['own', 'Only what you own', own], ['cheap', 'Cheap', cheap], ['mid', 'Balanced', mid], ['top', 'The best', top]].filter(x => { if (!x[2]) return false; const t = x[2].ids.slice().sort().join(); if (seenT.has(t)) return false; seenT.add(t); return true; }).map(([k, name, e]) => Object.assign({ k, name }, e));
-  C.optK = k0; C.opts = out; return out;
-}
-function histOptsHtml(H, day, C) {
-  if (!C || !C.owned) return '<div class="note h-own-note">Read your wallet (Collection → Read wallet) so the site knows which legends you own: Historic is played only with your cards.</div>';
-  const O = histOpts(H, day, C); if (!O || !O.length) return '';
-  const sel = O.find(o => o.k === S.hoptK) || O.find(o => o.k === 'cheap') || O[0];
-  const name = id => { const x = C.M0.rows.find(r => r.id === id); return x ? x.name || nameOfLegend(H, id) : nameOfLegend(H, id); };
-  const tile = o => '<button type="button" class="top-tile' + (o === sel ? ' on' : '') + '" data-action="h-opt" data-k="' + o.k + '" aria-pressed="' + (o === sel) + '"><span class="top-lab">' + esc(o.name) + '</span><span class="top-tot"><b class="num">' + f0(o.mean) + '</b></span><span class="pro-opt-c num">' + (o.usd ? gcMoney(o.usd) : '$0') + '</span></button>';
-  const rows = sel.ids.map(id => { const b = sel.buy.find(x => x.id === id);
-    return '<li class="row ho-row"><span class="hb-who"><b>' + esc(name(id)) + '</b>' + (b ? '<span class="pill">' + H_TIER_DISC[b.k][0] + ' · −' + H_TIER_DISC[b.k][1] + '%</span>' : ' <small class="muted">owned</small>') + '</span>' + (b ? '<b class="num">' + gcMoney(b.c) + '</b>' : '') + '</li>'; }).join('');
-  return '<div class="card h-opts"><div class="list-head"><h2>What to buy</h2><span class="small muted">main account</span></div>' +
-    '<div class="top-tiles pro-tiles" style="--n:' + O.length + '">' + O.map(tile).join('') + '</div>' +
-    '<div class="pad small">' + f0(sel.mean) + ' expected pts · top 40 <b>' + pct(sel.p40) + '</b>' + (sel.usd ? ' · costs <b class="num">' + gcMoney(sel.usd) + '</b> (' + plural(sel.buy.length, 'card', 'cartas') + ')' : ' · nothing to buy') + '</div>' +
-    '<ul class="list ho-list">' + rows + '</ul><div class="pad small muted">Each legend you don\'t own: the cheapest card for sale' + (S.hmax ? ' until ' + gcMoney(S.hmax * 100) : '') + '. After buying, read your wallet so the site counts it.</div></div>';
-}
 function histBuyHtml(H) {
   const nArch = S.histArch && S.histArch.runs ? S.histArch.runs.reduce((t, r) => t + (r.days || []).length, 0) : 0;
   // (com as cartas da carteira: depois de ler o Top Shot, as que já tens deixam de ser sugeridas)
@@ -3167,7 +3120,7 @@ function renderHistoric(el) {
   const day = open.find(d => d.id === S.hday);
   const C = S.histMemo = histCalc(H, day.id);
   const strip = histStrip(H, open, day, C);
-  if (!C || !C.mine || !C.mine.length) { el.innerHTML = head + strip + (C && C.owned && C.notOwn.size ? '<div class="note">With your cards there are no 5 legends for this day within the budget. See what to buy:</div>' + histOptsHtml(H, day, C) : '<div class="note">No team of 5 fits the budget with these choices. Unlock someone or restore someone.</div>') + histLegendsCard(C, day); return; }
+  if (!C || !C.mine || !C.mine.length) { el.innerHTML = head + strip + '<div class="note">No team of 5 fits the budget with these choices. Unlock someone or restore someone.</div>' + histLegendsCard(C, day); return; }
   const sel = C.sel, accs = accounts(), port = C.port && C.port.length ? C.port : null;
   const ai = Math.min(S.hacc || 0, C.mine.length - 1), best = C.mine[ai], G = C.grp;
   const M = (C.Ms && C.Ms[ai]) || C.M, byId = new Map(M.rows.map(x => [x.id, x]));
@@ -3203,7 +3156,7 @@ function renderHistoric(el) {
   // e se falhar mostra o erro em vez de ficar parado
   const legends = () => { try { return histLegendsCard(C, day); } catch (e) { console.error(e); return '<div class="note">Couldn\'t show the legends (' + esc(e && e.message || 'error') + ').</div>'; } };
   const body = tab === 'lendas' ? legends()
-    : tab === 'comprar' ? histOptsHtml(H, day, C) + histBuyHtml(H)
+    : tab === 'comprar' ? histBuyHtml(H)
     : alts ? cardMin('<div class="card"><div class="list-head"><h2>Other teams</h2><span class="small muted">' + (one ? 'with fewer expected points' : 'for the same account') + '</span></div><ul class="list">' + alts + '</ul></div>', 'h-outras')
     : '<div class="note info">No other team worth showing: the suggested one has the most expected points.</div>';
   el.innerHTML = head + strip + accBar + hero + seg + body + src;
@@ -6246,7 +6199,7 @@ function adminHtml(run) {
     // três leituras (pedido do João): a run quando sai, o dia a dia de manhã, os preços de 3 em 3 dias
     '<div class="ts-read"><button class="btn primary" type="button" data-action="ranks-go" data-do="ranks,picks,lu,hist">Daily</button><span class="small muted">Standings, picks, lineups and Historic. Every morning, 1–2 minutes.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="' + (edOn() ? 'px,ed' : 'px') + ',pro,hpx">Prices</button><span class="small muted">Players' + (edOn() ? ' and cards (ASP)' : '') + ', Pro and Historic legends. Every 3 days, 5–8 minutes.</span></div>' +
-    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pk">Packs</button><span class="small muted">Every pack for sale, for the whole group (Market → Packs). 20 to 40 minutes.</span></div>' + (groupPacks() ? packDiag(groupPacks()) : '') +
+    '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="pk">Packs</button><span class="small muted">Every pack for sale, for the whole group (Market → Packs). 20 to 40 minutes.</span></div>' +
     '<div class="ts-read"><button class="btn" type="button" data-action="ranks-go" data-do="run,hist">New run</button><span class="small muted">When a run comes out: Classic, Historic and Pro, with the prizes.</span></div>' +
     '<div class="small muted">On Top Shot tap the <b>FB lugares</b> bookmark and then <b>Leaderboard</b>. <a href="' + siteBase() + 'lugares.html" target="_blank" rel="noopener">How to install</a></div></div>');
   out.push(jobsCard());
@@ -8434,7 +8387,6 @@ document.addEventListener('click', async e => {
     case 'buy-run': b.disabled = true; await buyRun(null); if (b.isConnected) b.disabled = false; break;
     case 'buy-pick': await buyRun(id); break;
     case 'ml-on': mlOn = b.dataset.v === '1'; try { localStorage.setItem('fb-ml', mlOn ? '1' : '0'); } catch (e) {} schedule(); renderAjustes(); toast(mlOn ? 'Days without odds: the plan uses the model (ML).' : 'Days without odds: the plan uses averages only.'); break;
-    case 'h-opt': S.hoptK = b.dataset.v || b.dataset.k; render(); break;
     case 'b2b': b2bOn = b.dataset.v === '1'; try { localStorage.setItem('fb-b2b', b2bOn ? '1' : '0'); } catch (e) {} schedule(); renderAjustes(); toast(b2bOn ? 'Back-to-backs: the plan adjusts.' : 'Back-to-backs: no adjustment.'); break;
     case 'form-level': formLevel = b.dataset.level; try { localStorage.setItem('fb-form', formLevel); } catch (e) {} FB.setForm(+formLevel); schedule(); renderAjustes(); toast('Weight of form: ' + FORM_LEVELS.find(x => x[0] === formLevel)[1] + '.'); break;
     case 'sm-add': smurfReadInputs(); S.smDraft.push({}); renderAjustes(); break;

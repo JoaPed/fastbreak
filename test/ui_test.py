@@ -1731,9 +1731,11 @@ with sync_playwright() as pw:
     pg.select_option('#jmode', 'historic'); pg.wait_for_timeout(800)
     print('O historic:', ' · '.join(pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()), '|', pg.locator('#tab-hoje .h-hero .gb').inner_text().replace('\n', ' '), '| dias:', pg.locator('#tab-hoje .day-strip .ds:not([disabled])').count(), 'de', pg.locator('#tab-hoje .day-strip .ds').count())
     pg.screenshot(path=str(shots / 'historic.png'), full_page=True)
-    hp_ = pg.locator('#tab-hoje .h-hero .h-port').inner_text() if pg.locator('#tab-hoje .h-hero .h-port').count() else ''
-    # só a conta principal joga o Historic (30 nov): sem botões das contas
-    print('O Historic só da conta principal:', pg.locator('#tab-hoje .h-accs').count(), '|', hp_, '· ok' if pg.locator('#tab-hoje .h-accs').count() == 0 and pg.locator('#tab-hoje .h-hero .nm').count() == 5 else '· ERRO')
+    hp_ = pg.locator('#tab-hoje .h-hero .h-port').inner_text()
+    print('O smurf e o grupo (uma equipa por conta):', pg.locator('#tab-hoje .h-accs').inner_text().replace('\n', ' '), '|', hp_, '· ok' if re.search(r'Equipa n\.º \d de 3 do grupo · alguém nos prémios: \d+%', hp_) else '· ERRO')
+    t1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts(); pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(400)
+    t2 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts(); pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(400)
+    print('O equipas diferentes:', len(set(t2) - set(t1)), 'lendas mudam', '· ok' if t2 and set(t2) != set(t1) else '· ERRO')
     pg.click('#tab-hoje .h-tabs button[data-v="lendas"]'); pg.wait_for_timeout(500)
     first = pg.locator('#tab-hoje .h-hero .nm').first.inner_text()
     pg.locator('#tab-hoje .h-hero button[data-action="h-card"]').first.click(); pg.wait_for_timeout(300)
@@ -1755,9 +1757,7 @@ with sync_playwright() as pw:
     print('O volta ao Classic:', pg.locator('#tab-hoje .day-strip [data-action="hd"]').count() > 0)
     pg.close()
     # O3: desconto de colecionador por conta, pela carteira (cartas de lendas): Drexler Ultimate só na terose (−20%)
-    # (30 nov: o Historic joga-se só com as cartas da principal: a principal tem o Drexler Ultimate e mais 10 lendas do dia)
-    _d10 = [d_ for d_ in json.loads(HISTJ)['days'] if d_['id'].endswith('-d10')][0]
-    colH = {'sets': {'Legends of the Paint': {'tier': 'Ultimate'}, 'Base': {'tier': 'Common'}}, 'items': {}, 'players': {}, 'lg': dict({re.sub(r'[^a-z ]', '', p_[1].lower()): {'n': p_[1], 'c': {'main': ['Base']}} for p_ in _d10['players'][:12] if p_[1] != 'Clyde Drexler'}, **{'clyde drexler': {'n': 'Clyde Drexler', 'c': {'main': ['Legends of the Paint']}}})}
+    colH = {'sets': {'Legends of the Paint': {'tier': 'Ultimate'}}, 'items': {}, 'players': {}, 'lg': {'clyde drexler': {'n': 'Clyde Drexler', 'c': {'s1': ['Legends of the Paint']}}}}
     dbo3 = seeded(); To3 = dbo3['tables']; To3['runs'][0]['fictitious'] = False
     To3['members'].append({'user_id': 'u-eu', 'role': 'admin'}); To3['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco', 'smurfs': [{'id': 's1', 'topshot_username': 'terose'}], 'collection': colH})
     To3['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
@@ -1778,13 +1778,23 @@ with sync_playwright() as pw:
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # o desconto vê-se na equipa sugerida de cada conta (e no separador «Lendas», mais abaixo)
     dxl = lambda: pg.locator('#tab-hoje .h-hero li').filter(has_text='Drexler')
-    tm0 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
+    dx0 = dxl().first.locator('.ps').first.inner_text() if dxl().count() else ''; tm0 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
+    pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(600)
+    dx1 = dxl().first.locator('.ps').first.inner_text() if dxl().count() else ''; tm1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
+    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if (not dx0 or ('87 RP' in dx0 and '−' not in dx0)) and '70 RP −20%' in dx1 else '· ERRO')
+    # entre as minhas contas, as equipas mudam pelo menos 3 lendas (25 nov)
+    print('O3 as minhas contas mudam ≥3 lendas:', len(set(tm1) - set(tm0)), '· ok' if len(tm0) == 5 and len(tm1) == 5 and len(set(tm1) - set(tm0)) >= 3 else '· ERRO')
+    pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)  # volta à principal
     pg.click('#tab-hoje .h-tabs button[data-v="lendas"]'); pg.wait_for_timeout(500)
     dx0 = pg.locator('#hList li[data-n^="clyde drexler"] .ps').first.inner_text()
-    print('O3 desconto da carta da principal (o leitor já o deu):', dx0, '|', tm0, '· ok' if '70 RP −20%' in dx0 and len(tm0) == 5 else '· ERRO')
+    pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(600)
+    dx1 = pg.locator('#hList li[data-n^="clyde drexler"] .ps').first.inner_text(); tm1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
+    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if '87 RP' in dx0 and '−' not in dx0 and '70 RP −20%' in dx1 else '· ERRO')
     nm3 = re.sub(r'[^a-z ]', '', mk3[1].lower())
+    mk1 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
+    pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)
     mk0 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
-    print('O3 cartas à mão já não contam:', mk3[1], mk0, '· ok' if '−10%' not in mk0 and mk0 != '?' else '· ERRO')
+    print('O3 cartas à mão já não contam:', mk3[1], mk0, '|', mk1, '· ok' if '−10%' not in mk0 and '−10%' not in mk1 and mk0 != '?' and mk1 != '?' else '· ERRO')
     pg.locator('#hList li[data-n^="clyde drexler"]').first.click(); pg.wait_for_timeout(500)
     shx = pg.locator('#sheetPanel').inner_text()
     print('O3 ficha sem marcar à mão:', shx[:160].replace('\n', ' | '), '· ok' if pg.locator('#sheetPanel [data-action="h-disc"]').count() == 0 and 'Na carteira' in shx else '· ERRO')
@@ -2316,32 +2326,6 @@ with sync_playwright() as pw:
     print('O16 Historic vale a pena comprar:', nb16, hb16[:400], '· ok' if ok16 else '· ERRO')
     print('O16 preços sem NaN:', '· ok' if 'NaN' not in pg.locator('#tab-hoje').inner_text() and '$1,50' in pg.locator('#tab-hoje').inner_text() else '· ERRO')
     pg.close()
-    # O16c: só com as cartas que tens (30 nov): a equipa só leva lendas da carteira da principal; «Comprar» mostra as
-    # sugestões (só o que tens $0, barata, equilibrada, a melhor) com o preço das cartas que faltam
-    own16 = ['Jarrett Jack', 'Mike Bibby', 'Jason Williams', 'Jason Terry', 'Metta World Peace', 'Rudy Gay']
-    d16c = seeded(); T16c = d16c['tables']; T16c['runs'][0]['fictitious'] = False
-    T16c['members'].append({'user_id': 'u-eu', 'role': 'admin'})
-    T16c['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco', 'flow_address': '0x' + A16,
-                             'collection': {'at': '2026-10-29T10:00:00Z', 'lg': {n.lower(): {'c': {'main': ['k' + str(i)]}} for i, n in enumerate(own16)}}})
-    T16c['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
-    T16c['chain_results'] = []; T16c['injuries'] = []
-    pg = new_page(b, d16c)
-    pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(H16)) + "); localStorage.setItem('fb-jmode', 'historic'); localStorage.setItem('fb-htab', 'equipa'); } catch (e) {}")
-    pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
-    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
-    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
-    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.wait_for_timeout(1500)
-    team16c = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
-    pg.click('#tab-hoje .h-tabs button[data-v="comprar"]'); pg.wait_for_timeout(3000)
-    oc = pg.locator('#tab-hoje .h-opts'); ot = ' '.join(oc.first.inner_text().split()) if oc.count() else ''
-    tiles16 = pg.locator('#tab-hoje .h-opts .top-tile').all_inner_texts()
-    if oc.count(): oc.first.screenshot(path=str(shots / 'historic-sugestoes.png'))
-    if len(tiles16) > 1: pg.click('#tab-hoje .h-opts .top-tile >> nth=-1'); pg.wait_for_timeout(500)
-    ot2 = ' '.join(pg.locator('#tab-hoje .h-opts').first.inner_text().split()) if oc.count() else ''
-    ok16c = len(team16c) == 5 and all(any(n.split()[-1] in t for n in own16) for t in team16c) and 'só o que tens' in ot.lower() and '$0' in ot and len(tiles16) >= 2 and 'a melhor' in ot.lower() and 'custa' in ot2
-    print('O16c Historic só com as tuas cartas:', team16c, '|', ot[:160], '|', ot2[:120], '· ok' if ok16c else '· ERRO')
-    pg.close()
     # O16b: longe do top 40 (60 pts abaixo do 40.º em todos os dias): sem verdes, e a nota diz porquê
     H16b = json.loads(HISTJ)
     for d_ in H16b['days']:
@@ -2381,7 +2365,12 @@ with sync_playwright() as pw:
     pg.fill('#hMaxIn', '10'); pg.press('#hMaxIn', 'Enter'); pg.wait_for_timeout(800)
     pr10 = [float(x.replace('$', '').replace(',', '.')) for x in pg.locator('#tab-hoje .hb-list .hb-p').all_inner_texts()]
     print('O16c com as Common na carteira:', pills16[:4], '· até $10:', pr10[:4], '· ok' if pills16 and not any('Common' in p for p in pills16) and pr10 and all(x <= 10 for x in pr10) else '· ERRO')
-    # (30 nov: o Historic é só da conta principal: já não há sugestões por conta)
+    # por conta: na terose (sem cartas) volta a haver Common, com a nota de que a principal já a tem
+    pg.fill('#hMaxIn', ''); pg.press('#hMaxIn', 'Enter'); pg.wait_for_timeout(500)
+    pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(3000)
+    pills16s = pg.locator('#tab-hoje .hb-list .pill').all_inner_texts(); hbs16 = pg.locator('#tab-hoje .hb-list').inner_text() if pg.locator('#tab-hoje .hb-list').count() else ''
+    intro16 = pg.locator('#tab-hoje .h-buy-intro').inner_text()
+    print('O16c por conta (terose):', pills16s[:3], intro16[:40], '· ok' if any('Common' in p for p in pills16s) and 'tem Common' in hbs16 and 'terose' in intro16.lower() else '· ERRO')
     pg.close()
     # O17: com smurf, pôr na principal quem a carta já põe a jogar na terose nessa noite: dá (aviso amarelo), a terose
     # larga-o e o plano põe-lhe outro; e quem não jogou esta época (sem lesão nem odds) fica fora do plano
