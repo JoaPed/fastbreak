@@ -1090,8 +1090,8 @@ with sync_playwright() as pw:
     pg.click('#t-plantel'); pg.wait_for_timeout(300)
     pg.click('#t-mercado'); pg.wait_for_timeout(300); pg.click('#tab-mercado button[data-action="sub"][data-sub="comprar"]'); pg.wait_for_timeout(500)
     spec = pg.locator('#plSub .card').filter(has_text='Especialistas')
-    print('G especialistas (chips):', ' | '.join(spec.locator('button[data-action="spec-stat"]').all_inner_texts()))
-    pg.locator('#plSub button[data-action="spec-stat"][data-v="fg3"]').click(); pg.wait_for_timeout(300)
+    print('G especialistas (menus):', ' | '.join(spec.locator('#specStatSel option').all_inner_texts()), '· ok' if spec.locator('#specStatSel option').count() >= 10 and spec.locator('#specScopeSel option').count() == 2 else '· ERRO')
+    pg.select_option('#specStatSel', 'fg3'); pg.wait_for_timeout(300)
     spec = pg.locator('#plSub .card').filter(has_text='Especialistas')
     print('G especialistas 3PM:', spec.locator('li').count(), 'linhas ·', ' / '.join(x.replace('\n', ' ') for x in spec.locator('li').all_inner_texts()[:5]))
     spec.screenshot(path=str(shots / 'especialistas.png'))
@@ -3018,9 +3018,9 @@ with sync_playwright() as pw:
     # filtros juntos e ordem: só os que valem a pena; mais Legendary primeiro; até $10
     pg.select_option('#pkSort', 'lendario'); pg.wait_for_timeout(300); o1 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.select_option('#pkShow', 'valem'); pg.wait_for_timeout(300); o2 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
-    pg.select_option('#pkShow', 'todos'); pg.select_option('#pkMax', '1000'); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkShow', 'todos'); pg.fill('#pkMax', '10'); pg.locator('#pkMax').evaluate("e => e.dispatchEvent(new Event('change', { bubbles: true }))"); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.locator('#tab-mercado .pk-card').first.click(); pg.wait_for_timeout(400); oddsP = ' '.join(pg.locator('#sheetPanel').inner_text().split()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.select_option('#pkMax', '0'); pg.select_option('#pkSort', 'valor'); pg.wait_for_timeout(300)
+    pg.fill('#pkMax', ''); pg.locator('#pkMax').evaluate("e => e.dispatchEvent(new Event('change', { bubbles: true }))"); pg.select_option('#pkSort', 'valor'); pg.wait_for_timeout(300)
     okF = o1 == ['Pack Barato', 'Pack Bom'] and o2 == ['Pack Bom'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in oddsP and 'Legendary 20%' in oddsP
     print('P filtros dos packs:', o1, o2, o3, '·', oddsP[:120], '· ok' if okF else '· ERRO')
     okP = 'RARE' in more and '106 de 115' in more and tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and '1 pack vale muito a pena' in good and 'LeBron James' in more and 'por abrir' in more

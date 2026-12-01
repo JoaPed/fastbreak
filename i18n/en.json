@@ -3847,5 +3847,23 @@
  "Pelo low ask": "By low ask",
  "Vender já (oferta)": "Sell now (offer)",
  "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Opções</button></div>": "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Options</button></div>",
- "Sugeridos": "Suggested"
+ "Sugeridos": "Suggested",
+ "<label class=\"pl-sel pk-max\"><span class=\"sr-only\">Preço máximo ($)</span><input class=\"field\" id=\"pkMax\" type=\"number\" inputmode=\"decimal\" min=\"0\" step=\"1\" placeholder=\"Até $…\" aria-label=\"Preço máximo ($)\" value=\"": "<label class=\"pl-sel pk-max\"><span class=\"sr-only\">Max price ($)</span><input class=\"field\" id=\"pkMax\" type=\"number\" inputmode=\"decimal\" min=\"0\" step=\"1\" placeholder=\"Up to $…\" aria-label=\"Max price ($)\" value=\"",
+ "Reforçar": "Strengthen",
+ "Por dólar": "Per dollar",
+ "Máx. por Moment": "Max per Moment",
+ "Máx. por Moment (opcional)": "Max per Moment (optional)",
+ "<input class=\"field\" id=\"buyMax\" name=\"buyMax\" type=\"number\" inputmode=\"decimal\" min=\"0\" step=\"1\" placeholder=\"$ sem limite\" value=\"": "<input class=\"field\" id=\"buyMax\" name=\"buyMax\" type=\"number\" inputmode=\"decimal\" min=\"0\" step=\"1\" placeholder=\"$ no limit\" value=\"",
+ "<label class=\"small muted\">Total a gastar<input class=\"field\" id=\"buyBudget\" name=\"buyBudget\" type=\"number\" inputmode=\"decimal\" min=\"0\" step=\"1\" placeholder=\"$ sem limite\" value=\"": "<label class=\"small muted\">Total to spend<input class=\"field\" id=\"buyBudget\" name=\"buyBudget\" type=\"number\" inputmode=\"decimal\" min=\"0\" step=\"1\" placeholder=\"$ no limit\" value=\"",
+ "specStatSel": null,
+ "Estatística": "Stat",
+ "specScopeSel": null,
+ "Que jogadores": "Which players",
+ "all": {
+  "en": "all",
+  "at": {
+   "plSel('specScopeSel', 'Que jogadores', [['all', 'Todos'], ['new', 'Os que não tens']], S.spec.scope === 'new' ? 'new' : 'all') + '</div>' +": false
+  }
+ },
+ "Os que não tens": "The ones you don't have"
 }

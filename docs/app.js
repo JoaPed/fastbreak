@@ -4036,7 +4036,8 @@ function packsHtml() {
   const sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(cur) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
   const tools = '<div class="pl-tools2 pk-tools">' + sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['preco', 'Mais baratos'], ['menos', 'Menos por abrir'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['novos', 'Mais recentes']], K.sort) +
     sel('pkShow', 'Mostrar', [['todos', 'Todos'], ['muito', 'Muito a pena'], ['valem', 'Valem a pena'], ['loja', 'Na loja'], ['mercado', 'No mercado']], K.show) +
-    sel('pkMax', 'Preço máximo', [[0, 'Sem limite'], [1000, 'Até $10'], [2500, 'Até $25'], [5000, 'Até $50'], [10000, 'Até $100']], K.max) + '</div>';
+    // o preço máximo escreve-se (vazio = sem limite)
+    '<label class="pl-sel pk-max"><span class="sr-only">Preço máximo ($)</span><input class="field" id="pkMax" type="number" inputmode="decimal" min="0" step="1" placeholder="Até $…" aria-label="Preço máximo ($)" value="' + (K.max ? K.max / 100 : '') + '" autocomplete="off"></label></div>';
   // a hipótese de um Rare (ou melhor) e de um Legendary (ou melhor) num pack; 0% quando o Top Shot diz que já não falta nenhum
   const odds = x => { const T = tierMap(x.byT), has = Object.keys(tierMap(x.byT0)).length, none = ks => has && !ks.some(k => T[k] > 0);
     const pR = none(['rare', 'legendary', 'ultimate']) ? 0 : x.pR, pL = none(['legendary', 'ultimate']) ? 0 : x.pL;
@@ -4864,14 +4865,14 @@ function buyHtml() {
   const r = mainResult(), B = S.buy;
   if (!S.runId || !r || !r.model.days.length) return '<div class="note info">' + (S.runId ? 'A run já terminou.' : 'Ainda não há runs.') + '</div>' + specHtml();
   return buyTipsCard(6) + '<div class="card panel"><h2>Procurar compras ' + helpBtn('comprar') + '</h2>' +
-    // o que comprar, o escalão e a ordem em menus numa linha (como no Plantel)
-    '<div class="pl-tools2 buy-tools">' + plSel('buyModeSel', 'O que comprar', [['new', 'Todos'], ['more', 'Reforçar os teus']], B.mode === 'more' ? 'more' : 'new') +
-      plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n) + ' · ' + plural(n, 'uso', 'usos')])), String(B.uses || (pxReady() ? 0 : 2))) +
-      (pxReady() ? plSel('buySortSel', 'Ordenar as compras', [['value', 'Mais por dólar'], ['gain', 'Mais ganho']], B.sort === 'gain' ? 'gain' : 'value') : '') + '</div>' +
+    // o que comprar, o escalão e a ordem em três menus numa linha (como no Plantel)
+    '<div class="pl-tools2 buy-tools">' + plSel('buyModeSel', 'O que comprar', [['new', 'Todos'], ['more', 'Reforçar']], B.mode === 'more' ? 'more' : 'new') +
+      plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n)])), String(B.uses || (pxReady() ? 0 : 2))) +
+      (pxReady() ? plSel('buySortSel', 'Ordenar as compras', [['value', 'Por dólar'], ['gain', 'Mais ganho']], B.sort === 'gain' ? 'gain' : 'value') : '') + '</div>' +
     (pxReady() ? ''
       : '<div class="small muted">Sem preços lidos no Top Shot (Ajustes → Admin → Ler no Top Shot → Preços): as compras ficam por ganho, sem contar o preço.</div>') +
-    (B.mode !== 'more' ? '<div class="buy-money"><label class="small muted">' + (pxReady() ? 'Máximo por Moment ($)' : 'Preço máximo por Moment (opcional, em $)') + '<input class="field" id="buyMax" name="buyMax" type="number" inputmode="decimal" min="0" step="1" placeholder="ex.: 6" value="' + (B.max || '') + '" autocomplete="off"></label>' +
-      (pxReady() ? '<label class="small muted">Tenho para gastar ($)<input class="field" id="buyBudget" name="buyBudget" type="number" inputmode="decimal" min="0" step="1" placeholder="ex.: 20" value="' + (B.budget || '') + '" autocomplete="off"></label>' : '') + '</div>' : '') +
+    (B.mode !== 'more' ? '<div class="buy-money"><label class="small muted">' + (pxReady() ? 'Máx. por Moment' : 'Máx. por Moment (opcional)') + '<input class="field" id="buyMax" name="buyMax" type="number" inputmode="decimal" min="0" step="1" placeholder="$ sem limite" value="' + (B.max || '') + '" autocomplete="off"></label>' +
+      (pxReady() ? '<label class="small muted">Total a gastar<input class="field" id="buyBudget" name="buyBudget" type="number" inputmode="decimal" min="0" step="1" placeholder="$ sem limite" value="' + (B.budget || '') + '" autocomplete="off"></label>' : '') + '</div>' : '') +
     '<button class="btn primary" type="button" data-action="buy-run">' + (B.mode === 'new' ? 'Procurar as melhores compras' : 'Ver quem vale a pena reforçar') + '</button>' +
     '<label class="small muted">Avaliar um jogador<input class="field" id="buySearch" type="search" placeholder="Nome, ex.: Curry…" autocomplete="off"></label><div id="buyFound" class="search-list" hidden></div></div>' +
     '<div id="buyOut" class="stack">' + (B.busy ? '<div class="small muted" id="buyProg">' + esc(B.prog || 'A escolher candidatos…') + '</div>' : B.results ? buyResultsHtml(B.results) : '') + '</div>' + specHtml();
@@ -4916,8 +4917,9 @@ function specHtml() {
   }).join('');
   const rd = runDays[stat];
   return '<div class="card"><div class="list-head"><h2>Especialistas ' + helpBtn('especialistas') + '</h2><span class="small muted">por jogo</span></div>' +
-    '<div class="chips" role="group" aria-label="Estatística" style="padding:0 14px 8px">' + order.map(k => '<button type="button" data-action="spec-stat" data-v="' + k + '" aria-pressed="' + (k === stat) + '">' + esc(statShort(k)) + (runDays[k] ? ' ●' : '') + '</button>').join('') + '</div>' +
-    '<div class="seg acc-seg" role="group" aria-label="Que jogadores" style="margin:0 14px 8px"><button type="button" data-action="spec-scope" data-v="all" aria-pressed="' + (S.spec.scope !== 'new') + '">Todos</button><button type="button" data-action="spec-scope" data-v="new" aria-pressed="' + (S.spec.scope === 'new') + '">Os que não tens</button></div>' +
+    // a estatística e quem mostrar em dois menus (como no Plantel); ● = há dias desta run com ela
+    '<div class="pl-tools2 spec-tools">' + plSel('specStatSel', 'Estatística', order.map(k => [k, statShort(k) + (runDays[k] ? ' ●' : '')]), stat) +
+      plSel('specScopeSel', 'Que jogadores', [['all', 'Todos'], ['new', 'Os que não tens']], S.spec.scope === 'new' ? 'new' : 'all') + '</div>' +
     (rd ? '<div class="row small muted" style="display:block"><b>Nesta run:</b> ' + u + (rd.length === 1 ? ' no dia ' : ' nos dias ') + spans(rd) + '</div>' : '') +
     (rows ? '<ul class="list">' + rows + '</ul>' : '<div class="row small muted" style="display:block">Ainda sem médias.</div>') + '</div>';
 }
@@ -8470,6 +8472,8 @@ document.addEventListener('change', async e => {
   if (t.id === 'hMaxIn') { S.hmax = Math.max(0, +t.value || 0); try { localStorage.setItem('fb-hmax', String(S.hmax)); } catch (e2) {} t.blur(); S.hForce = true; renderHoje(); return; }
   if (t.id === 'gcRunSel') { S.gcRun = t.value; renderGrupo(); return; }
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
+  if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
+  if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }
   if (t.id === 'buyModeSel') { S.buy.mode = t.value; S.buy.results = null; renderPlantel(); return; }
   if (t.id === 'buyUsesSel') { S.buy.uses = +t.value; S.buy.results = null; renderPlantel(); return; }
   if (t.id === 'buySortSel') { S.buy.sort = t.value === 'gain' ? 'gain' : 'value'; S.buy.results = null; renderPlantel(); return; } // a ordem muda quem entra na lista
@@ -8477,7 +8481,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'sellSortSel') { S.sellSort = t.value; try { localStorage.setItem('fb-sell-sort', S.sellSort); } catch (e) {} sellFilter(); return; }
   if (t.id === 'sellPxSel') { const F = sellF(); F.fast = t.value === 'fast'; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'plFilt') { setPlView({ filter: t.value }); return; }
-  if (t.id === 'pkSort' || t.id === 'pkShow' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkShow: 'show', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? +t.value : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
+  if (t.id === 'pkSort' || t.id === 'pkShow' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkShow: 'show', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? Math.max(0, Math.round((parseFloat(String(t.value).replace(',', '.')) || 0) * 100)) : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
   if (t.dataset && t.dataset.sellf) { const F = sellF(); F[t.dataset.sellf] = !!t.checked; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'runPick') { S.loading = true; render(); await loadRun(t.value); S.loading = false; t.blur(); compute(); render(); renderAjustes(); return; }
   if (t.id === 'chainPick') { const run = curRun(); if (await adminWrite(sb.from('runs').update({ chain_run_id: t.value || null }).eq('id', run.id), t.value ? 'Run ligada à blockchain.' : 'Ligação removida.')) { run.chain_run_id = t.value || null; await loadGroup(); schedule(); } return; }
