@@ -4071,7 +4071,10 @@ function packsHtml() {
   const tools = '<div class="pl-tools2 pk-tools">' + sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['preco', 'Mais baratos'], ['menos', 'Menos por abrir'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['novos', 'Mais recentes']], K.sort) +
     sel('pkShow', 'Mostrar', [['todos', 'Todos'], ['muito', 'Muito a pena'], ['valem', 'Valem a pena'], ['loja', 'Na loja'], ['mercado', 'No mercado']], K.show) +
     sel('pkMax', 'Preço máximo', [[0, 'Sem limite'], [1000, 'Até $10'], [2500, 'Até $25'], [5000, 'Até $50'], [10000, 'Até $100']], K.max) + '</div>';
-  const odds = x => x.pR != null ? 'Rare ou melhor <b class="num">' + pct(x.pR) + '</b>' : '';
+  // a hipótese de um Rare (ou melhor) e de um Legendary (ou melhor) num pack; 0% quando o Top Shot diz que já não falta nenhum
+  const odds = x => { const T = tierMap(x.byT), has = Object.keys(tierMap(x.byT0)).length, none = ks => has && !ks.some(k => T[k] > 0);
+    const pR = none(['rare', 'legendary', 'ultimate']) ? 0 : x.pR, pL = none(['legendary', 'ultimate']) ? 0 : x.pL;
+    return [pR != null ? 'Rare ou melhor <b class="num">' + pct(pR) + '</b>' : '', pL != null ? 'Legendary <b class="num">' + pct(pL) + '</b>' : ''].filter(Boolean).join(' · '); };
   const pctS = r => (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + '%';
   const leftTxt = x => x.tot ? (x.left != null ? plural(x.left, 'pack por abrir', 'packs por abrir') + ' de ' + x.tot.toLocaleString('pt-PT') + ' (' + Math.round(100 * x.left / x.tot) + '%)' : x.tot.toLocaleString('pt-PT') + ' packs') : '';
   // os melhores jogadores: o nome numa linha e o set e a raridade por baixo; o low ask e o ASP; quantos faltam numa barra
