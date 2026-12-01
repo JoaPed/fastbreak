@@ -5103,6 +5103,8 @@ const BUY_RESALE = false;
 const costOf = (id, u) => { const p = mktOf(id, u); if (!p || p.ask == null) return null; return BUY_RESALE && p.offer != null ? Math.max(p.ask - p.offer * (1 - SELL_FEE), p.ask * SELL_FEE) : +p.ask; };
 // a compra de um Moment de u usos num plantel de ensaio: jogador novo (fica na conta principal), ou mais usos (e mais
 // um Moment) para quem já tens
+// ainda sem jogos na NBA esta época (p. ex. na G League): não se sugere comprar (as médias seriam só da época passada ou de nada)
+const noNbaGames = p => { const g = p.gp != null ? +p.gp : p.avg && p.avg.gp != null ? +p.avg.gp : null; return g === 0; };
 const buyAdd = (id, u) => pl => {
   if (pl[id]) { pl[id].uses = (+pl[id].uses || 0) + usesGain(id, u); pl[id].copies = (pl[id].copies || 1) + 1; pl[id].owner = null; if (Array.isArray(pl[id].cards)) pl[id].cards = pl[id].cards.concat(u).sort((x, y) => y - x); /* a carta nova conta nos escalões */ }
   else { const c = S.players.get(String(id)) || {}; pl[id] = { name: c.name || id, team: c.team || '', uses: u, status: 'ok', avg: c.avg || null, copies: 1, owner: 'main' }; }
@@ -5122,7 +5124,7 @@ async function computeBuy({ onlyId, ids, mode, U, topN, alive, prog, kicks, refi
   else if (mode === 'new' || mode === 'mix') {
     const teams = new Set(); r.model.days.forEach(md => { if (md.objs.length) md.teams.forEach(t => teams.add(t)); });
     // jogadores novos e também um Moment de escalão acima de quem já tens (p. ex. um Rare de quem só tem um Common)
-    pool = [...S.players.values()].filter(p => p.team && p.avg && teams.has(p.team) && (!owned(p.id) || (r.model.pIndex.get(String(p.id)) != null && (any ? BUY_TIERS.some(u => usesGain(p.id, u) > 0) : usesGain(p.id, U) > 0)))).map(p => String(p.id));
+    pool = [...S.players.values()].filter(p => p.team && p.avg && !noNbaGames(p) && teams.has(p.team) && (!owned(p.id) || (r.model.pIndex.get(String(p.id)) != null && (any ? BUY_TIERS.some(u => usesGain(p.id, u) > 0) : usesGain(p.id, U) > 0)))).map(p => String(p.id));
     // com smurfs: também mais um Moment de quem tens em menos contas do que as que há (para mais contas o usarem na mesma noite)
     if (mode === 'mix') pool = [...new Set(pool.concat(Object.keys(S.mine.roster).filter(id => r.model.pIndex.get(id) != null && (any ? BUY_TIERS.some(u => copyHelps(id, u)) : copyHelps(id, U)))))];
   } else pool = Object.keys(S.mine.roster).filter(id => r.model.pIndex.get(id) != null && ((any ? BUY_TIERS.some(u => usesGain(id, u) > 0) : usesGain(id, U) > 0) || (any ? BUY_TIERS.some(u => copyHelps(id, u)) : copyHelps(id, U))));
@@ -7774,7 +7776,7 @@ async function luBuyLoad(date) {
     const cands = [];
     if (objs.length) S.players.forEach((p, id) => {
       id = String(id);
-      if (S.mine.roster[id] || !p.team || !p.avg || !playing.has(p.team)) return;
+      if (S.mine.roster[id] || !p.team || !p.avg || noNbaGames(p) || !playing.has(p.team)) return;
       const tt = FB.tipTime(day, p.team); if (tt != null && tt <= now) return; // o jogo já começou: não dá tempo
       const us = [1, 2, 3, 4].filter(u => askOf(id, u) != null).sort((a, b) => askOf(id, a) - askOf(id, b)); if (!us.length) return;
       const pl = {}; buyAdd(id, us[0])(pl);

@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-01
+- **João** — Comprar e «Comprar para hoje»: deixam de sugerir jogadores que ainda não jogaram na NBA esta época (p. ex. na G League).
 - **João** — Mudar, «Comprar para hoje»: aparecem logo os 5 jogadores que não tens com a melhor previsão para o objetivo do dia e o preço; a % de quanto sobe o prémio da run chega uns segundos depois.
 - **João** — A fazer: bolinha em cima à direita para marcar todas de uma vez. Mudar: «Comprar para hoje» já não desaparece quando o plano se refaz (fica o anterior à vista até chegar o novo).
 - **João** — Comprar: sai o menu «Para que dia» (não filtrava bem).

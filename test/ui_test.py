@@ -1455,6 +1455,7 @@ with sync_playwright() as pw:
     # K6f (1 dez): no Mudar, «Comprar para hoje»: quem não tens, joga hoje e sobe o prémio (com preços lidos por alguém)
     db6f = k_db({}, {pid: 1 for pid in lu1}); T6f = db6f['tables']
     T6f.setdefault('summaries', []).append({'user_id': 'u-x', 'run_id': 'run-1', 'updated_at': '2026-10-20T08:00:00Z', 'share': {'px': {'at': '2026-10-20T08:00:00Z', 'p': dict({p_['id']: [50, 150, 600] for p_ in T6f['nba_players']}, **{'x%d' % k: [100, 200, 300] for k in range(40)})}}})  # 50+ preços: «preços lidos»
+    [p_.update({'gp': 0}) for p_ in T6f['nba_players'] if p_['id'] == 'chet']  # ainda sem jogos na NBA (G League): não aparece
     pg = new_page(b, db6f)
     pg.route('https://site.api.espn.com/**', k_route({}, []))
     pg.clock.set_fixed_time('2026-10-20T08:30:00Z')
@@ -1468,7 +1469,7 @@ with sync_playwright() as pw:
     try: pg.wait_for_function("() => document.querySelector('#luBuy .lu-buy') && !document.querySelector('#luBuy .lu-buy-up.muted') || [...document.querySelectorAll('#luBuy .lu-buy-up')].every(e => e.textContent !== '…')", timeout=60000)
     except Exception: pass
     rows6f = pg.locator('#luBuy .lu-row').all_inner_texts()
-    print('K6f comprar para hoje:', [' '.join(x.split())[:70] for x in rows6f], '· ok' if 0 < len(rows6f) <= 5 and all('$' in x and '…' not in x for x in rows6f) and any('%' in x for x in rows6f) else '· ERRO')
+    print('K6f comprar para hoje:', [' '.join(x.split())[:70] for x in rows6f], '· ok' if 0 < len(rows6f) <= 5 and all('$' in x and '…' not in x for x in rows6f) and any('%' in x for x in rows6f) and not any('Chet' in x for x in rows6f) else '· ERRO')
     if rows6f:
         pg.locator('#luBuy .lu-buy').scroll_into_view_if_needed(); pg.screenshot(path=str(shots / 'mudar-comprar.png'))
         # o plano muda com a folha aberta (fixar um jogador): o bloco fica à vista enquanto se refaz e volta com o novo
