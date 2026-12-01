@@ -3700,7 +3700,10 @@ function todoCard(r, v, d, md, nd, live, tips) {
   if (!open.length && !done.length) return '';
   const doneRow = done.length ? '<li class="row small muted todo-more" style="display:block"><button class="btn link small" type="button" data-action="todo-show" aria-expanded="' + S.todoShow + '">' + (S.todoShow ? 'Esconder' : 'Ver') + ' ' + plural(done.length, 'feito', 'feitos') + '</button></li>' + (S.todoShow ? done.join('') : '') : '';
   if (!n) return '<div class="card todo all-done"><div class="list-head"><h2>A fazer</h2><span class="small muted">tudo feito ✓</span></div><ul class="list">' + open.join('') + doneRow + '</ul></div>';
-  return '<div class="card todo"><div class="list-head"><h2>A fazer</h2><span class="small muted">' + n + '</span></div><ul class="list">' + open.join('') + doneRow + '</ul></div>';
+  // bolinha em cima à direita: marca todas as que estão por fazer (com uma só, não aparece)
+  const allK = [...new Set(open.join('').match(/data-action="todo-tick" data-k="[^"]*"/g) || [])].map(x => x.replace(/^.*data-k="|"$/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')).join(' ').split(' ').filter(Boolean);
+  const allB = allK.length > 1 ? '<button class="todo-ck todo-all" type="button" data-action="todo-tick" data-k="' + esc(allK.join(' ')) + '" aria-pressed="false" aria-label="Marcar todas como feitas" title="Marcar todas">' + icoTick + '</button>' : '';
+  return '<div class="card todo"><div class="list-head"><h2>A fazer</h2><span class="todo-hd"><span class="small muted">' + n + '</span>' + allB + '</span></div><ul class="list">' + open.join('') + doneRow + '</ul></div>';
 }
 // Sobem com as baixas: quem está fora neste dia (relatório de lesões: fora ou pouco provável, antes do regresso) e, na
 // mesma equipa, quem faz bem mais nos jogos em que ele faltou (avg.sem, da tarefa das estatísticas: [jogos, ...médias])
@@ -7748,7 +7751,7 @@ function luRender() {
     (cand.length ? '<div class="card"><div class="list-head"><h2>Pôr no lineup</h2><span class="small muted" id="luCount">' + plural(cand.length, 'jogador', 'jogadores') + '</span></div>' +
       '<div class="lu-search"><input class="field" id="luSearch" type="search" placeholder="Procurar jogador ou equipa…" autocomplete="off" aria-label="Procurar jogador" value="' + esc(L.q || '') + '"></div>' + luSortChips(md, 'data-date="' + date + '"') +
       '<ul class="list" id="luCand">' + candRows + '<li class="row small muted lu-none" hidden>Ninguém com esse nome a jogar neste dia.</li></ul>' + (cand.length > 8 && !L.all ? '<button class="btn quiet" type="button" id="luAllBtn" data-action="lu-all" data-date="' + date + '" style="margin:4px 16px 14px">Ver todos (' + cand.length + ')</button>' : '') + '</div>' : '') +
-    '<div id="luBuy">' + (S.luBuy && S.luBuy.key === date + '|' + calcKey ? S.luBuy.html : '') + '</div>' +
+    '<div id="luBuy">' + (S.luBuy && S.luBuy.date === date && S.luBuy.html != null ? S.luBuy.html : '') + '</div>' +
     (bans.length ? '<div class="card"><div class="list-head"><h2>Fora deste dia</h2><span class="small muted">o plano não os usa no dia ' + dn + '</span></div><ul class="list">' + bans.map(id => '<li class="lu-row"><div class="lu-main">' + face(id, 'sm') + '<span class="lu-t"><span class="pn"><span class="nm">' + esc(nameOf(id)) + '</span></span><span class="ps">' + esc(pTeam(id)) + ' ' + esc(opp(pTeam(id), day)) + '</span></span></div>' +
       '<button class="btn small" type="button" data-action="lu-unban" data-id="' + esc(id) + '" data-date="' + date + '">Repor</button></li>').join('') + '</ul>' +
       (bans.length > 1 ? '<div class="lu-unban-all"><button class="btn small" type="button" data-action="lu-unban-all" data-date="' + date + '">Repor todos (' + bans.length + ')</button></div>' : '') + '</div>' : '') +
@@ -7770,9 +7773,13 @@ async function luBuyLoad(date) {
   if (!nd || date < nd.date || !calcKey) { el.innerHTML = ''; return; }
   const why = t => '<div class="small muted lu-buy-why">' + t + '</div>';
   if (!pxReady() || ![...pxIndex().values()].some(x => Date.now() - Date.parse(x.at) < 3 * 864e5)) { el.innerHTML = why('Comprar para este dia: precisa dos preços lidos há menos de 3 dias (Admin → Preços).'); return; }
+  // o último resultado deste dia fica à vista enquanto se refaz (o plano muda várias vezes com as contas: antes,
+  // cada mudança apagava o bloco e recomeçava as contas, e às vezes nunca chegavam ao fim)
   S.luBuy = S.luBuy || {};
-  if (S.luBuy.key === key) { el.innerHTML = S.luBuy.html; return; }
-  if (S.luBuy.busy === key) return;
+  if (S.luBuy.date === date && S.luBuy.html != null) el.innerHTML = S.luBuy.html;
+  else el.innerHTML = why('A procurar compras para este dia…');
+  if (S.luBuy.key === key) return;
+  if (S.luBuy.busy) { S.luBuy.want = date; return; } // acaba a que está a meio e depois refaz
   S.luBuy.busy = key;
   let html = '';
   try {
@@ -7791,7 +7798,7 @@ async function luBuyLoad(date) {
     // os que mais rendem para o objetivo do dia vão à run inteira (como no Comprar)
     const top = cands.sort((a, b) => b.w - a.w).slice(0, LUBUY_N);
     if (top.length) {
-      const R = await computeBuy({ ids: top.map(c => c.id), mode: 'new', U: 0, topN: top.length, Uof: Object.fromEntries(top.map(c => [c.id, c.u])), alive: () => S.luBuy.busy === key, sort: 'gain' });
+      const R = await computeBuy({ ids: top.map(c => c.id), mode: 'new', U: 0, topN: top.length, Uof: Object.fromEntries(top.map(c => [c.id, c.u])), alive: () => !!$('luBuy'), sort: 'gain' });
       if (R && R.base && R.list.length) {
         const muOf = Object.fromEntries(top.map(c => [c.id, c.mu]));
         const ok = R.list.map(x => ({ x, up: buyPzUp(R, x, true) })).filter(z => z.up >= 1).sort((a, b) => b.up - a.up).slice(0, 3);
@@ -7806,9 +7813,13 @@ async function luBuyLoad(date) {
       }
     } else html = why('Comprar para este dia: ninguém que não tens, com Moment à venda, joga neste dia antes de os jogos começarem.');
   } catch (e) { console.warn('comprar para hoje:', e); html = ''; }
-  if (S.luBuy.busy !== key) return;
-  S.luBuy = { key, html };
+  // a folha fechou a meio: não guarda nada (da próxima vez refaz)
+  if (!$('luBuy')) { S.luBuy = { date: S.luBuy.date, html: S.luBuy.html }; return; }
+  const want = S.luBuy.want;
+  S.luBuy = { key, date, html };
   const el2 = $('luBuy'); if (el2) el2.innerHTML = html;
+  // mudou alguma coisa a meio (o plano novo chegou): refaz com o que há agora, mantendo este à vista
+  if (want && $('luBuy') && (want !== date || date + '|' + calcKey !== key)) luBuyLoad(want);
 }
 // procura em "Pôr no lineup": mostra só quem tem o nome (ou a equipa) escrito, entre todos os que jogam nesse dia
 function luFilter() {

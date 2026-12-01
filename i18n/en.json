@@ -3918,5 +3918,8 @@
  "Run toda": "Whole run",
  "Comprar para este dia: precisa dos preços lidos há menos de 3 dias (Admin → Preços).": "Buy for this day: needs prices read less than 3 days ago (Admin → Prices).",
  "Comprar para este dia: nenhuma compra sobe o prémio da run 1% ou mais.": "Buy for this day: no purchase raises the run prize by 1% or more.",
- "Comprar para este dia: ninguém que não tens, com Moment à venda, joga neste dia antes de os jogos começarem.": "Buy for this day: no one you don't have, with a Moment for sale, plays this day before the games start."
+ "Comprar para este dia: ninguém que não tens, com Moment à venda, joga neste dia antes de os jogos começarem.": "Buy for this day: no one you don't have, with a Moment for sale, plays this day before the games start.",
+ "A procurar compras para este dia…": "Looking for buys for this day…",
+ "\" aria-pressed=\"false\" aria-label=\"Marcar todas como feitas\" title=\"Marcar todas\">": "\" aria-pressed=\"false\" aria-label=\"Mark all as done\" title=\"Mark all\">",
+ "<div class=\"card todo\"><div class=\"list-head\"><h2>A fazer</h2><span class=\"todo-hd\"><span class=\"small muted\">": "<div class=\"card todo\"><div class=\"list-head\"><h2>To do</h2><span class=\"todo-hd\"><span class=\"small muted\">"
 }

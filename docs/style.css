@@ -1610,3 +1610,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 /* Comprar: o dia, o quê, o escalão e a ordem em 2 × 2 */
 .buy-tools { grid-template-columns: 1fr 1fr; }
 .lu-buy-why { padding: 4px 2px; }
+/* A fazer: a bolinha de marcar todas, em cima à direita */
+.todo-hd { display: inline-flex; align-items: center; gap: 2px; }
+.todo .list-head .todo-all { margin: -10px -10px -10px 0; }
