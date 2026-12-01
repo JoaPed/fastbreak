@@ -4617,6 +4617,8 @@ function plFilter(ctx) {
   const rows = ctx.list.map(p => ({ p, f: facts.get(p.id) })).filter(x => test[fk](x.f)).sort(by[PV.sort] || by.plano);
   return { rows, counts, fk };
 }
+// um menu como os do Plantel
+const plSel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + esc(k) + '"' + (cur === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>';
 function plToolbar(counts, fk, withFilter) {
   const PV = S.plView, sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
   return '<div class="pl-tools2">' + sel('plSort', 'Sort', PL_SORTS.map(([k, l]) => [k, 'Sort: ' + l]), PV.sort) +
@@ -4863,9 +4865,11 @@ function buyHtml() {
   const r = mainResult(), B = S.buy;
   if (!S.runId || !r || !r.model.days.length) return '<div class="note info">' + (S.runId ? 'The run has already finished.' : 'No runs yet.') + '</div>' + specHtml();
   return buyTipsCard(6) + '<div class="card panel"><h2>Look for buys ' + helpBtn('comprar') + '</h2>' +
-    '<div class="seg acc-seg" role="group" aria-label="What to buy"><button type="button" data-action="buy-mode" data-mode="new" aria-pressed="' + (B.mode === 'new') + '">All</button><button type="button" data-action="buy-mode" data-mode="more" aria-pressed="' + (B.mode === 'more') + '">Upgrade yours</button></div>' +
-    '<div><div class="label" style="margin-bottom:6px">Moment tier</div><div class="chips" role="group" aria-label="Moment tier">' + (pxReady() ? '<button type="button" data-action="buy-uses" data-n="0" aria-pressed="' + (!B.uses) + '">Any</button>' : '') + (pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => '<button type="button" data-action="buy-uses" data-n="' + n + '" aria-pressed="' + ((B.uses || (pxReady() ? 0 : 2)) === n) + '">' + tierName(n) + ' · ' + plural(n, 'use', 'uses') + '</button>').join('') + '</div></div>' +
-    (pxReady() ? '<div><div class="label" style="margin-bottom:6px">Sort by</div><div class="seg acc-seg" role="group" aria-label="Sort purchases"><button type="button" data-action="buy-sort" data-v="value" aria-pressed="' + (B.sort !== 'gain') + '">Most per dollar</button><button type="button" data-action="buy-sort" data-v="gain" aria-pressed="' + (B.sort === 'gain') + '">Biggest gain</button></div>' + '' + '</div>'
+    // o que comprar, o escalão e a ordem em menus numa linha (como no Plantel)
+    '<div class="pl-tools2 buy-tools">' + plSel('buyModeSel', 'What to buy', [['new', 'All'], ['more', 'Strengthen yours']], B.mode === 'more' ? 'more' : 'new') +
+      plSel('buyUsesSel', 'Moment tier', (pxReady() ? [['0', 'Any tier']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n) + ' · ' + plural(n, 'use', 'uses')])), String(B.uses || (pxReady() ? 0 : 2))) +
+      (pxReady() ? plSel('buySortSel', 'Sort purchases', [['value', 'Most per dollar'], ['gain', 'Most gain']], B.sort === 'gain' ? 'gain' : 'value') : '') + '</div>' +
+    (pxReady() ? ''
       : '<div class="small muted">No prices read from Top Shot (Settings → Admin → Read on Top Shot → Prices): purchases are sorted by gain, ignoring price.</div>') +
     (B.mode !== 'more' ? '<div class="buy-money"><label class="small muted">' + (pxReady() ? 'Max per Moment ($)' : 'Max price per Moment (optional, in $)') + '<input class="field" id="buyMax" name="buyMax" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 6" value="' + (B.max || '') + '" autocomplete="off"></label>' +
       (pxReady() ? '<label class="small muted">I have to spend ($)<input class="field" id="buyBudget" name="buyBudget" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 20" value="' + (B.budget || '') + '" autocomplete="off"></label>' : '') + '</div>' : '') +
@@ -6532,6 +6536,7 @@ function sellFSheet() {
 }
 const nContas = n => n + (n === 1 ? ' account' : ' accounts');
 S.sellTab = (() => { try { return localStorage.getItem('fb-sell-tab') || 'naousadas'; } catch (e) { return 'naousadas'; } })();
+S.sellSort = (() => { try { return localStorage.getItem('fb-sell-sort') || 'sug'; } catch (e) { return 'sug'; } })();
 function mkOf(id) {
   let best = null;
   [S.edMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.ed)).forEach(d => { if (!d || !d.mk || !d.mk[id]) return; const at = (d.t || {})[id] || d.at; if (!best || at > best.at) best = { list: d.mk[id], at }; });
@@ -6645,7 +6650,7 @@ function sellHtml() {
   const tab = tabs.some(x => x[0] === S.sellTab) ? S.sellTab : 'naousadas';
   const keyOf = P => esc(norm(nameOf(P.id)) + ' ' + String(P.team).toLowerCase() + ' ' + Object.keys(P.tc).join(' ').toLowerCase());
   const prow = (P, sub, rep) => { const of0 = rep ? P.offerX : P.offer, v = FAST ? of0 : rep ? P.extra : P.value, of = FAST ? 0 : of0, lbl0 = rep ? (P.nExtra > 1 ? 'low ask, extras' : 'low ask') : P.cards.length > 1 ? 'low ask, all' : 'low ask', lbl = FAST ? 'offer, sell now' : lbl0;
-    return '<li data-n="' + keyOf(P) + '"><button class="row sell-row" type="button" data-action="sell-player" data-id="' + esc(P.id) + '"><span class="who">' + face(P.id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(P.id)) + '</span></div>' +
+    return '<li data-n="' + keyOf(P) + '" data-v="' + (+v || 0) + '"><button class="row sell-row" type="button" data-action="sell-player" data-id="' + esc(P.id) + '"><span class="who">' + face(P.id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(P.id)) + '</span></div>' +
     '<div class="ps">' + esc(P.team) + ' · ' + esc(tcTxt(P.tc)) + '</div>' + (sub ? '<div class="ps sell-why">' + sub + '</div>' : '') + '</div></span>' +
     '<span class="sell-g' + (v ? '' : ' none') + '"><b class="num">' + (v ? usd(v / 100) : '—') + '</b><small>' + (v ? lbl : 'no price') + '</small>' + (of ? '<small>offer now ' + usd(of / 100) + '</small>' : '') + (FAST && v ? '<small>you get ' + usd(v * (1 - SELL_FEE) / 100) + '</small>' : '') + '</span></button></li>'; };
   const srow = (x, i, act, line) => { const it = x.c.it, [base] = String(it.s || '').split(' · ');
@@ -6663,8 +6668,11 @@ function sellHtml() {
   const ed = [S.edMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.ed)).filter(d => d && d.at).map(d => d.at).sort().pop() || null;
   return '<div class="card"><div class="list-head"><h2>Sell ' + helpBtn('vender') + '</h2><span class="small muted">prices ' + (ed ? ago(ed) : 'not read yet') + '</span></div>' +
     '<div class="lu-search"><input class="field" id="sellSearch" type="search" placeholder="Player, team or rarity…" autocomplete="off" aria-label="Search player, team or rarity" value="' + esc(S.sellQ || '') + '"></div>' +
-    '<div class="chips scroll" role="group" aria-label="List" style="padding:0 16px 8px">' + tabs.map(([v, l, n]) => '<button type="button" data-action="sell-tab" data-v="' + v + '" aria-pressed="' + (tab === v) + '">' + l + ' <span class="muted">' + n + '</span></button>').join('') + '</div>' +
-    '<div class="row small sell-fbar"><span class="muted">' + sellFTxt(tab) + '</span><button class="btn small" type="button" data-action="sell-fsheet">Filters</button></div>' +
+    // a lista, a ordem e o preço em menus numa linha (como no Plantel); as opções das trocas só no Poupar
+    '<div class="pl-tools2 sell-tools">' + plSel('sellTabSel', 'List', tabs.map(([v, l, n]) => [v, l + ' (' + n + ')']), tab) +
+      plSel('sellSortSel', 'Sort', [['sug', 'Suggested first'], ['valor', 'Most value'], ['nome', 'Name']], S.sellSort || 'sug') +
+      plSel('sellPxSel', 'Price', [['ask', 'By low ask'], ['fast', 'Sell now (offer)']], FAST ? 'fast' : 'ask') + '</div>' +
+    (tab === 'poupar' ? '<div class="row small sell-fbar"><span class="muted">' + sellFTxt(tab) + '</span><button class="btn small" type="button" data-action="sell-fsheet">Options</button></div>' : '') +
     (!hasPx ? '<div class="note info" style="margin:0 16px 10px">' + (S.edPending ? 'There’s a card reading waiting to be applied: Settings → Admin → <b>See what changes</b> → <b>Apply</b>.' : 'Card prices are missing: ' + (S.role === 'admin' ? 'read them in Settings → Admin → <b>Cards (ASP)</b>.' : 'ask the group admin to read the <b>Cards (ASP)</b>.')) +
       (S.edMine && S.edMine.at ? '<div class="small" style="margin-top:6px">Last reading ' + ago(S.edMine.at) + ': ' + (S.edMine.nAsk != null ? S.edMine.nAsk + ' editions with a price' : 'no prices (old script: reinstall it or use the bookmark)') + (S.edMine.askKeys ? ' · fields: ' + esc(S.edMine.askKeys.join(', ')) : '') + '</div>' : '') + '</div>' : '') +
     (list ? '<ul class="list" id="sellList">' + list + '<li class="row small muted sell-none" hidden>No one with that name, team or rarity.</li></ul>' : '<div class="row small muted">' + empty + '</div>') + '</div>';
@@ -6672,7 +6680,11 @@ function sellHtml() {
 function sellFilter() {
   const ul = $('sellList'); if (!ul) return;
   const q = norm(($('sellSearch') || {}).value || ''); let n = 0;
-  ul.querySelectorAll('li[data-n]').forEach(li => { const ok = !q || li.dataset.n.includes(q); li.hidden = !ok; if (ok) n++; });
+  // ordem: a sugerida (a da lista), a que vale mais ou pelo nome
+  const L = [...ul.querySelectorAll('li[data-n]')]; L.forEach((li, i) => { if (li.dataset.i == null) li.dataset.i = i; });
+  const so = S.sellSort || 'sug', cmp = so === 'valor' ? (a, b) => (+b.dataset.v || 0) - (+a.dataset.v || 0) : so === 'nome' ? (a, b) => a.dataset.n.localeCompare(b.dataset.n) : (a, b) => a.dataset.i - b.dataset.i;
+  const none0 = ul.querySelector('.sell-none'); L.sort(cmp).forEach(li => ul.insertBefore(li, none0));
+  L.forEach(li => { const ok = !q || li.dataset.n.includes(q); li.hidden = !ok; if (ok) n++; });
   const none = ul.querySelector('.sell-none'); if (none) none.hidden = !(q && !n);
 }
 // uma carta numa linha: raridade, set, número, conta, usos e o preço (low ask e ASP)
@@ -8459,6 +8471,12 @@ document.addEventListener('change', async e => {
   if (t.id === 'hMaxIn') { S.hmax = Math.max(0, +t.value || 0); try { localStorage.setItem('fb-hmax', String(S.hmax)); } catch (e2) {} t.blur(); S.hForce = true; renderHoje(); return; }
   if (t.id === 'gcRunSel') { S.gcRun = t.value; renderGrupo(); return; }
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
+  if (t.id === 'buyModeSel') { S.buy.mode = t.value; S.buy.results = null; renderPlantel(); return; }
+  if (t.id === 'buyUsesSel') { S.buy.uses = +t.value; S.buy.results = null; renderPlantel(); return; }
+  if (t.id === 'buySortSel') { S.buy.sort = t.value === 'gain' ? 'gain' : 'value'; S.buy.results = null; renderPlantel(); return; } // a ordem muda quem entra na lista
+  if (t.id === 'sellTabSel') { S.sellTab = t.value; try { localStorage.setItem('fb-sell-tab', S.sellTab); } catch (e) {} render(); sellFilter(); return; }
+  if (t.id === 'sellSortSel') { S.sellSort = t.value; try { localStorage.setItem('fb-sell-sort', S.sellSort); } catch (e) {} sellFilter(); return; }
+  if (t.id === 'sellPxSel') { const F = sellF(); F.fast = t.value === 'fast'; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'plFilt') { setPlView({ filter: t.value }); return; }
   if (t.id === 'pkSort' || t.id === 'pkShow' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkShow: 'show', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? +t.value : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
   if (t.dataset && t.dataset.sellf) { const F = sellF(); F[t.dataset.sellf] = !!t.checked; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }

@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-01
+- **João** — Comprar e Vender: os filtros passam a menus numa linha, como no Plantel. Em Vender: a lista, Ordenar (sugeridos, mais valor, nome) e o preço (low ask ou vender já); as opções das trocas só aparecem no Poupar.
 - **João** — Historic: uma lenda que acabaste de comprar (ainda sem ler a carteira) já não fica mais barata nas outras contas (ex.: Cousins a 77 em vez de 81).
 - **João** — Classificação: o lugar de cada dia volta a aparecer quando o Top Shot manda o dia sem data (ficava só ✓/✕); o leitor manda a hora de fecho de cada dia (leitor v55).
 - **João** — Admin: sai a caixa laranja do diagnóstico da leitura dos packs.

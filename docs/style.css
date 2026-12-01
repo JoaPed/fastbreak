@@ -1590,3 +1590,7 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 
 /* diagnóstico da leitura dos packs (Admin): as listas de campos partem a linha em vez de alargar a página */
 .pk-diag { overflow-wrap: anywhere; min-width: 0; }
+/* Comprar e Vender: menus como os do Plantel; o primeiro (o que ver) ocupa a linha toda */
+.buy-tools > :first-child, .sell-tools > :first-child { grid-column: 1 / -1; }
+.buy-tools > :last-child:nth-child(2) { grid-column: 1 / -1; }
+.panel .buy-tools { padding: 0; }

@@ -2961,7 +2961,8 @@
    "if (onlyId && S.mine.roster[onlyId] && !usesGain(onlyId, UT) && !copyHelps(onlyId)) { $('buyOut').innerHTML = '<div class=\"note info\">Já tens ' + esc(nameOf(onl": "uses",
    "$('buyOut').innerHTML = '<div class=\"note info\">' + (S.multi ? 'Já tens ' + plural(nc, 'Moment', 'Moments') + ' de ' + esc(nameOf(onlyId)) + ', tantos como as c": "uses",
    "const tn = tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (TIER_CLS[tn] || 'r') + '\">' + tn + '</span>' + (own ? '<span class=\"badge nth\">'": "uses",
-   "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "uses"
+   "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "uses",
+   "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "uses"
   }
  },
  "uso": {
@@ -3002,7 +3003,8 @@
    "if (onlyId && S.mine.roster[onlyId] && !usesGain(onlyId, UT) && !copyHelps(onlyId)) { $('buyOut').innerHTML = '<div class=\"note info\">Já tens ' + esc(nameOf(onl": "use",
    "$('buyOut').innerHTML = '<div class=\"note info\">' + (S.multi ? 'Já tens ' + plural(nc, 'Moment', 'Moments') + ' de ' + esc(nameOf(onlyId)) + ', tantos como as c": "use",
    "const tn = tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (TIER_CLS[tn] || 'r') + '\">' + tn + '</span>' + (own ? '<span class=\"badge nth\">'": "use",
-   "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "use"
+   "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "use",
+   "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "use"
   }
  },
  "derrota": {
@@ -3821,5 +3823,29 @@
  "custa na loja": "costs in the shop",
  "custa no mercado": "costs on the market",
  "<div class=\"small muted\">Valor com ": "<div class=\"small muted\">Value from ",
- " posições (faltam preços).</div>": " slots (prices missing).</div>"
+ " posições (faltam preços).</div>": " slots (prices missing).</div>",
+ "buyModeSel": null,
+ "O que comprar": "What to buy",
+ "Reforçar os teus": "Strengthen yours",
+ "buyUsesSel": null,
+ "Escalão do Moment": "Moment tier",
+ "Qualquer escalão": "Any tier",
+ "buySortSel": null,
+ "Ordenar as compras": "Sort purchases",
+ "Mais por dólar": "Most per dollar",
+ "Mais ganho": "Most gain",
+ "sellTabSel": null,
+ "Lista": "List",
+ "sellSortSel": null,
+ "Sugeridos primeiro": "Suggested first",
+ "sellPxSel": null,
+ "ask": {
+  "en": "ask",
+  "at": {
+   "plSel('sellPxSel', 'Preço', [['ask', 'Pelo low ask'], ['fast', 'Vender já (oferta)']], FAST ? 'fast' : 'ask') + '</div>' +": false
+  }
+ },
+ "Pelo low ask": "By low ask",
+ "Vender já (oferta)": "Sell now (offer)",
+ "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Opções</button></div>": "</span><button class=\"btn small\" type=\"button\" data-action=\"sell-fsheet\">Options</button></div>"
 }
