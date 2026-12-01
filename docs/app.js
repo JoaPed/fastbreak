@@ -4983,7 +4983,8 @@ function buyHtml() {
   if (!S.runId || !r || !r.model.days.length) return '<div class="note info">' + (S.runId ? 'A run já terminou.' : 'Ainda não há runs.') + '</div>' + specHtml();
   return buyTipsCard(6) + '<div class="card panel"><h2>Procurar compras ' + helpBtn('comprar') + '</h2>' +
     // o que comprar, o escalão e a ordem em três menus numa linha (como no Plantel)
-    '<div class="pl-tools2 buy-tools">' + plSel('buyModeSel', 'O que comprar', [['new', 'Todos'], ['more', 'Reforçar']], B.mode === 'more' ? 'more' : 'new') +
+    '<div class="pl-tools2 buy-tools">' + plSel('buyDaySel', 'Para que dia', buyDays(), B.day && buyDays().some(([k]) => k === B.day) ? B.day : '') +
+      plSel('buyModeSel', 'O que comprar', [['new', 'Todos'], ['more', 'Reforçar']], B.mode === 'more' ? 'more' : 'new') +
       plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n)])), String(B.uses || (pxReady() ? 0 : 2))) +
       (pxReady() ? plSel('buySortSel', 'Ordenar as compras', [['value', 'Por dólar'], ['gain', 'Mais ganho']], B.sort === 'gain' ? 'gain' : 'value') : '') + '</div>' +
     (pxReady() ? ''
@@ -5103,7 +5104,20 @@ const buyAdd = (id, u) => pl => {
   if (pl[id]) { pl[id].uses = (+pl[id].uses || 0) + usesGain(id, u); pl[id].copies = (pl[id].copies || 1) + 1; pl[id].owner = null; if (Array.isArray(pl[id].cards)) pl[id].cards = pl[id].cards.concat(u).sort((x, y) => y - x); /* a carta nova conta nos escalões */ }
   else { const c = S.players.get(String(id)) || {}; pl[id] = { name: c.name || id, team: c.team || '', uses: u, status: 'ok', avg: c.avg || null, copies: 1, owner: 'main' }; }
 };
-async function computeBuy({ onlyId, ids, mode, U, topN, alive, prog, kicks, refineN, maxPrice, sort, Uof: Uin }) {
+// os dias que se podem escolher no Comprar: a run toda, hoje (se os jogos ainda não começaram) e os que vêm
+function buyDays() {
+  const nd = nextDay(), L = [['', 'Run toda']]; if (!nd) return L;
+  S.days.forEach((d, i) => { if (d.date < nd.date || !(d.games || []).length) return; const tip = firstTipOf(d); if (tip != null && Date.now() >= tip) return;
+    L.push([d.date, d.date === nd.date ? 'Hoje' : 'Dia ' + (i + 1) + ' · ' + dWeek(d.date)]); });
+  return L;
+}
+// só quem joga nesse dia e ainda não começou (o ganho continua a ser o da run toda)
+function buyOnDay(pool, date) {
+  const day = S.days.find(d => d.date === date); if (!day) return pool;
+  const on = FB.teamsOn(day), now = Date.now();
+  return pool.filter(id => { const p = S.players.get(String(id)) || (S.mine.roster[id] || {}), t = p.team || ((S.players.get(String(canon(id))) || {}).team); if (!t || !on.has(t)) return false; const tt = FB.tipTime(day, t); return tt == null || tt > now; });
+}
+async function computeBuy({ onlyId, ids, mode, U, topN, alive, prog, kicks, refineN, maxPrice, sort, Uof: Uin, day }) {
   BUY_TIERS = pxUses() ? [1, 2, 3, 4] : [1, 2, 4];
   const r = mainResult(); if (!r || !r.model.days.length) return null;
   const owned = id => !!S.mine.roster[id];
@@ -5122,6 +5136,7 @@ async function computeBuy({ onlyId, ids, mode, U, topN, alive, prog, kicks, refi
     // com smurfs: também mais um Moment de quem tens em menos contas do que as que há (para mais contas o usarem na mesma noite)
     if (mode === 'mix') pool = [...new Set(pool.concat(Object.keys(S.mine.roster).filter(id => r.model.pIndex.get(id) != null && (any ? BUY_TIERS.some(u => copyHelps(id, u)) : copyHelps(id, U)))))];
   } else pool = Object.keys(S.mine.roster).filter(id => r.model.pIndex.get(id) != null && ((any ? BUY_TIERS.some(u => usesGain(id, u) > 0) : usesGain(id, U) > 0) || (any ? BUY_TIERS.some(u => copyHelps(id, u)) : copyHelps(id, U))));
+  if (day && !onlyId && !ids) pool = buyOnDay(pool, day);
   // com os preços do Top Shot lidos: fora quem não tem um Moment desse escalão à venda
   let unsold = 0;
   if (!onlyId && !ids && pxReady()) { const n0 = pool.length; pool = pool.filter(id => (any ? BUY_TIERS.some(u => buyable(id, u)) : buyable(id, U))); unsold = n0 - pool.length; }
@@ -5279,7 +5294,7 @@ async function buyRun(onlyId) {
         if (!res) res = r1; else res.list = res.list.concat(r1.list);
       }
       if (res) { res.tiersTested = tiersOne; res = buySort(res); }
-    } else res = await computeBuy({ onlyId, mode, U: tiersOne && tiersOne.length ? tiersOne[0] : U, sort: B.sort, maxPrice, topN: S.multi ? 5 : 8, alive: () => !!$('buyOut'), prog });
+    } else res = await computeBuy({ onlyId, mode, U: tiersOne && tiersOne.length ? tiersOne[0] : U, sort: B.sort, maxPrice, topN: S.multi ? 5 : 8, alive: () => !!$('buyOut'), prog, day: B.day && buyDays().some(([k]) => k === B.day) ? B.day : null });
     if (res && budget && maxPrice === budget) res.byBudget = true;
     if (res && !res.noPool && budget) res.cart = await buyCart(res, budget, () => !!$('buyOut'), prog);
   }
@@ -7752,7 +7767,9 @@ async function luBuyLoad(date) {
   const el = $('luBuy'); if (!el) return;
   const nd = nextDay(), key = date + '|' + calcKey;
   // hoje e os dias que aí vêm (a compra conta para a run toda; num dia futuro nenhum jogo começou ainda)
-  if (!nd || date < nd.date || !pxReady() || !calcKey) { el.innerHTML = ''; return; }
+  if (!nd || date < nd.date || !calcKey) { el.innerHTML = ''; return; }
+  const why = t => '<div class="small muted lu-buy-why">' + t + '</div>';
+  if (!pxReady() || ![...pxIndex().values()].some(x => Date.now() - Date.parse(x.at) < 3 * 864e5)) { el.innerHTML = why('Comprar para este dia: precisa dos preços lidos há menos de 3 dias (Admin → Preços).'); return; }
   S.luBuy = S.luBuy || {};
   if (S.luBuy.key === key) { el.innerHTML = S.luBuy.html; return; }
   if (S.luBuy.busy === key) return;
@@ -7785,8 +7802,9 @@ async function luBuyLoad(date) {
             return '<li class="lu-row"><button class="lu-main" type="button" data-action="buy-player" data-id="' + esc(id) + '">' + face(id, 'sm') + '<span class="lu-t"><span class="pn"><span class="nm">' + esc(p.name || id) + '</span></span><span class="ps">' + esc(p.team || '') + ' ' + esc(opp(p.team, day2)) + '<br><b>' + tierName(x.U) + ' ' + usd(x.ask) + '</b></span></span></button>' +
               '<div class="pv"><div class="v num">' + f1(muOf[id] || 0) + '</div><div class="u">' + esc(unit) + '</div></div><span class="lu-buy-up num">+' + up + '%</span></li>'; }).join('') +
           '</ul><div class="small muted lu-buy-n">% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias). Compra-se no Top Shot.</div></div>';
+        else html = why('Comprar para este dia: nenhuma compra sobe o prémio da run 1% ou mais.');
       }
-    }
+    } else html = why('Comprar para este dia: ninguém que não tens, com Moment à venda, joga neste dia antes de os jogos começarem.');
   } catch (e) { console.warn('comprar para hoje:', e); html = ''; }
   if (S.luBuy.busy !== key) return;
   S.luBuy = { key, html };
@@ -8648,6 +8666,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }
+  if (t.id === 'buyDaySel') { S.buy.day = t.value || null; S.buy.results = null; renderPlantel(); return; }
   if (t.id === 'buyModeSel') { S.buy.mode = t.value; S.buy.results = null; renderPlantel(); return; }
   if (t.id === 'buyUsesSel') { S.buy.uses = +t.value; S.buy.results = null; renderPlantel(); return; }
   if (t.id === 'buySortSel') { S.buy.sort = t.value === 'gain' ? 'gain' : 'value'; S.buy.results = null; renderPlantel(); return; } // a ordem muda quem entra na lista

@@ -971,6 +971,18 @@ with sync_playwright() as pw:
     t0 = __import__('time').time()
     pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=90000)
     print('E compras (%.1f s):' % (__import__('time').time() - t0), ' // '.join(x.replace('\n', ' | ')[:330] for x in pg.locator('#buyOut .card').all_inner_texts()[:3]))
+    # (1 dez) o menu do dia: «Run toda», e os dias que aí vêm; escolhido um dia, só entram jogadores com jogo nesse dia
+    dopts = pg.locator('#buyDaySel option').all_inner_texts()
+    print('E compras, dias:', dopts[:4], '· ok' if dopts and dopts[0] == 'Run toda' and len(dopts) >= 2 else '· ERRO')
+    if len(dopts) >= 2:
+        dv = pg.locator('#buyDaySel option').nth(1).get_attribute('value'); pg.select_option('#buyDaySel', dv); pg.wait_for_timeout(300)
+        pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=90000)
+        tms = pg.evaluate("(d) => { const day = (window.__FAKE_DB.tables.run_days || []).find(x => x.date === d) || {}; return (day.games || []).flat().filter(x => typeof x === 'string' && /^[A-Z]{2,3}$/.test(x)); }", dv)
+        rows_ = pg.locator('#buyOut .buy-row').all_inner_texts()
+        okd = all(any(t_ in r_ for t_ in tms) for r_ in rows_)
+        print('E compras só desse dia:', len(rows_), 'linhas · equipas do dia', tms[:6], '· ok' if okd else '· ERRO')
+        pg.select_option('#buyDaySel', ''); pg.wait_for_timeout(300)
+        pg.click('#plSub button[data-action="buy-run"]'); pg.wait_for_timeout(300); pg.wait_for_selector('#buyProg', state='detached', timeout=90000)
     nb = pg.locator('#buyOut .buy-row').count()
     print('E compras, resumo:', pg.locator('#buyOut .buy-intro').inner_text() if pg.locator('#buyOut .buy-intro').count() else 'ERRO sem resumo', '· botão:', pg.locator('#buyOut button[data-action="buy-more"]').inner_text() if pg.locator('#buyOut button[data-action="buy-more"]').count() else 'sem mais')
     if pg.locator('#buyOut button[data-action="buy-more"]').count():

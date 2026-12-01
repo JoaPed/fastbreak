@@ -3912,5 +3912,11 @@
  "o teu plano": "your plan",
  "<div class=\"small muted\">Mais lentos ao abrir: ": "<div class=\"small muted\">Slowest when opening: ",
  "até pedir os dados ": "until data requested ",
- "previa": null
+ "previa": null,
+ "buyDaySel": null,
+ "Para que dia": "For which day",
+ "Run toda": "Whole run",
+ "Comprar para este dia: precisa dos preços lidos há menos de 3 dias (Admin → Preços).": "Buy for this day: needs prices read less than 3 days ago (Admin → Prices).",
+ "Comprar para este dia: nenhuma compra sobe o prémio da run 1% ou mais.": "Buy for this day: no purchase raises the run prize by 1% or more.",
+ "Comprar para este dia: ninguém que não tens, com Moment à venda, joga neste dia antes de os jogos começarem.": "Buy for this day: no one you don't have, with a Moment for sale, plays this day before the games start."
 }

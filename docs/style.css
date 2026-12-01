@@ -1607,3 +1607,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 /* Mudar: «Comprar para hoje» */
 .lu-buy .lu-buy-up { font-weight: 700; color: var(--good); min-width: 48px; text-align: right; padding-right: 14px; font-size: 14px; }
 .lu-buy .lu-buy-n { padding: 8px 14px 12px; }
+/* Comprar: o dia, o quê, o escalão e a ordem em 2 × 2 */
+.buy-tools { grid-template-columns: 1fr 1fr; }
+.lu-buy-why { padding: 4px 2px; }
