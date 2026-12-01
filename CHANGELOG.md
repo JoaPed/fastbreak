@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-01
+- **João** — Classificação: o lugar de cada dia volta a aparecer quando o Top Shot manda o dia sem data (ficava só ✓/✕); o leitor manda a hora de fecho de cada dia (leitor v55).
 - **João** — Admin: sai a caixa laranja do diagnóstico da leitura dos packs.
 - **João** — Historic volta a ser como antes: joga-se com todas as lendas (pelos RP, com o desconto das tuas cartas) e com equipas para cada conta; saem as sugestões «só o que tens / barata / equilibrada / a melhor».
 - **João** — Leitura dos packs volta à velocidade de antes (3 packs de cada vez, um pedido de cada vez), por cautela com a conta (leitor v54).

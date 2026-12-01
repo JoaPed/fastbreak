@@ -1066,7 +1066,19 @@ function groupRanks() {
   if (!docs.length) return null;
   docs.sort((p, q) => String(p.at).localeCompare(String(q.at)));
   const best = docs[docs.length - 1], runId = (best.run || {}).id;
-  return Object.assign({}, best, rankBands(docs, best, runId), { days: docs.filter(r => (r.run || {}).id === runId).reduce((acc, r) => mergeRankDays(acc, r.days), []) });
+  return Object.assign({}, best, rankBands(docs, best, runId), { days: rankDates(docs.filter(r => (r.run || {}).id === runId).reduce((acc, r) => mergeRankDays(acc, r.days), [])) });
+}
+// a data de cada dia lido no Top Shot vem do id do concurso; quando o id não traz data (ou traz uma que não é a de
+// nenhum dia da run, ou repetida), o dia fica no primeiro dia da run ainda sem lugares, pela hora a que fechou
+function rankDates(days) {
+  const site = (S.days || []).map(d => d.date), ok = new Set(site), seen = new Set(), bad = [];
+  days.forEach(d => { if (d.date && ok.has(d.date) && !seen.has(d.date)) seen.add(d.date); else bad.push(d); });
+  if (!bad.length) return days;
+  bad.sort((x, y) => String(x.locks || x.id).localeCompare(String(y.locks || y.id))).forEach(d => {
+    const want = d.locks ? etDateOf(d.locks) : null, dt = want && ok.has(want) && !seen.has(want) ? want : site.find(x => !seen.has(x) && (!want || x >= want) && x <= todayET());
+    if (dt) { seen.add(dt); d.date = dt; }
+  });
+  return days.sort((x, y) => String(x.date || x.id).localeCompare(String(y.date || y.id)));
 }
 // lugar de uma conta num dia (pela data do site)
 // prémios da run Classic (os mesmos em todas as runs até agora, lidos na Run 1): servem quando nenhuma leitura os guardou

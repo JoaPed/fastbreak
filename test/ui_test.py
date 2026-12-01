@@ -1386,6 +1386,23 @@ with sync_playwright() as pw:
     pg.click('#t-grupo'); pg.wait_for_timeout(800)
     print('K6 classificação:', pg.locator('#tab-grupo table.gc tbody tr.me td.c').first.inner_text())
     pg.close()
+    # K6d (1 dez): o concurso do dia veio sem data no id (o Top Shot nem sempre a põe): o lugar do dia fica no dia
+    # certo da run pela hora a que fechou, e na Classificação aparece o lugar (não só ✓/✕)
+    rk6d = {'v': 1, 'sv': 16, 'do': ['ranks'], 'at': '2026-10-21T08:00:00Z', 'run': {'id': 'r1'}, 'accs': [{'a': A5, 'found': True, 'rank': 300, 'wins': 1}], 'bands': [], 'cut': {}, 'total': 2000,
+            'days': [{'id': 'contest-sem-data', 'date': None, 'locks': d1 + 'T23:00:00Z', 'final': True, 'total': 2314, 'asked': [A5], 'accs': {A5: {'rank': 77, 'won': True}}}]}
+    db6d = k_db({'played': {d1: {'done': True, 'result': 'win', 'lineup': lu1, 'box': True, 'points': 130, 'tot': [130]}}}, {pid: 1 for pid in lu1})
+    [x.update({'flow_address': '0x' + A5}) for x in db6d['tables']['profiles'] if x['user_id'] == 'u-eu']
+    pg = new_page(b, db6d)
+    pg.add_init_script("try { localStorage.setItem('fb-ranks', " + json.dumps(json.dumps(rk6d)) + "); } catch (e) {}")
+    pg.route('https://site.api.espn.com/**', k_route({}, []))
+    pg.clock.set_fixed_time('2026-10-21T08:30:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#t-grupo'); pg.wait_for_timeout(800)
+    c6d = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text() if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
+    print('K6d dia sem data no id:', repr(c6d), '· ok' if '77' in c6d else '· ERRO')
+    pg.close()
     # K6b: um dia sem lineup a que as estatísticas puseram o total do lineup sugerido: o total sai e fica 0
     db6 = k_db({'played': {d1: {'done': True, 'result': 'loss', 'lineup': [], 'ts': True, 'none': True, 'box': True, 'tot': [118], 'points': 118}}}, {pid: 2 for pid in lu1})
     [x.update({'flow_address': '0x' + A5}) for x in db6['tables']['profiles'] if x['user_id'] == 'u-eu']
@@ -1600,7 +1617,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 54 e o mesmo código:', '· ok' if '// @version      54' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 55 e o mesmo código:', '· ok' if '// @version      55' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
