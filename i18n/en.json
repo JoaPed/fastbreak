@@ -3865,5 +3865,17 @@
    "plSel('specScopeSel', 'Que jogadores', [['all', 'Todos'], ['new', 'Os que não tens']], S.spec.scope === 'new' ? 'new' : 'all') + '</div>' +": false
   }
  },
- "Os que não tens": "The ones you don't have"
+ "Os que não tens": "The ones you don't have",
+ "calc": null,
+ "buy": null,
+ " compras… 0 de ": " purchases… 0 of ",
+ " compras… ": " purchases… ",
+ " s": null,
+ "<div class=\"small muted\">Neste aparelho: ": "<div class=\"small muted\">On this device: ",
+ "abrir ": "open ",
+ " (o mais lento ": " (slowest ",
+ "×)": null,
+ "compras ": "buy ",
+ " fios do motor": " engine threads",
+ "<div class=\"card panel\" id=\"jobsCard\"><h2>Tarefas</h2>": "<div class=\"card panel\" id=\"jobsCard\"><h2>Tasks</h2>"
 }

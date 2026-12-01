@@ -1800,6 +1800,7 @@ function compute() {
   } catch (e) { key = null; }
   if (key && key === calcKey && S.result && !S.calcError) { if (S.multi) S.result = S.multi.byKey[S.acc] || S.result; return; }
   S.result = null; S.multi = null; S.calcError = null; calcKey = null;
+  const t0 = performance.now();
   try {
     if (multi) {
       // plano conjunto: as coleções das contas como se fossem uma só (um Moment joga por uma conta em cada noite)
@@ -1811,7 +1812,11 @@ function compute() {
     }
     calcKey = key;
   } catch (e) { console.error(e); S.calcError = 'Calculation error: ' + (e && e.message); }
+  perfNote('calc', performance.now() - t0); if (S.perf.boot == null && S.result) S.perf.boot = performance.now();
 }
+// quanto demora cada coisa neste aparelho (Admin → Tarefas): o plano (o último e o mais lento), o arranque e as compras
+S.perf = { boot: null };
+function perfNote(k, ms) { const p = S.perf[k] || (S.perf[k] = { last: 0, max: 0, n: 0 }); p.last = ms; p.max = Math.max(p.max, ms); p.n++; }
 const mainResult = () => S.multi ? S.multi.byKey.main : S.result;
 const curRun = () => S.runs.find(r => r.id === S.runId) || null;
 const nextDay = () => { const r = S.result; return r && r.model.days.length ? r.model.days[0].day : null; };
@@ -3739,15 +3744,27 @@ function transfersCard() {
 }
 // ---- a run refeita com uma mudança ao plano (para as opções do dia e para fixar/tirar um jogador) ----
 // ---- motor noutro fio (engine-worker.js): sem Worker, ou se não arrancar, corre aqui como antes ----
-let EW = null, ewSeq = 0; const ewWait = new Map();
+// Vários fios do motor (Web Workers), para as contas que se podem fazer ao mesmo tempo (as compras: cada candidato
+// é uma run inteira refeita) correrem lado a lado; o resultado é o mesmo, só chega mais cedo.
+let EW = null, ewSeq = 0; const ewWait = new Map(), EWS = [];
+const EW_N = Math.min(4, Math.max(3, (navigator.hardwareConcurrency || 4) - 1));
+function ewMake() {
+  const w = new Worker('engine-worker.js'); w.busy = 0;
+  w.onmessage = e => { const p = ewWait.get(e.data.id); if (!p) return; ewWait.delete(e.data.id); p.w.busy--; window.FB_WORKER = 'ok'; if (e.data.err) p.no(new Error(e.data.err)); else p.ok(e.data.out); };
+  w.onerror = () => { ewWait.forEach((p, id) => { if (p.w === w) { ewWait.delete(id); p.no(new Error('worker')); } }); const k = EWS.indexOf(w); if (k >= 0) EWS.splice(k, 1); if (!EWS.length) { EW = false; window.FB_WORKER = 'falhou'; } };
+  return w;
+}
 function engineWorker() {
   if (EW !== null) return EW || null;
-  try {
-    EW = new Worker('engine-worker.js');
-    EW.onmessage = e => { const p = ewWait.get(e.data.id); if (!p) return; ewWait.delete(e.data.id); window.FB_WORKER = 'ok'; if (e.data.err) p.no(new Error(e.data.err)); else p.ok(e.data.out); };
-    EW.onerror = () => { ewWait.forEach(p => p.no(new Error('worker'))); ewWait.clear(); EW = false; window.FB_WORKER = 'falhou'; };
-  } catch (e) { EW = false; }
+  try { EW = ewMake(); EWS.push(EW); } catch (e) { EW = false; }
   return EW || null;
+}
+// o fio menos ocupado (abre outro, até EW_N, quando todos estão a trabalhar)
+function ewPick() {
+  const w0 = engineWorker(); if (!w0) return null;
+  let w = EWS.reduce((a, b) => (b.busy < a.busy ? b : a), EWS[0]);
+  if (w.busy > 0 && EWS.length < EW_N) { try { w = ewMake(); EWS.push(w); } catch (e) {} }
+  return w;
 }
 function engineLocal(kind, args, key) {
   if (kind === 'buyRank') return FB.buyRank.apply(null, args);
@@ -3755,11 +3772,11 @@ function engineLocal(kind, args, key) {
   const g = FB.planGroup.apply(null, args); return { res: g.byKey[key || 'main'].normal, total: g.objective, group: g };
 }
 function engineCall(kind, args, key) {
-  const w = engineWorker();
+  const w = ewPick();
   if (!w) return tick(0).then(() => engineLocal(kind, args, key));
   // a hora vai com o pedido (o outro fio pode ter outro relógio: jogos já começados, lesões)
   const o = args[args.length - 1]; if (o && typeof o === 'object' && o.now == null) args = args.slice(0, -1).concat([Object.assign({}, o, { now: Date.now() })]);
-  return new Promise((ok, no) => { const id = ++ewSeq; ewWait.set(id, { ok, no }); try { w.postMessage({ id, kind, args, key, form: +formLevel }); } catch (e) { ewWait.delete(id); no(e); } })
+  return new Promise((ok, no) => { const id = ++ewSeq; ewWait.set(id, { ok, no, w }); w.busy++; try { w.postMessage({ id, kind, args, key, form: +formLevel }); } catch (e) { ewWait.delete(id); w.busy--; no(e); } })
     .catch(() => engineLocal(kind, args, key));
 }
 // como evalAlt / planWith, mas no outro fio (o ecrã continua a responder)
@@ -5047,13 +5064,14 @@ async function computeBuy({ onlyId, ids, mode, U, topN, alive, prog, kicks, refi
     const gain = {};
     if (pre.length > topN) {
       if (prog) prog('Comparing the ' + pre.length + ' most promising (of ' + pool.length + ')…');
-      for (const k of accs) {
-        if (alive && !alive()) return null;
-        const x = engineInputs(k, 'nohold'), wide = clone(x.roster), rk = S.multi ? S.multi.byKey[k] : r; if (!rk) continue;
+      // as contas ao mesmo tempo (uma por fio do motor)
+      await Promise.all(accs.map(async k => {
+        const x = engineInputs(k, 'nohold'), wide = clone(x.roster), rk = S.multi ? S.multi.byKey[k] : r; if (!rk) return;
         pre.forEach(id => add(id)(wide.players));
         try { (await engineCall('buyRank', [x.run, wide, x.roster, x.odds, x.plan, { days: rk.normal.days.map(d => ({ date: d.date, lineup: d.lineup })) }, pre, engOpts()])).forEach(z => { gain[z.id] = (gain[z.id] || 0) + z.gain; }); }
         catch (e) { console.warn('purchases: 2nd pass', e); }
-      }
+      }));
+      if (alive && !alive()) return null;
     }
     rank = pre.slice().sort((a, b) => (worth(b, gain[b] || 0) - worth(a, gain[a] || 0)) || (worth(b, score[b]) - worth(a, score[a])));
     shortlist = rank.slice(0, topN);
@@ -5062,15 +5080,14 @@ async function computeBuy({ onlyId, ids, mode, U, topN, alive, prog, kicks, refi
   let base = null;
   if (shortlist.length) {
     // a base também sem o lineup de hoje guardado, para comparar igual com igual (hoje ainda pode mudar)
-    base = await planWithAsync(() => {}, kicks, 'nohold');
-    for (let k = 0; k < shortlist.length; k++) {
-      if (alive && !alive()) return null;
-      const id = shortlist[k];
-      if (prog) prog('Redoing the run with ' + nameOf(id) + '… ' + (k + 1) + ' of ' + shortlist.length);
-      await tick();
-      if (alive && !alive()) return null;
-      try { list.push({ id, U: uOf(id), ask: askOf(id, uOf(id)), cost: costOf(id, uOf(id)), ev: await planWithAsync(add(id), kicks, 'nohold') }); } catch (e) { console.warn(e); }
-    }
+    // a base e cada candidato são runs inteiras refeitas: vão ao mesmo tempo, uma por fio do motor (mesmo resultado)
+    let done = 0;
+    if (prog) prog('Redoing the run with ' + shortlist.length + ' purchases… 0 of ' + shortlist.length);
+    const baseP = planWithAsync(() => {}, kicks, 'nohold');
+    const evs = await Promise.all(shortlist.map(id => planWithAsync(add(id), kicks, 'nohold').then(ev => { done++; if (prog) prog('Redoing the run with ' + shortlist.length + ' purchases… ' + done + ' of ' + shortlist.length); return ev; }, e => { console.warn(e); return null; })));
+    base = await baseP;
+    if (alive && !alive()) return null;
+    shortlist.forEach((id, k) => { if (evs[k]) list.push({ id, U: uOf(id), ask: askOf(id, uOf(id)), cost: costOf(id, uOf(id)), ev: evs[k] }); });
   }
   return buySort({ list, U: U || 2, any, Uof, sort: byValue ? 'value' : 'gain', mode, base, single: !!onlyId, rank, pool: pool.length, unsold, maxPrice: priced != null ? maxPrice : null });
 }
@@ -5112,12 +5129,13 @@ async function buyCart(R, budget, alive, prog) {
       const fit = cands.filter(x => x.ask <= left + 1e-9 && !items.some(z => z.id === x.id)); if (!fit.length) break;
       let pick = null;
       if (step === 0 && first) pick = { x: first, ev: first.ev, g: g0(first) };
-      else for (const x of fit) {
+      else {
+        // cada candidato do passo refeito com o que já está no carrinho, ao mesmo tempo (um por fio do motor)
         if (alive && !alive()) return null;
-        let ev = x.ev;
-        if (items.length) { if (prog) prog('Building the cart… ' + (++n)); await tick(); const set = items.concat([x]); ev = await planWithAsync(pl => set.forEach(z => buyAdd(z.id, z.U)(pl)), undefined, 'nohold'); }
-        const g = tot(ev) - tot(cur), w = g / Math.max(x.cost != null ? x.cost : x.ask, 0.5);
-        if (g > eps && (!pick || w > pick.w)) pick = { x, ev, g, w };
+        const evs = await Promise.all(fit.map(x => { if (!items.length) return x.ev; const set = items.concat([x]); return planWithAsync(pl => set.forEach(z => buyAdd(z.id, z.U)(pl)), undefined, 'nohold').then(ev => { if (prog) prog('Building the cart… ' + (++n)); return ev; }); }));
+        if (alive && !alive()) return null;
+        fit.forEach((x, k) => { const ev = evs[k]; const g = tot(ev) - tot(cur), w = g / Math.max(x.cost != null ? x.cost : x.ask, 0.5);
+          if (g > eps && (!pick || w > pick.w)) pick = { x, ev, g, w }; });
       }
       if (!pick) break;
       items.push({ id: String(pick.x.id), U: pick.x.U, ask: pick.x.ask, cost: pick.x.cost != null ? pick.x.cost : pick.x.ask }); left -= pick.x.ask; cur = pick.ev;
@@ -5149,6 +5167,7 @@ async function buyRun(onlyId) {
     // com smurfs: diz em quantas contas já está (é isso que decide se mais um Moment serve)
     $('buyOut').innerHTML = '<div class="note info">' + (S.multi ? 'You already have ' + plural(nc, 'Moment', 'Moments') + ' of ' + esc(nameOf(onlyId)) + ', as many as your accounts: each account has ' + plural(perRunUses(onlyId), 'use', 'uses') + ' per run and they can all play him on the same night. One more of the same tier changes nothing: pick a tier higher.' : 'You already have ' + esc(nameOf(onlyId)) + ' with ' + plural(perRunUses(onlyId), 'use', 'uses') + ' per run: pick a tier higher.') + '</div>'; return; }
   const prog = t => { B.prog = t; const el = $('buyProg'); if (el) el.textContent = t; };
+  const tBuy = performance.now();
   try {
     // avaliar um jogador com «Qualquer»: refaz a run com cada escalão que serve (mais um igual, ou um acima: All-Star
     // 3 usos, Legendary 4…), em vez de só o Rare (o Jokic com um Rare só dizia que um 2.º Rare não compensava)
@@ -5165,7 +5184,7 @@ async function buyRun(onlyId) {
     if (res && budget && maxPrice === budget) res.byBudget = true;
     if (res && !res.noPool && budget) res.cart = await buyCart(res, budget, () => !!$('buyOut'), prog);
   }
-  finally { B.busy = false; }
+  finally { B.busy = false; perfNote('buy', performance.now() - tBuy); }
   if (!res || !$('buyOut')) return;
   if (res.noPool) { $('buyOut').innerHTML = '<div class="note info">' + (res.priced != null ? 'No ' + (res.any ? 'Moment' : tierName(UT)) + ' with games in the remaining days is listed up to ' + usd(res.maxPrice) + '. Raise the ' + (res.byBudget ? 'amount you have to spend' : 'max price') + '.' : mode === 'more' ? 'Nobody in your roster gains uses with a ' + tierName(UT) + (res.unsold ? ' that is for sale' : '') + '. Try a tier higher.' : res.unsold ? 'None of the candidates has a ' + tierName(UT) + ' for sale.' : 'There are no candidates with games in the remaining days.') + '</div>'; return; }
   B.results = res;
@@ -6200,7 +6219,9 @@ function jobsCard() {
   const last = Object.values(S.odds || {}).map(x => x.updated_at).filter(Boolean).sort().pop();
   const status = J === false ? '<div class="note">For this button to work, run the new <span class="kbd">supabase/schema.sql</span> in Supabase (SQL Editor).</div>'
     : '<div class="small muted">' + (pending ? 'Requested at ' + hm(o.at) + '. The odds arrive in 2–5 min and the app redoes the plan by itself.' : 'Odds read ' + (last ? ago(last) : 'not yet') + (o && o.ran ? ' · last request ' + ago(o.ran) + (o.ok === false ? ' (failed)' : '') : '') + '.') + '</div>';
-  return '<div class="card panel" id="jobsCard"><h2>Jobs</h2><div class="ts-read"><button class="btn" type="button" data-action="job-odds"' + (pending || J === false || J == null ? ' disabled' : '') + '>Read the odds now</button><span class="small muted">Today and tomorrow. Uses The Odds API credits (~1 per game).</span></div>' + status + '</div>';
+  const P = S.perf || {}, sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+  const perf = '<div class="small muted">On this device: ' + [P.boot ? 'open ' + sec(P.boot) : '', P.calc ? 'plan ' + sec(P.calc.last) + (P.calc.n > 1 ? ' (slowest ' + sec(P.calc.max) + ', ' + P.calc.n + '×)' : '') : '', P.buy ? 'buy ' + sec(P.buy.last) : '', EWS.length ? EWS.length + ' engine threads' : ''].filter(Boolean).join(' · ') + '.</div>';
+  return '<div class="card panel" id="jobsCard"><h2>Tasks</h2>' + perf + '<div class="ts-read"><button class="btn" type="button" data-action="job-odds"' + (pending || J === false || J == null ? ' disabled' : '') + '>Read the odds now</button><span class="small muted">Today and tomorrow. Uses The Odds API credits (~1 per game).</span></div>' + status + '</div>';
 }
 async function jobOdds() {
   const { data, error } = await sb.rpc('request_job', { kind: 'odds' });
