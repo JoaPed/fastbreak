@@ -165,6 +165,18 @@ const ge = groupErrors(g2);
 ok('duas contas: usos de cada conta, jogos e tamanho do lineup', !ge.errs.length, ge.errs);
 ok('duas contas: um Moment só joga por uma conta em cada noite', Object.values(ge.night).every(ks => ks.length === 1), Object.entries(ge.night).filter(([, ks]) => ks.length > 1));
 ok('juntar as coleções vale mais do que jogar cada conta sozinha', g2.objective > sepObj, [g2.objective, sepObj]);
+// pré-visualização rápida (1 dez): parte do plano que se via e só faz a pesquisa local; respeita as mesmas regras e
+// fica perto do plano a sério (que chega a seguir e a substitui)
+{
+  const accs2 = [{ key: 'main', roster: split, plan: {} }, { key: 's1', roster: split, plan: {} }];
+  const hint = Object.fromEntries(g2.keys.map(k => [k, Object.fromEntries(g2.byKey[k].normal.days.map(d => [d.date, d.lineup]))]));
+  const tq = Date.now(), gq = FB.planGroup(run, accs2, odds, { now: NOW, quick: true, hint }), msq = Date.now() - tq;
+  const qe = groupErrors(gq);
+  ok('pré-visualização: regras (usos, jogos, uma conta por noite)', !qe.errs.length && Object.values(qe.night).every(ks => ks.length === 1), qe.errs);
+  ok('pré-visualização: perto do plano a sério (≥ 99%) e marcada como rápida', gq.quick === true && gq.objective >= 0.99 * g2.objective, [gq.objective, g2.objective]);
+  ok('pré-visualização: muito mais rápida', msq < 600, msq);
+  ok('sem quick: o plano é o de sempre', FB.planGroup(run, accs2, odds, { now: NOW }).objective === g2.objective && !g2.quick);
+}
 // para cada uso, o Moment tem de estar nessa conta: dono inicial, ou a última transferência antes dessa noite
 let okT = true;
 g2.keys.forEach(k => g2.byKey[k].normal.days.forEach(d => d.lineup.forEach(pid => {

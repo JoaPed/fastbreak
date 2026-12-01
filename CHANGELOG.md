@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-01
 - **João** — Admin → Tarefas mostra os pedidos mais lentos ao abrir (para saber o que demora com a rede fraca).
+- **João** — Com várias contas, quando muda alguma coisa aparece logo uma pré-visualização do plano (feita a partir do que se via, ~20× mais rápida) e uns segundos depois o plano a sério, igual ao de sempre, que a substitui.
 - **João** — Abrir mais depressa: a lista dos jogadores (com as médias) fica guardada no aparelho e, ao abrir, só vêm os que mudaram.
 - **João** — Mudar: «Comprar para hoje» (e «para o dia N» nos dias que vêm): até 3 jogadores que não tens, que jogam nesse dia e ainda não começaram, com o escalão mais barato à venda, a previsão para o objetivo e quanto sobe o prémio da run (só se sobe 1% ou mais).
 - **João** — Abrir mais depressa: a app e a biblioteca do Supabase descarregam ao mesmo tempo que o motor, e as odds e o grupo são pedidos juntos. Quando o plano está a ser refeito aparece «A atualizar o plano…» no topo. Admin mostra também quanto demoram os dados.

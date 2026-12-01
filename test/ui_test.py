@@ -337,6 +337,25 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(1000)
     go_aj(pg); pg.wait_for_timeout(300); pg.click('#tab-ajustes button[data-action="logout"]'); pg.wait_for_timeout(300)
 
+    # ---------- C0 (1 dez): com várias contas, quando muda alguma coisa aparece logo uma pré-visualização do plano
+    # (pesquisa local a partir do que se via) e depois o plano a sério, que a substitui ----------
+    db = seeded(); T = db['tables']
+    T['members'].append({'user_id': 'u-eu', 'role': 'member'})
+    T['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco', 'smurfs': [{'id': 's1', 'topshot_username': 'joao_smurf'}]})
+    T['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in roster['players']}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
+    pg = new_page(b, db)
+    pg.add_init_script("(() => { const h = window.__calcHist = []; let v = ''; Object.defineProperty(window, 'FB_CALC', { get: () => v, set: x => { v = x; h.push(x); }, configurable: true }); })()")
+    pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(4000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.evaluate('window.__calcHist.length = 0')
+    go_sub(pg, 'ajustes', 'prefs'); pg.wait_for_timeout(400)
+    pg.click('#tab-ajustes button[data-action="form-level"][data-level="1.5"]'); pg.wait_for_timeout(6000)
+    h0 = pg.evaluate('window.__calcHist.slice()')
+    print('C0 pré-visualização com contas:', h0, '· ok' if 'previa' in h0 and 'fio' in h0 and h0.index('previa') < h0.index('fio') else '· ERRO')
+    pg.close()
+
     # ---------- C: conta com uma smurf (coleções juntas, plano conjunto, transferências) ----------
     db = seeded(); T = db['tables']
     T['members'].append({'user_id': 'u-eu', 'role': 'member'})

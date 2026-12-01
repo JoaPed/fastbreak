@@ -1513,6 +1513,16 @@
     base.taken = taken;
     // pontos de partida, fica o melhor: do zero; o melhor plano da conta principal sozinha; uma divisão
     // equilibrada (em cada noite as contas escolhem à vez, como num draft); e a principal mais as sobras
+    // pré-visualização rápida (opts.quick, com opts.hint = o plano que se via): só a pesquisa local a partir dele, para
+    // o ecrã mostrar logo um plano com as entradas novas; o plano a sério (a pesquisa toda) chega a seguir e substitui-o
+    let quick = null;
+    if (opts.quick && opts.hint) {
+      const inits = models.map((m, a) => hintInit(m, opts.hint[keys[a]]));
+      if (inits.some(Boolean)) quick = optimizeMulti(models, copies, Object.assign({}, base, { init: inits.map((x, a) => x || models[a].days.map(() => [])), iters: 1, restarts: 1, temp0: 0.001 }));
+    }
+    let best;
+    if (quick) best = quick;
+    else {
     const cold = optimizeMulti(models, copies, Object.assign({}, base, { restarts: 1 }));
     const lead = optimize(models[0], Object.assign({}, opts, { restarts: 2 }));
     const warm = optimizeMulti(models, copies, Object.assign({}, base, { init: [lead.days.map(d => d.lineupIdx)], temp0: 0.01, restarts: 1 }));
@@ -1557,11 +1567,12 @@
       const inits = models.map((m, a) => hintInit(m, opts.hint[keys[a]]));
       if (inits.some(Boolean)) hinted = optimizeMulti(models, copies, Object.assign({}, base, { init: inits.map((x, a) => x || models[a].days.map(() => [])), iters: 1, restarts: 1, temp0: 0.001 }));
     }
-    let best = [cold, warm, split, fillRun, hinted].filter(Boolean).reduce((x, y) => (y.total > x.total + 1e-12 ? y : x));
+    best = [cold, warm, split, fillRun, hinted].filter(Boolean).reduce((x, y) => (y.total > x.total + 1e-12 ? y : x));
     // no fim, a pesquisa local repetida parte do melhor dos três
     if (models.length > 1) {
       const polished = optimizeMulti(models, copies, Object.assign({}, base, { init: best.results.map(r => r.days.map(d => d.lineupIdx)), iters: 1, restarts: 1, temp0: 0.001, kicks: opts.kicks != null ? opts.kicks : 40 }));
       if (polished.total > best.total + 1e-12) best = polished;
+    }
     }
     const res = best.results;
     models.forEach((model, a) => {
@@ -1590,7 +1601,7 @@
       const req = ks.map(k => nth(keys.indexOf(k), id, date)).sort((x, y) => y - x);
       if (req.some((r, j) => r > (cd[j] || 0))) clashes.push({ date, id, accounts: ks, tier: true, req, cards: cd });
     });
-    return { keys, byKey, transfers, clashes, objective: best.total };
+    return { keys, byKey, transfers, clashes, objective: best.total, quick: !!quick };
   }
 
   // Nome da estatística no contrato do Fast Break → chave do planeador (igual ao das tarefas automáticas, scripts/lib.mjs)

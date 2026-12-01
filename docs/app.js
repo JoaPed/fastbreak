@@ -1867,6 +1867,16 @@ function compute(o) {
         };
         PW.postMessage({ id, kind: multi ? 'fullGroup' : 'fullRun', args, form: +formLevel });
         calcBusy(true);
+        // com várias contas: uma pré-visualização rápida (só a pesquisa local a partir do plano que se vê, ~1/20 do
+        // tempo) aparece logo; o plano a sério chega a seguir e substitui-a (é esse o que fica, o guardado e o que mexe
+        // no lineup de hoje)
+        if (multi && S.multi && S.multi.keys && engineWorker()) {
+          const hint = Object.fromEntries(S.multi.keys.map(k => [k, Object.fromEntries(((S.multi.byKey[k] || {}).normal || { days: [] }).days.map(d => [d.date, d.lineup]))]));
+          engineCall('fullGroup', args.slice(0, -1).concat([Object.assign({}, op, { quick: true, hint })])).then(out => {
+            if (calcWant !== key || !out || !out.quick || !out.byKey) return;
+            S.multi = out; S.result = out.byKey[S.acc] || out.byKey.main; window.FB_CALC = 'previa'; render();
+          }, () => {});
+        }
         return false;
       }
     } catch (e) { PW = false; }
@@ -3845,6 +3855,7 @@ function ewPick() {
 }
 function engineLocal(kind, args, key) {
   if (kind === 'buyRank') return FB.buyRank.apply(null, args);
+  if (kind === 'fullGroup') return FB.planGroup.apply(null, args);
   if (kind === 'planRun') { const r = FB.planRun.apply(null, args); return { res: r.normal, total: r.normal.objective }; }
   const g = FB.planGroup.apply(null, args); return { res: g.byKey[key || 'main'].normal, total: g.objective, group: g };
 }

@@ -3905,5 +3905,6 @@
  "modelo": "model",
  "o teu plano": "your plan",
  "<div class=\"small muted\">Mais lentos ao abrir: ": "<div class=\"small muted\">Slowest when opening: ",
- "até pedir os dados ": "until data requested "
+ "até pedir os dados ": "until data requested ",
+ "previa": null
 }
