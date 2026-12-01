@@ -1465,7 +1465,7 @@ function publishSummary() {
 
 // ---------- cálculo ----------
 let scheduled = false;
-function schedule() { if (scheduled) return; scheduled = true; setTimeout(() => { scheduled = false; if (!S.session) return; compute(); holdSync(); render(); if (S.lu && $('luBody')) luRender(); publishSummary(); publishNext(); snapshotProj(); scheduleAutoBuy(); scheduleImprove(); scheduleHoldCheck(); ensureLive(); boxTick(); }, 16); }
+function schedule() { if (scheduled) return; scheduled = true; setTimeout(() => { scheduled = false; if (!S.session) return; if (compute({ bg: true }) === false) { render(); return; } holdSync(); render(); if (S.lu && $('luBody')) luRender(); publishSummary(); publishNext(); snapshotProj(); scheduleAutoBuy(); scheduleImprove(); scheduleHoldCheck(); ensureLive(); boxTick(); }, 16); }
 function recalcNow() { if (!S.session) return; compute(); holdSync(); render(); publishSummary(); publishNext(); }
 // ---- Lineup de hoje mantido: menos trocas no dia ----
 // O primeiro lineup do dia fica (plan.hold). Só muda sozinho se alguém dele não puder jogar (fora no relatório, sem
@@ -1786,9 +1786,20 @@ function engineInputs(acc, raw) {
 }
 // O plano só é refeito quando alguma coisa que entra no cálculo mudou (plantel, plano, odds, lesões, jogos já
 // começados…): voltar à app ou redesenhar não refaz a run (com smurfs, cada vez são vários segundos no telemóvel).
-let calcKey = null;
-function compute() {
-  if (!S.runId || !S.mineLoaded) { S.result = null; S.multi = null; S.calcError = null; calcKey = null; return; }
+// Com bg (o schedule: odds, lesões, jogos, mudanças que chegam): o plano novo é feito noutro fio (o ecrã não congela)
+// e, até chegar, continua o que está; compute devolve false enquanto o plano que se vê não é o destas entradas.
+// O último plano fica guardado no aparelho (IndexedDB): ao abrir a app com as mesmas entradas aparece logo.
+let calcKey = null, calcWant = null, PW = null, pwSeq = 0;
+const calcHash = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + k.length; };
+let calcCache = []; // os últimos planos guardados no aparelho ({ h, multi, result }), lidos ao abrir
+function cacheDb() { return new Promise((ok, no) => { try { const q = indexedDB.open('fb-plano', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); } catch (e) { no(e); } }); }
+async function calcCacheLoad() { try { const db = await cacheDb(); calcCache = await new Promise(ok => { const q = db.transaction('p').objectStore('p').get('last'); q.onsuccess = () => ok(Array.isArray(q.result) ? q.result : []); q.onerror = () => ok([]); }); db.close(); } catch (e) { calcCache = []; } }
+const calcCacheReady = calcCacheLoad(); // lê logo ao carregar a página (antes de entrar)
+// guarda os 3 últimos (o plano muda logo depois de abrir, p. ex. ao fixar o lineup de hoje)
+function calcCacheSave(h) { const v = { h, multi: S.multi, result: S.multi ? null : S.result }; calcCache = [v].concat(calcCache.filter(x => x.h !== h)).slice(0, 3); const L = calcCache;
+  setTimeout(async () => { try { const db = await cacheDb(); db.transaction('p', 'readwrite').objectStore('p').put(L, 'last'); } catch (e) { /* sem espaço: não faz mal */ } }, 1500); }
+function compute(o) {
+  if (!S.runId || !S.mineLoaded) { S.result = null; S.multi = null; S.calcError = null; calcKey = null; return true; }
   const multi = groupMode(), accs = multi ? accounts() : null;
   if (multi && !accs.some(a => a.id === S.acc)) S.acc = 'main';
   if (!multi) S.acc = 'main';
@@ -1798,7 +1809,37 @@ function compute() {
     const now = Date.now(), started = S.days.reduce((n, d) => n + (d.games || []).filter(g => Date.parse(g[2]) <= now).length, 0);
     key = JSON.stringify([accs && accs.map(a => a.id), inputs, engOpts(), formLevel, started, todayET()]);
   } catch (e) { key = null; }
-  if (key && key === calcKey && S.result && !S.calcError) { if (S.multi) S.result = S.multi.byKey[S.acc] || S.result; return; }
+  if (key && key === calcKey && S.result && !S.calcError) { if (S.multi) S.result = S.multi.byKey[S.acc] || S.result; return true; }
+  // o mesmo plano já guardado no aparelho (abrir a app sem nada de novo)
+  const h = key ? calcHash(key + '|' + LANG + '|' + String(FB.planRun).length + '.' + String(FB.planGroup).length + '.' + String(FB.buildModel).length) : null;
+  const cc = h && calcCache.find(x => x.h === h && (multi ? x.multi : x.result));
+  if (cc) {
+    S.calcError = null; S.multi = multi ? cc.multi : null; S.result = multi ? (S.multi.byKey[S.acc] || S.multi.byKey.main) : cc.result; calcKey = key;
+    if (S.perf.boot == null) S.perf.boot = performance.now(); window.FB_CALC = 'guardado'; return true;
+  }
+  // noutro fio: fica o plano que se vê até o novo chegar
+  if (o && o.bg && key && S.result && !S.calcError && typeof Worker !== 'undefined') {
+    if (calcWant === key) return false;
+    calcWant = key;
+    const t1 = performance.now(), base = inputs[0], op = Object.assign(engOpts(), { now: Date.now() });
+    const args = multi ? [base.run, accs.map((a, i) => ({ key: a.id, roster: inputs[i].roster, plan: inputs[i].plan })), base.odds, op] : [base.run, base.roster, base.odds, base.plan, op];
+    try {
+      if (!PW) { PW = new Worker(EW_URL); PW.onerror = () => { PW = false; }; }
+      if (PW) {
+        const id = ++pwSeq;
+        PW.onmessage = e => {
+          if (e.data.id !== id || calcWant !== key) return;
+          calcWant = null;
+          if (e.data.err) { console.warn('plano noutro fio:', e.data.err); schedule(); return; } // refaz aqui
+          S.calcError = null; S.multi = multi ? e.data.out : null; S.result = multi ? (S.multi.byKey[S.acc] || S.multi.byKey.main) : e.data.out; calcKey = key;
+          perfNote('calc', performance.now() - t1); calcCacheSave(h); window.FB_CALC = 'fio'; schedule();
+        };
+        PW.postMessage({ id, kind: multi ? 'fullGroup' : 'fullRun', args, form: +formLevel });
+        return false;
+      }
+    } catch (e) { PW = false; }
+  }
+  calcWant = null;
   S.result = null; S.multi = null; S.calcError = null; calcKey = null;
   const t0 = performance.now();
   try {
@@ -1813,6 +1854,9 @@ function compute() {
     calcKey = key;
   } catch (e) { console.error(e); S.calcError = 'Calculation error: ' + (e && e.message); }
   perfNote('calc', performance.now() - t0); if (S.perf.boot == null && S.result) S.perf.boot = performance.now();
+  if (S.result && !S.calcError && h) calcCacheSave(h);
+  window.FB_CALC = 'aqui';
+  return true;
 }
 // quanto demora cada coisa neste aparelho (Admin → Tarefas): o plano (o último e o mais lento), o arranque e as compras
 S.perf = { boot: null };
@@ -3747,9 +3791,10 @@ function transfersCard() {
 // Vários fios do motor (Web Workers), para as contas que se podem fazer ao mesmo tempo (as compras: cada candidato
 // é uma run inteira refeita) correrem lado a lado; o resultado é o mesmo, só chega mais cedo.
 let EW = null, ewSeq = 0; const ewWait = new Map(), EWS = [];
+const EW_URL = 'engine-worker.js' + (LANG === 'en' ? '?en' : ''); // o motor na língua do site (os textos do plano)
 const EW_N = Math.min(4, Math.max(3, (navigator.hardwareConcurrency || 4) - 1));
 function ewMake() {
-  const w = new Worker('engine-worker.js'); w.busy = 0;
+  const w = new Worker(EW_URL); w.busy = 0;
   w.onmessage = e => { const p = ewWait.get(e.data.id); if (!p) return; ewWait.delete(e.data.id); p.w.busy--; window.FB_WORKER = 'ok'; if (e.data.err) p.no(new Error(e.data.err)); else p.ok(e.data.out); };
   w.onerror = () => { ewWait.forEach((p, id) => { if (p.w === w) { ewWait.delete(id); p.no(new Error('worker')); } }); const k = EWS.indexOf(w); if (k >= 0) EWS.splice(k, 1); if (!EWS.length) { EW = false; window.FB_WORKER = 'falhou'; } };
   return w;
@@ -6041,7 +6086,7 @@ async function deleteTestRuns() {
   for (const r of list) if (await adminWrite(sb.from('runs').delete().eq('id', r.id))) n++;
   toast(n === 1 ? 'Test run deleted.' : n + ' test runs deleted.');
   try { if (list.some(r => r.id === localStorage.getItem('fb-run'))) localStorage.removeItem('fb-run'); } catch (e) {}
-  await loadShared(); await loadRun(pickRun()); compute(); render(); renderAjustes();
+  await loadShared(); await loadRun(pickRun()); await calcCacheReady; compute(); render(); renderAjustes();
 }
 async function deleteRun(run) {
   if (!run || !run.fictitious) return;

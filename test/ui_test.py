@@ -1403,6 +1403,25 @@ with sync_playwright() as pw:
     c6d = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text() if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
     print('K6d dia sem data no id:', repr(c6d), '· ok' if '77' in c6d else '· ERRO')
     pg.close()
+    # K6e (1 dez): o plano ao abrir fica guardado no aparelho (reabrir com o mesmo = logo) e, quando muda alguma coisa
+    # (aqui: o peso da forma), é refeito noutro fio sem congelar o ecrã
+    pg = new_page(b, k_db({}, {pid: 1 for pid in lu1}))
+    pg.route('https://site.api.espn.com/**', k_route({}, []))
+    pg.clock.set_fixed_time('2026-10-20T08:30:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    c1 = pg.evaluate('window.FB_CALC || ""')
+    pg.wait_for_timeout(1800)  # o plano é guardado pouco depois
+    pg.reload(); pg.wait_for_timeout(2500)
+    c2 = pg.evaluate('window.FB_CALC || ""'); lu_ok = pg.locator('#tab-hoje .card').count() > 0
+    if pg.locator('#auEmail').is_visible(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(2500); c2 = pg.evaluate('window.FB_CALC || ""'); lu_ok = pg.locator('#tab-hoje .card').count() > 0
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    go_sub(pg, 'ajustes', 'prefs'); pg.wait_for_timeout(400)
+    if pg.locator('#tab-ajustes button[data-action="form-level"][data-level="1.5"]').count():
+        pg.click('#tab-ajustes button[data-action="form-level"][data-level="1.5"]'); pg.wait_for_timeout(3500)
+    c3 = pg.evaluate('window.FB_CALC || ""')
+    print('K6e plano: ao abrir', c1, '· ao reabrir', c2, '· ao mudar', c3, '· ok' if c1 == 'aqui' and c2 == 'guardado' and c3 == 'fio' and lu_ok else '· ERRO')
+    pg.close()
     # K6b: um dia sem lineup a que as estatísticas puseram o total do lineup sugerido: o total sai e fica 0
     db6 = k_db({'played': {d1: {'done': True, 'result': 'loss', 'lineup': [], 'ts': True, 'none': True, 'box': True, 'tot': [118], 'points': 118}}}, {pid: 2 for pid in lu1})
     [x.update({'flow_address': '0x' + A5}) for x in db6['tables']['profiles'] if x['user_id'] == 'u-eu']

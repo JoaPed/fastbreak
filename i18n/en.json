@@ -3877,5 +3877,15 @@
  "×)": null,
  "compras ": "buy ",
  " fios do motor": " engine threads",
- "<div class=\"card panel\" id=\"jobsCard\"><h2>Tarefas</h2>": "<div class=\"card panel\" id=\"jobsCard\"><h2>Tasks</h2>"
+ "<div class=\"card panel\" id=\"jobsCard\"><h2>Tarefas</h2>": "<div class=\"card panel\" id=\"jobsCard\"><h2>Tasks</h2>",
+ "fb-plano": null,
+ "readwrite": null,
+ "last": null,
+ "plano noutro fio:": null,
+ "fullGroup": null,
+ "fullRun": null,
+ "?en": null,
+ "guardado": null,
+ "fio": null,
+ "aqui": null
 }
