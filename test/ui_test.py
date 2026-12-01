@@ -405,7 +405,7 @@ with sync_playwright() as pw:
     pg.click('#t-hoje'); pg.wait_for_timeout(400)
     print('C a fazer (com trocas):', pg.locator('#tab-hoje .todo').inner_text().replace('\n', ' | ')[:300] if pg.locator('#tab-hoje .todo').count() else 'nada')
     # mandar um Moment marcado como feito: o plano passa a contar com ele na outra conta (sai o "Mandar de")
-    trk = pg.locator('#tab-hoje .todo .todo-ck[data-k*="|tr|"][aria-pressed="false"]')
+    trk = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[data-k*="|tr|"][aria-pressed="false"]')
     if trk.count():
         k0 = trk.first.get_attribute('data-k'); m0 = trk.count()
         pid_, acc_ = k0.split('|tr|')[1].split('|')[0], k0.split('>')[1].split('|')[0]
@@ -414,23 +414,30 @@ with sync_playwright() as pw:
         nm_ = pg.evaluate("(id) => (__FAKE_DB.tables.user_runs[0].roster[id] || {}).name || id", pid_); nm_ = nm_.split(' ')[-1]
         b0 = badge()
         pg.click('#tab-hoje button[data-action="acc"][data-acc="main"]'); pg.wait_for_timeout(400)
-        pg.locator('#tab-hoje .todo .todo-ck[data-k="%s"]' % k0).click(); pg.wait_for_timeout(2500)
+        pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[data-k="%s"]' % k0).click(); pg.wait_for_timeout(2500)
         pg.click('#tab-hoje button[data-action="acc"][data-acc="%s"]' % acc_); pg.wait_for_timeout(500)
-        print('C mandado (%s → %s): trocas por fazer %d → %d · "Mandar de" na conta %d → %d' % (pid_, acc_, m0, pg.locator('#tab-hoje .todo .todo-ck[data-k*="|tr|"][aria-pressed="false"]').count(), b0, badge()))
+        print('C mandado (%s → %s): trocas por fazer %d → %d · "Mandar de" na conta %d → %d' % (pid_, acc_, m0, pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[data-k*="|tr|"][aria-pressed="false"]').count(), b0, badge()))
         pg.click('#tab-hoje button[data-action="acc"][data-acc="main"]'); pg.wait_for_timeout(400)
         pg.evaluate("localStorage.removeItem('fb-todo')")
-    n0 = pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="false"]').count()
+    n0 = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[aria-pressed="false"]').count()
     if n0:
-        pg.locator('#tab-hoje .todo .todo-ck').first.click(); pg.wait_for_timeout(300)
+        pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)').first.click(); pg.wait_for_timeout(300)
         pg.click('#tab-hoje .todo button[data-action="todo-show"]'); pg.wait_for_timeout(200); pg.locator('#tab-hoje .todo').screenshot(path=str(shots / 'a-fazer.png')); pg.click('#tab-hoje .todo button[data-action="todo-show"]'); pg.wait_for_timeout(200)
-        n1 = pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="false"]').count(); seen = pg.locator('#tab-hoje .todo button[data-action="todo-show"]').inner_text()
+        n1 = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[aria-pressed="false"]').count(); seen = pg.locator('#tab-hoje .todo button[data-action="todo-show"]').inner_text()
         saved = pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('fb-todo') || '{}')).length")
         go_run(pg); pg.wait_for_timeout(300); pg.click('#t-hoje'); pg.wait_for_timeout(400)
-        n2 = pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="false"]').count() if saved >= 1 else -1  # (o "mandado" de cima também conta)
+        n2 = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[aria-pressed="false"]').count() if saved >= 1 else -1  # (o "mandado" de cima também conta)
         pg.click('#tab-hoje .todo button[data-action="todo-show"]'); pg.wait_for_timeout(200)
-        pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="true"]').first.click(); pg.wait_for_timeout(300)
-        n3 = pg.locator('#tab-hoje .todo .todo-ck[aria-pressed="false"]').count()
+        pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[aria-pressed="true"]').first.click(); pg.wait_for_timeout(300)
+        n3 = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[aria-pressed="false"]').count()
         print('C a fazer com visto:', n0, '→', n1, '·', seen, '· guardado e de volta à Hoje:', n2, '· desmarcado:', n3, '· ok' if n1 == n0 - 1 and n2 == n1 and n3 == n0 else '· ERRO')
+        n0m = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[aria-pressed="false"]').count()
+        # (1 dez) a bolinha em cima à direita marca todas de uma vez (e tocar outra vez desmarca)
+        if pg.locator('#tab-hoje .todo .todo-all').count():
+            pg.locator('#tab-hoje .todo .todo-all').click(); pg.wait_for_timeout(400)
+            na = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[aria-pressed="false"]').count()
+            print('C marcar todas:', n0m, '→', na, '· ok' if na == 0 else '· ERRO')
+        else: print('C marcar todas: só uma por fazer (sem bolinha)', n0m, '· ok' if n0m <= 1 else '· ERRO')
     else: print('C a fazer com visto: ERRO sem itens para marcar')
     pg.click('#tab-hoje button[data-action="opcoes"]'); wait_opcoes(pg, 120000)
     print('C opções smurf:', ' // '.join(x.replace('\n', ' | ')[:200] for x in pg.locator('#sheetPanel .op-card').all_inner_texts()))
@@ -534,7 +541,7 @@ with sync_playwright() as pw:
     trc = pg.locator('#tab-run .card').filter(has_text='Transferências')
     trt = trc.inner_text().replace('\n', ' | ')[:300] if trc.count() else 'sem cartão'
     pg.click('#t-hoje'); pg.wait_for_timeout(500)
-    ntr = pg.locator('#tab-hoje .todo .todo-ck[data-k*="|tr|"]').count()
+    ntr = pg.locator('#tab-hoje .todo .todo-ck:not(.todo-all)[data-k*="|tr|"]').count()
     main_ids = set(json.loads(store(pg, '(() => { const c = __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection; return Object.values(c.items).filter(x => x.a === "main").map(x => x.p); })()')))
     s1_lu = json.loads(store(pg, '(() => { const s = (__FAKE_DB.tables.user_runs[0].plan.smurfs || {}).s1 || {}; return (s.hold || {}).ids || []; })()'))
     pg.click('#tab-hoje button[data-action="acc"][data-acc="s1"]'); pg.wait_for_timeout(600)
@@ -1462,6 +1469,14 @@ with sync_playwright() as pw:
     print('K6f comprar para hoje:', [' '.join(x.split())[:70] for x in rows6f], '· ok' if 0 < len(rows6f) <= 3 and all('%' in x and '$' in x for x in rows6f) else '· ERRO')
     if rows6f:
         pg.locator('#luBuy .lu-buy').scroll_into_view_if_needed(); pg.screenshot(path=str(shots / 'mudar-comprar.png'))
+        # o plano muda com a folha aberta (fixar um jogador): o bloco fica à vista enquanto se refaz e volta com o novo
+        pg.locator('#luBody .lu-row button[data-action="lu-lock"]').first.click(); pg.wait_for_timeout(700)
+        mid6f = pg.locator('#luBuy .lu-row').count()
+        try: pg.wait_for_function("() => !document.querySelector('#luBuy .lu-buy-why')", timeout=60000)
+        except Exception: pass
+        pg.wait_for_timeout(1500)
+        end6f = pg.locator('#luBuy .lu-row').count()
+        print('K6f com o plano a mudar:', mid6f, '→', end6f, '· ok' if mid6f > 0 and end6f > 0 else '· ERRO')
     pg.close()
     # K6b: um dia sem lineup a que as estatísticas puseram o total do lineup sugerido: o total sai e fica 0
     db6 = k_db({'played': {d1: {'done': True, 'result': 'loss', 'lineup': [], 'ts': True, 'none': True, 'box': True, 'tot': [118], 'points': 118}}}, {pid: 2 for pid in lu1})

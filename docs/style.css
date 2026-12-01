@@ -1608,3 +1608,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .lu-buy .lu-buy-up { font-weight: 700; color: var(--good); min-width: 48px; text-align: right; padding-right: 14px; font-size: 14px; }
 .lu-buy .lu-buy-n { padding: 8px 14px 12px; }
 .lu-buy-why { padding: 4px 2px; }
+/* A fazer: a bolinha de marcar todas, em cima à direita */
+.todo-hd { display: inline-flex; align-items: center; gap: 2px; }
+.todo .list-head .todo-all { margin: -10px -10px -10px 0; }
