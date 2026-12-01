@@ -2872,7 +2872,8 @@ function histBaseRp(days) {
   let disc = null; const undo = (d, p) => { // só quando nunca se viu outro valor e o leitor tinha a carta
     if (!(+p[4] > 0) || (seen.get(key(d, p[0])) || new Set()).size > 1) return null;
     if (!disc) { disc = {}; accounts().forEach(a => Object.entries(hWalletDisc(a.id)).forEach(([n, w]) => { disc[n] = Math.max(disc[n] || 0, +w.pct || 0); })); }
-    const pc = disc[norm(p[1] || '')] || 0, c = +p[3]; if (!pc) return null;
+    // sem a carteira lida depois da compra (carta acabada de comprar), conta como Common (−5%), a carta mais comum
+    const pc = disc[norm(p[1] || '')] || 5, c = +p[3];
     for (let b = c; b <= c + 30; b++) if (b - Math.round(b * pc / 100) === c) return b;
     return null; };
   const fix = new Map(); days.forEach(d => (d.players || []).forEach(p => { const b = undo(d, p); if (b) fix.set(key(d, p[0]), b); }));
