@@ -1411,7 +1411,7 @@ with sync_playwright() as pw:
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
     c1 = pg.evaluate('window.FB_CALC || ""')
-    pg.wait_for_timeout(1800)  # o plano é guardado pouco depois
+    pg.wait_for_function("() => new Promise(ok => { const q = indexedDB.open('fb-plano', 1); q.onsuccess = () => { const g = q.result.transaction('p').objectStore('p').get('last'); g.onsuccess = () => ok(!!(g.result && g.result.length)); g.onerror = () => ok(false); }; q.onerror = () => ok(false); })", timeout=20000); pg.wait_for_timeout(3000)  # o plano é guardado pouco depois (e o último cálculo acaba)
     pg.reload(); pg.wait_for_timeout(2500)
     c2 = pg.evaluate('window.FB_CALC || ""'); lu_ok = pg.locator('#tab-hoje .card').count() > 0
     if pg.locator('#auEmail').is_visible(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(2500); c2 = pg.evaluate('window.FB_CALC || ""'); lu_ok = pg.locator('#tab-hoje .card').count() > 0
