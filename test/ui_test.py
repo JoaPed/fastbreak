@@ -76,6 +76,7 @@ def new_page(b, db):
     def serve(route):
         name = route.request.url.split('site.test/')[1].split('?')[0] or 'index.html'
         f = docs / name
+        if name.startswith('vendor/supabase'): return route.fulfill(status=200, content_type='application/javascript', body=fake)  # o Supabase falso
         if name == 'config.js':
             return route.fulfill(status=200, content_type='application/javascript', body="window.FB_CONFIG={supabaseUrl:'https://teste.supabase.co',supabaseKey:'anon-teste'};")
         if not f.exists(): return route.fulfill(status=404, body='')

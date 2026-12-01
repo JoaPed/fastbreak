@@ -1,5 +1,8 @@
 // Fastbreak Run Planner — site. Dados no Supabase; cálculo no browser (core.js → window.FB).
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+// a biblioteca do Supabase num só ficheiro no próprio site (antes vinha do jsDelivr em vários pedidos encadeados).
+// Refazer: npm i @supabase/supabase-js@2.49.4 esbuild && echo "export { createClient } from '@supabase/supabase-js';" > e.mjs
+// && npx esbuild e.mjs --bundle --format=esm --minify --target=es2019 --outfile=docs/vendor/supabase-2.49.4.js
+import { createClient } from './vendor/supabase-2.49.4.js';
 
 const FB = window.FB;
 const CFG = window.FB_CONFIG || {};
@@ -781,6 +784,9 @@ async function enterApp() {
 const timed = (k, p) => { const t0 = performance.now(), P = S.perf.parts = S.perf.parts || {}; if (P[k] != null) return p; return Promise.resolve(p).then(v => { P[k] = performance.now() - t0; return v; }, e => { P[k] = performance.now() - t0; throw e; }); };
 async function loadShared() {
   if (S.perf.parts == null || S.perf.parts.inicio == null) (S.perf.parts = S.perf.parts || {}).inicio = performance.now();
+  // os dias e o teu plano da run que se viu da última vez começam já (quase sempre é a mesma); se não for, pede-se outra vez
+  try { const guess = localStorage.getItem('fb-run-act') || localStorage.getItem('fb-run'); if (guess && S.session && !S.prefetch) S.prefetch = { runId: guess, p: runRows(guess), at: Date.now() }; } catch (e) {}
+  if (S.prefetch) S.prefetch.p.catch(() => {});
   const [runs, players, chainRuns, teams] = await Promise.all([
     timed('runs', q(sb.from('runs').select('*').order('start_date', { ascending: false }))),
     timed('jogadores', loadCatalog()),
@@ -886,6 +892,11 @@ function pickRun() {
   if (saved && S.runs.some(r => r.id === saved)) return saved;
   return S.runs[0] ? S.runs[0].id : null;
 }
+// os dias da run e o teu plano nela (os dois pedidos que a run precisa primeiro)
+const runRows = runId => Promise.all([
+  timed('dias', q(sb.from('run_days').select('*').eq('run_id', runId).order('date'))),
+  timed('o teu plano', q(sb.from('user_runs').select('*').eq('run_id', runId).eq('user_id', S.session.user.id).maybeSingle())),
+]);
 async function loadRun(runId) {
   S.runId = runId; S.days = []; S.odds = {}; S.dobra = {}; S.dobraPrev = null; S.x10 = {}; S.tv = {}; S.prevGames = {}; S.board = null; S.mine = { roster: {}, plan: {} }; S.mineLoaded = false; S.pendingUses = {}; S.lastSummary = '';
   S.group = { profiles: [], summaries: [], members: [], chain: [] }; S.chainGames = [];
@@ -893,9 +904,9 @@ async function loadRun(runId) {
   if (!runId) { schedule(); return; }
   const uid = S.session.user.id;
   const run = S.runs.find(r => r.id === runId);
-  const [days, mine, cgames] = await Promise.all([
-    timed('dias', q(sb.from('run_days').select('*').eq('run_id', runId).order('date'))),
-    timed('o teu plano', q(sb.from('user_runs').select('*').eq('run_id', runId).eq('user_id', uid).maybeSingle())),
+  const pre = S.prefetch && S.prefetch.runId === runId && Date.now() - S.prefetch.at < 15000 ? S.prefetch.p : null; S.prefetch = null; // só se acabou de ser pedido
+  const [[days, mine], cgames] = await Promise.all([
+    pre ? pre.catch(() => runRows(runId)) : runRows(runId),
     run && run.chain_run_id ? q(sb.from('chain_games').select('id,num_players').eq('run_id', run.chain_run_id)).catch(() => []) : Promise.resolve([]),
   ]);
   // jogadores por lineup em cada dia (vem da blockchain; 5 por defeito)

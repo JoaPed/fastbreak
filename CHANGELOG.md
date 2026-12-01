@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-01
+- **João** — Abrir mais depressa: a biblioteca do Supabase passa a vir do próprio site num só ficheiro (antes vários pedidos encadeados a outro servidor) e os dias e o teu plano da run são pedidos logo ao início.
 - **João** — Admin → Tarefas mostra os pedidos mais lentos ao abrir (para saber o que demora com a rede fraca).
 - **João** — Com várias contas, quando muda alguma coisa aparece logo uma pré-visualização do plano (feita a partir do que se via, ~20× mais rápida) e uns segundos depois o plano a sério, igual ao de sempre, que a substitui.
 - **João** — Abrir mais depressa: a lista dos jogadores (com as médias) fica guardada no aparelho e, ao abrir, só vêm os que mudaram.

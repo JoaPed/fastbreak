@@ -2788,7 +2788,13 @@
  "r": null,
  "run": null,
  "runs": null,
- "grupo": null,
+ "grupo": {
+  "en": "group",
+  "at": {
+   "const TABS = ['hoje', 'me', 'run', 'plantel', 'mercado', 'grupo', 'ajustes'];": false,
+   "await Promise.all([timed('odds', loadOdds()), timed('grupo', loadGroup())]);": "group"
+  }
+ },
  "contas": null,
  "forma": null,
  "resumo": null,
