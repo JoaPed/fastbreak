@@ -778,14 +778,17 @@ async function enterApp() {
   } catch (e) { console.error(e); toast(errText(e)); }
   S.loading = false; schedule();
 }
+// quanto demora cada pedido ao abrir (a primeira vez; Admin → Tarefas), para saber o que está lento
+const timed = (k, p) => { const t0 = performance.now(), P = S.perf.parts = S.perf.parts || {}; if (P[k] != null) return p; return Promise.resolve(p).then(v => { P[k] = performance.now() - t0; return v; }, e => { P[k] = performance.now() - t0; throw e; }); };
 async function loadShared() {
+  if (S.perf.parts == null || S.perf.parts.inicio == null) (S.perf.parts = S.perf.parts || {}).inicio = performance.now();
   const [runs, players, chainRuns, teams] = await Promise.all([
-    q(sb.from('runs').select('*').order('start_date', { ascending: false })),
-    loadCatalog(),
-    q(sb.from('chain_runs').select('*').order('run_start', { ascending: false }).limit(40)),
-    q(sb.from('nba_teams').select('id,stats')).catch(() => []), // o que cada equipa concede (sem a tabela: vazio)
-    loadInjuries(),
-    loadMl(),
+    timed('runs', q(sb.from('runs').select('*').order('start_date', { ascending: false }))),
+    timed('players', loadCatalog()),
+    timed('blockchain', q(sb.from('chain_runs').select('*').order('run_start', { ascending: false }).limit(40))),
+    timed('teams', q(sb.from('nba_teams').select('id,stats')).catch(() => [])), // o que cada equipa concede (sem a tabela: vazio)
+    timed('injuries', loadInjuries()),
+    timed('model', loadMl()),
   ]);
   S.teams = {}; (teams || []).forEach(t => { S.teams[t.id] = t.stats || {}; });
   S.runs = runs || [];
@@ -892,8 +895,8 @@ async function loadRun(runId) {
   const uid = S.session.user.id;
   const run = S.runs.find(r => r.id === runId);
   const [days, mine, cgames] = await Promise.all([
-    q(sb.from('run_days').select('*').eq('run_id', runId).order('date')),
-    q(sb.from('user_runs').select('*').eq('run_id', runId).eq('user_id', uid).maybeSingle()),
+    timed('dias', q(sb.from('run_days').select('*').eq('run_id', runId).order('date'))),
+    timed('your plan', q(sb.from('user_runs').select('*').eq('run_id', runId).eq('user_id', uid).maybeSingle())),
     run && run.chain_run_id ? q(sb.from('chain_games').select('id,num_players').eq('run_id', run.chain_run_id)).catch(() => []) : Promise.resolve([]),
   ]);
   // jogadores por lineup em cada dia (vem da blockchain; 5 por defeito)
@@ -906,7 +909,7 @@ async function loadRun(runId) {
   await carryRoster(run);
   syncTierUses();
   // as odds e o grupo ao mesmo tempo (não dependem um do outro): a app abre mais cedo
-  await Promise.all([loadOdds(), loadGroup()]);
+  await Promise.all([timed('odds', loadOdds()), timed('grupo', loadGroup())]);
   if (S.perf.data == null) S.perf.data = performance.now(); // os dados todos chegaram (Admin → Tarefas)
   applyChainResults();
   schedule();
@@ -6295,7 +6298,9 @@ function jobsCard() {
   const status = J === false ? '<div class="note">For this button to work, run the new <span class="kbd">supabase/schema.sql</span> in Supabase (SQL Editor).</div>'
     : '<div class="small muted">' + (pending ? 'Requested at ' + hm(o.at) + '. The odds arrive in 2–5 min and the app redoes the plan by itself.' : 'Odds read ' + (last ? ago(last) : 'not yet') + (o && o.ran ? ' · last request ' + ago(o.ran) + (o.ok === false ? ' (failed)' : '') : '') + '.') + '</div>';
   const P = S.perf || {}, sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
-  const perf = '<div class="small muted">On this device: ' + [P.data ? 'data ' + sec(P.data) : '', P.boot ? 'open ' + sec(P.boot) : '', P.calc ? 'plan ' + sec(P.calc.last) + (P.calc.n > 1 ? ' (slowest ' + sec(P.calc.max) + ', ' + P.calc.n + '×)' : '') : '', P.buy ? 'buy ' + sec(P.buy.last) : '', EWS.length ? EWS.length + ' engine threads' : ''].filter(Boolean).join(' · ') + '.</div>';
+  const PP = P.parts || {}, slow = Object.entries(PP).filter(([k]) => k !== 'inicio').sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const perf2 = slow.length ? '<div class="small muted">Slowest when opening: ' + (PP.inicio ? 'until data requested ' + sec(PP.inicio) + ' · ' : '') + slow.map(([k, ms]) => esc(k) + ' ' + sec(ms)).join(' · ') + '.</div>' : '';
+  const perf = perf2 + '<div class="small muted">On this device: ' + [P.data ? 'data ' + sec(P.data) : '', P.boot ? 'open ' + sec(P.boot) : '', P.calc ? 'plan ' + sec(P.calc.last) + (P.calc.n > 1 ? ' (slowest ' + sec(P.calc.max) + ', ' + P.calc.n + '×)' : '') : '', P.buy ? 'buy ' + sec(P.buy.last) : '', EWS.length ? EWS.length + ' engine threads' : ''].filter(Boolean).join(' · ') + '.</div>';
   return '<div class="card panel" id="jobsCard"><h2>Tasks</h2>' + perf + '<div class="ts-read"><button class="btn" type="button" data-action="job-odds"' + (pending || J === false || J == null ? ' disabled' : '') + '>Read the odds now</button><span class="small muted">Today and tomorrow. Uses The Odds API credits (~1 per game).</span></div>' + status + '</div>';
 }
 async function jobOdds() {

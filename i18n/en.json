@@ -1497,7 +1497,8 @@
    "saveMine(); toast('Plantel da ' + runShort(prev) + ' copiado: ' + plural(ids.length, 'jogador', 'jogadores') + ', com os usos todos.');": "players",
    "return '<h2 class=\"sec-h\">O que já tens para o dia ' + (idx + 1) + '</h2><div class=\"card\"><div class=\"list-head\"><h2>' + esc(rule.name) + '</h2><span class=\"sm": "players",
    "return '<h2 class=\"sec-h\">O que já tens para o dia ' + (idx + 1) + '</h2><div class=\"card\"><div class=\"list-head\"><h2>' + esc(rule.name) + '</h2></div><div clas": "players",
-   "case 'lu-unban-all': { const n = (((curPlan().bans || {})[date]) || []).length; luBusy(); planPatch({ bans: { [date]: [] } }); toast(plural(n, 'jogador', 'jogad": true
+   "case 'lu-unban-all': { const n = (((curPlan().bans || {})[date]) || []).length; luBusy(); planPatch({ bans: { [date]: [] } }); toast(plural(n, 'jogador', 'jogad": true,
+   "timed('jogadores', loadCatalog()),": "players"
   }
  },
  "\" style=\"margin:4px 16px 14px\">Ver todos (": "\" style=\"margin:4px 16px 14px\">See all (",
@@ -3899,5 +3900,10 @@
  "<div class=\"card lu-buy\"><div class=\"list-head\"><h2>": null,
  "</h2><span class=\"small muted\">não tens</span></div><ul class=\"list\">": "</h2><span class=\"small muted\">you don't have them</span></div><ul class=\"list\">",
  "id,name,team,avg,gp,updated_at": null,
- "cat": null
+ "cat": null,
+ "equipas": "teams",
+ "modelo": "model",
+ "o teu plano": "your plan",
+ "<div class=\"small muted\">Mais lentos ao abrir: ": "<div class=\"small muted\">Slowest when opening: ",
+ "até pedir os dados ": "until data requested "
 }
