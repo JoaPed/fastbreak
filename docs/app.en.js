@@ -1784,6 +1784,11 @@ function planForEngine(acc, raw) {
   let pa = planOf(acc); const sk = skippedDays(acc);
   // o lineup de hoje fica como estava (keep) até haver um claramente melhor ou alguém ficar de fora (holdSync, holdCheck)
   const hd = !raw && holdOn(acc); if (hd) pa = Object.assign({}, pa, { keep: Object.assign({}, pa.keep || {}, { [hd.d]: hd.ids.slice() }) });
+  // depois do 1.º jogo começar e antes de o ao vivo arrancar (a app aberta só a meio dos jogos), o lineup fixo de antes
+  // continua a contar: o plano não o troca por um calculado já com os jogos a decorrer
+  else if (!raw) { const h = pa.hold, day = h && h.d && S.days.find(d => d.date === h.d), tip = day && firstTipOf(day);
+    if (h && Array.isArray(h.ids) && h.ids.length && tip != null && Date.now() >= tip && !((pa.played || {})[h.d] || {}).done && !(((pa.live || {})[h.d] || {}).active) && !((pa.keep || {})[h.d] || []).length && !((pa.locks || {})[h.d] || []).length)
+      pa = Object.assign({}, pa, { keep: Object.assign({}, pa.keep || {}, { [h.d]: h.ids.slice() }) }); }
   // durante os jogos o lineup levado não muda sozinho: quem ainda não jogou fica (só sai se não puder jogar); trocas
   // melhores só nas Sugestões para hoje (pedido do João)
   if (raw !== true) Object.entries(pa.live || {}).forEach(([d, l]) => { if (l && l.active && Array.isArray(l.lineup) && l.lineup.length && !((pa.played || {})[d] || {}).done) pa = Object.assign({}, pa, { keep: Object.assign({}, pa.keep || {}, { [d]: l.lineup.slice() }) }); });
@@ -3536,7 +3541,10 @@ function ensureLive() {
     if (cur && cur.active) return;
     const R = S.multi ? S.multi.byKey[k] : S.result, d0 = R && R.normal.days[0];
     if (!d0 || d0.date !== nd.date) return;
-    const lineup = cur && cur.lineup && cur.lineup.length ? cur.lineup : chainLineupToday(nd.date, k) || d0.lineup.slice();
+    // o que levaste: o lido na blockchain; senão o lineup que estava fixo antes do 1.º jogo (plan.hold); só sem nenhum
+    // dos dois o do plano agora (antes ia logo para o do plano agora, que podia já ser outro: o lineup «mudava» a meio)
+    const h = pa.hold && pa.hold.d === nd.date && Array.isArray(pa.hold.ids) && pa.hold.ids.length ? pa.hold.ids.slice() : null;
+    const lineup = cur && cur.lineup && cur.lineup.length ? cur.lineup : chainLineupToday(nd.date, k) || h || d0.lineup.slice();
     if (!lineup.length) return;
     // o suplente fica guardado já (depois do 1.º jogo começar deixa de se poder calcular): entra se um titular não jogar
     const bench = (cur && cur.bench) || liveBench(k, nd.date, lineup);

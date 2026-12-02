@@ -3,6 +3,9 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-02
+- **João** — Ao vivo: segue sempre o lineup que estava fixo antes do 1.º jogo, mesmo abrindo a app só a meio dos jogos (antes podia mostrar outra equipa, a que o plano calculava nessa altura).
+
 ## 2026-12-01
 - **João** — Comprar e «Comprar para hoje»: deixam de sugerir jogadores que ainda não jogaram na NBA esta época (p. ex. na G League).
 - **João** — Mudar, «Comprar para hoje»: aparecem logo os 5 jogadores que não tens com a melhor previsão para o objetivo do dia e o preço; a % de quanto sobe o prémio da run chega uns segundos depois.

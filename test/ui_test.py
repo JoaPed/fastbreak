@@ -1513,6 +1513,22 @@ with sync_playwright() as pw:
     hm1 = json.loads(store(pg, HM + '.hold'))
     print('M1 lineup do dia:', hm1['ids'], '·', [e['k'] for e in json.loads(store(pg, HM + '.lhist["' + d1 + '"]'))])
     dbm = json.loads(pg.evaluate('JSON.stringify(__FAKE_DB)')); dbm['session'] = None; pg.close()
+    # M0 (2 dez): o lineup fixo antes do 1.º jogo é o que o ao vivo segue, mesmo abrindo a app só a meio dos jogos
+    # (antes ia para o lineup que o plano calculava nessa altura, que podia já ser outro: «a equipa mudou» — chnelo e Marquez)
+    db0 = json.loads(json.dumps(dbm)); P0 = db0['tables']['user_runs'][0]['plan']
+    teams_d1 = set(t for g in run['days'][0]['games'] for t in g[:2])
+    swap_in = next((pid for pid in list(roster['players'])[:16] if pid not in hm1['ids'] and roster['players'][pid].get('team') in teams_d1), None)
+    if swap_in:
+        held0 = hm1['ids'][:-1] + [swap_in]; P0['hold'] = {'d': d1, 'ids': held0, 'x': hm1.get('x')}
+        p0 = new_page(b, db0); p0.clock.set_fixed_time('2026-10-20T20:10:00Z')  # o 1.º jogo começou às 19:00
+        p0.goto('https://site.test/'); p0.wait_for_timeout(500)
+        p0.fill('#auEmail', 'eu@x.pt'); p0.fill('#auPass', 'segredo1'); p0.click('#auSubmit'); p0.wait_for_timeout(3500)
+        try: p0.wait_for_function('() => { const l = (__FAKE_DB.tables.user_runs[0].plan || {}).live; return l && l["%s"] && (l["%s"].lineup || []).length; }' % (d1, d1), timeout=15000)
+        except Exception: pass
+        lv0 = json.loads(store(p0, '((__FAKE_DB.tables.user_runs[0].plan.live || {})["%s"] || {}).lineup || []' % d1))
+        print('M0 ao vivo segue o lineup fixo:', sorted(lv0) == sorted(held0), '· ok' if sorted(lv0) == sorted(held0) else '· ERRO', lv0, held0)
+        p0.close()
+    else: print('M0 sem jogador para trocar · ERRO')
     dbm['tables']['injuries'] = [{'id': hm1['ids'][1], 'name': hm1['ids'][1], 'team': '', 'status': 'out', 'label': 'Out', 'detail': 'Ankle', 'comment': '', 'return_date': None, 'updated_at': '2026-10-20T14:30:00Z'}]
     pg = m_login(dbm); pg.wait_for_timeout(5000)
     hm2 = json.loads(store(pg, HM + '.hold'))['ids']
