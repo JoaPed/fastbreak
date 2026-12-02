@@ -4761,7 +4761,8 @@ function plFilter(ctx) {
     nome: (a, b) => String(a.p.name).localeCompare(String(b.p.name)),
     forma: (a, b) => (b.f.fp == null ? -9 : b.f.fp) - (a.f.fp == null ? -9 : a.f.fp),
   };
-  const rows = ctx.list.map(p => ({ p, f: facts.get(p.id) })).filter(x => test[fk](x.f)).sort(by.dia);
+  // a procurar por nome mostra quem bate com a procura, tenha ou não peso no dia
+  const rows = ctx.list.map(p => ({ p, f: facts.get(p.id) })).filter(x => S.filter || test[fk](x.f)).sort(by.dia);
   return { rows, counts, fk };
 }
 // um menu como os do Plantel
