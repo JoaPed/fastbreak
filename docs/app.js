@@ -4815,7 +4815,7 @@ function plHeatHtml(ctx) {
   const size = ((r.model.days[0] || {}).size) || 5, par = 1 / size;
   const cols = 'minmax(80px,96px) repeat(' + days.length + ', 25px)';
   const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left">Jogador</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
-    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '">' + (i + 1) + '<small>' + esc(os.length ? statShort(os[0].stat).slice(0, 4) + (os.length > 1 ? '+' : '') : '–') + '</small></span>'; }).join('') + '</div>';
+    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
   const body = rows.map(({ p, f }) => {
     const set = planned[p.id] || new Set();
     const cells = days.map(day => {

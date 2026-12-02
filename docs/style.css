@@ -533,7 +533,7 @@ table.cmp { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 .mx-wrap .mx.hm-grid { width: max-content; min-width: 100%; }
 .mx-wrap .mx-name { position: sticky; left: 0; z-index: 1; background: var(--surface); align-self: stretch; }
 .mx-name small.num { margin-left: auto; font-size: 10.5px; }
-.hm-head span small { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: -.02em; color: var(--muted); margin-top: 1px; }
+.hm-head span small { display: block; font-size: 9px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; color: var(--muted); margin-top: 1px; overflow: hidden; white-space: nowrap; }
 .cell.hm { height: 34px; }
 .hv { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 6px; font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hv.h0 { color: var(--muted); }

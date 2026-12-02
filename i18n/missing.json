@@ -1,12 +1,1 @@
-[
- {
-  "file": "docs/app.js",
-  "text": "<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"Como ver o plantel\">",
-  "line": "body.innerHTML = accSwitch() + '<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"Como ver o plantel\">' + [['plano', 'Lista'], ['valor', 'Tabel"
- },
- {
-  "file": "docs/app.js",
-  "text": "Tabela",
-  "line": "body.innerHTML = accSwitch() + '<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"Como ver o plantel\">' + [['plano', 'Lista'], ['valor', 'Tabel"
- }
-]
+[]
