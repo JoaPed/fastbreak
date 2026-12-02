@@ -3012,10 +3012,24 @@ with sync_playwright() as pw:
     print('I filtros:', ' | '.join(pg.locator('#plFilt option').all_inner_texts()))
     pg.screenshot(path=str(shots / 'plantel-lista.png'), full_page=True)
     print('I largura lista:', width(pg))
-    pg.select_option('#plSort', 'proximo'); pg.wait_for_timeout(300)
-    pg.select_option('#plFilt', 'proximo'); pg.wait_for_timeout(300)
-    print('I jogam amanhã, por valor:', ' // '.join(x.replace('\n', ' ')[:90] for x in pg.locator('#plBody .pl-card').all_inner_texts()[:3]))
+    pg.select_option('#plFilt', 'peso'); pg.wait_for_timeout(300)
+    print('I com peso no dia:', ' // '.join(x.replace('\n', ' ')[:90] for x in pg.locator('#plBody .pl-card').all_inner_texts()[:3]))
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
+    # (2 dez) o menu do dia: escolhido outro dia, os do lineup desse dia aparecem primeiro com «no lineup» e o valor desse dia
+    dv = pg.locator('#plDay option').nth(1).get_attribute('value') if pg.locator('#plDay option').count() > 1 else None
+    if dv:
+        pg.select_option('#plDay', dv); pg.wait_for_timeout(400)
+        dn = pg.locator('#plDay option:checked').inner_text()
+        tops = pg.locator('#plBody .pl-card').all_inner_texts()[:6]
+        nlu = sum(1 for x in tops if 'no lineup' in x)
+        first = tops[0] if tops else ''
+        print('I dia escolhido:', dn, '· no lineup nos primeiros:', nlu, '·', ' '.join(first.split())[:90], '· ok' if nlu >= 1 and 'no lineup' in first and dn.split(' (')[0] in first else '· ERRO')
+        pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
+        nl = pg.locator('#plBody .pl-card').count()
+        print('I só o lineup do dia:', nl, '· ok' if 1 <= nl <= 5 else '· ERRO')
+        pg.screenshot(path=str(shots / 'plantel-dia.png'), full_page=True)
+        pg.select_option('#plFilt', 'todos'); pg.select_option('#plDay', pg.locator('#plDay option').first.get_attribute('value')); pg.wait_for_timeout(300)
+    else: print('I dia escolhido: sem dias · ERRO')
     # bolinhas do plano pela força no dia (30 nov): mais escuro = pesa mais; sem os números de usos no topo
     nums = pg.evaluate("() => [...document.querySelectorAll('#plBody .pl-days i.s-on, #plBody .pl-days i.s-g')].filter(i => /^\\d+$/.test(i.textContent)).length")
     print('I números do peso em cada dia:', nums, '· ok' if nums > 0 else '· ERRO')

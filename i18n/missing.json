@@ -1,7 +1,1 @@
-[
- {
-  "file": "docs/app.js",
-  "text": "<span class=\"tl-lg\" title=\"Lendas do Historic com carta (dão desconto)\"><i class=\"t-lg\"></i>Lendas Historic <b class=\"num\">",
-  "line": "const lgItem = lgK.length ? '<span class=\"tl-lg\" title=\"Lendas do Historic com carta (dão desconto)\"><i class=\"t-lg\"></i>Lendas Historic <b class=\"num\">' + lgK."
- }
-]
+[]

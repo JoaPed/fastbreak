@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-02
+- **João** — Plantel: menu do dia e «Com peso no dia» por defeito (só quem conta nesse dia), «no lineup» em quem o plano põe a jogar, volta a seta da forma; saem os filtros e ordens que não serviam.
 - **João** — Coleção: sai a lista comprida do custo de cada lenda ao ler a carteira; no resumo aparece «Lendas Historic N» ao lado dos escalões.
 - **João** — Ao vivo: segue sempre o lineup que estava fixo antes do 1.º jogo, mesmo abrindo a app só a meio dos jogos (antes podia mostrar outra equipa, a que o plano calculava nessa altura).
 

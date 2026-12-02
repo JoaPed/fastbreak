@@ -2855,7 +2855,13 @@
    "const why = X.nDays && !X.rows.some(a => a.top || a.prize) ? '<div class=\"note info h-buy-why\">Nenhum desconto mudava o teu prémio' + (X.nIn ? ': em ' + plural(": "day",
    "if (info.back) steps.push('<b>Regresso</b>: não jogou o último jogo da equipa (parado há ' + plural(info.back.gap, 'dia', 'dias') + ' a contar desse jogo). Quem": true,
    "S.ranksMine = d; try { localStorage.setItem('fb-ranks', JSON.stringify(d)); } catch (e) {} setTimeout(() => toast('Lugares atualizados: ' + d.accs.filter(x => x": true,
-   "return '<li class=\"row hb-opt\"><span class=\"hb-who\"><b>' + esc(X.names.get(x.id) || nameOfLegend(H, x.id)) + '</b><span class=\"pill\">' + tn + ' · −' + pc + '%</": "day"
+   "return '<li class=\"row hb-opt\"><span class=\"hb-who\"><b>' + esc(X.names.get(x.id) || nameOfLegend(H, x.id)) + '</b><span class=\"pill\">' + tn + ' · −' + pc + '%</": "day",
+   "S.plView = { mode: 'plano', sort: 'dia', filter: 'todos', day: '' };": false,
+   "if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', v2: 1 });": false,
+   "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false,
+   "if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return": false,
+   "S.plView = { mode: 'plano', sort: 'dia', filter: 'peso', day: '' };": false,
+   "if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', filter: 'peso', v2: 1 });": false
   }
  },
  "jogo": {
@@ -2925,7 +2931,8 @@
    "const games = gamesTable(p.avg), PT = [['res', 'Resumo'], ['porque', 'Porquê']].concat(cardsAll ? [['cartas', 'Cartas']] : [], games ? [['jogos', cardsAll ? 'Jo": false,
    "part('porque', md.objs.length > 1 ? md.objs.map((x, k) => basisHtml(p, md.info[pi][k], x, md, id, true)).join('') : basisHtml(p, info, o, md, id)) + (cardsAll ?": false,
    "'<span class=\"ps\">' + teamTag((S.players.get(String(x.id)) || {}).team) + ' · sem o ' + esc(lastName(x.a)) + ' (' + plural(x.n, 'jogo', 'jogos') + '): ' + f1(t.": true,
-   "'<div class=\"ps\">' + teamTag(p.team) + ' · ' + plural(f.left.length, 'jogo', 'jogos') + ' até ao fim</div>' + (nextTxt ? '<div class=\"ps\">' + nextTxt + '</div>'": true
+   "'<div class=\"ps\">' + teamTag(p.team) + ' · ' + plural(f.left.length, 'jogo', 'jogos') + ' até ao fim</div>' + (nextTxt ? '<div class=\"ps\">' + nextTxt + '</div>'": true,
+   "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false
   }
  },
  "usos": {
@@ -2969,7 +2976,8 @@
    "$('buyOut').innerHTML = '<div class=\"note info\">' + (S.multi ? 'Já tens ' + plural(nc, 'Moment', 'Moments') + ' de ' + esc(nameOf(onlyId)) + ', tantos como as c": "uses",
    "const tn = tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (TIER_CLS[tn] || 'r') + '\">' + tn + '</span>' + (own ? '<span class=\"badge nth\">'": "uses",
    "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "uses",
-   "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "uses"
+   "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "uses",
+   "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false
   }
  },
  "uso": {
@@ -3925,5 +3933,29 @@
  "</h2><span class=\"small muted\">não tens · melhores para o dia</span></div><ul class=\"list\">": "</h2><span class=\"small muted\">you don't have them · best for the day</span></div><ul class=\"list\">",
  "% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias); — = quase nada. Compra-se no Top Shot.": "% = how much the run prize goes up with the purchase (counting uses on other days); — = almost nothing. Buy on Top Shot.",
  "A ver quanto cada um sobe o prémio da run…": "Checking how much each one raises the run prize…",
- "<span class=\"tl-lg\" title=\"Lendas do Historic com carta (dão desconto)\"><i class=\"t-lg\"></i>Lendas Historic <b class=\"num\">": "<span class=\"tl-lg\" title=\"Historic legends you have a card of (they give a discount)\"><i class=\"t-lg\"></i>Historic legends <b class=\"num\">"
+ "<span class=\"tl-lg\" title=\"Lendas do Historic com carta (dão desconto)\"><i class=\"t-lg\"></i>Lendas Historic <b class=\"num\">": "<span class=\"tl-lg\" title=\"Historic legends you have a card of (they give a discount)\"><i class=\"t-lg\"></i>Historic legends <b class=\"num\">",
+ "Valor no dia": "Value on the day",
+ "No lineup do dia": "In the day's lineup",
+ "Jogam no dia": "Play that day",
+ " (hoje)": " (today)",
+ "plDay": null,
+ "Dia": {
+  "en": "Dia",
+  "at": {
+   "return '<div class=\"pl-tools2 pl-tools3\">' + (dOpts.length ? sel('plDay', 'Dia', dOpts, dCur) : '') + sel('plSort', 'Ordenar', PL_SORTS.map(([k, l]) => [k, l]),": "Day",
+   "return '<div class=\"pl-tools2\">' + (dOpts.length ? sel('plDay', 'Dia', dOpts, dCur) : '') +": "Day"
+  }
+ },
+ "<span class=\"pill ok pl-inlu\">no lineup</span>": "<span class=\"pill ok pl-inlu\">in lineup</span>",
+ "peso": {
+  "en": "peso",
+  "at": {
+   "S.plView = { mode: 'plano', sort: 'dia', filter: 'peso', day: '' };": false,
+   "if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', filter: 'peso', v2: 1 });": false,
+   "const PL_FILTERS = [['peso', 'Com peso no dia'], ['lineup', 'No lineup do dia'], ['todos', 'Todos'], ['proximo', 'Jogam no dia'], ['plano', 'No plano'], ['quent": false,
+   "const PL_SHOW = ['peso', 'lineup', 'todos']; // (2 dez) só estes no menu; os outros filtros e as ordens saíram (o João achou-os inúteis)": false,
+   "const fk = test[PV.filter] && PL_SHOW.includes(PV.filter) ? PV.filter : 'peso';": false
+  }
+ },
+ "Com peso no dia": "Worth playing that day"
 }

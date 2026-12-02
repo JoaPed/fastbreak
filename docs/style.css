@@ -1613,3 +1613,7 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .todo .list-head .todo-all { margin: -10px -10px -10px 0; }
 /* Coleção: as lendas do Historic na legenda dos escalões */
 .tier-legend i.t-lg { background: transparent; border: 2px solid #c9a227; box-sizing: border-box; }
+/* Plantel: dia, ordem e filtro em três menus numa linha; «no lineup» do dia escolhido */
+.pl-tools3 { grid-template-columns: 0.8fr 1fr 1fr; }
+.pl-tools3 select { font-size: 13px; padding-left: 10px; padding-right: 24px; }
+.pl-inlu { font-size: 11px; padding: 1px 7px; }

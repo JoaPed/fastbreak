@@ -4703,14 +4703,19 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
   });
   const qq = norm(S.filter);
   const list = r.model.players.filter(p => !qq || norm(p.name).includes(qq) || p.team.toLowerCase().includes(qq));
-  const ctx = { r, v, days, nd, planned, played, elsewhere, list };
+  // o dia que se está a ver (menu «Dia»; por defeito o próximo): o valor de cada jogador nesse dia e quem o plano lá põe
+  const sd = (S.plView.day && nd && days.find(d => d.date === S.plView.day && d.date >= nd.date)) || nd;
+  const ctx = { r, v, days, nd, sd, planned, played, elsewhere, list };
   // (30 nov) uma lista só, mais leve: sem os totais de usos nem a vista "valor por dia" (a cor das bolinhas já diz o peso)
   ctx.mdOf = new Map(r.model.days.map(m => [m.day.date, m])); ctx.size = ((r.model.days[0] || {}).size) || 5;
   body.innerHTML = accSwitch() + '<div class="card">' + plListHtml(ctx) + '</div>';
 }
 // ---- Plantel: duas maneiras de ver (plano por dia, com as médias de cada jogador; valor por dia) ----
-S.plView = { mode: 'plano', sort: 'plano', filter: 'todos' };
+S.plView = { mode: 'plano', sort: 'dia', filter: 'peso', day: '' };
 try { Object.assign(S.plView, JSON.parse(localStorage.getItem('fb-plv') || '{}')); } catch (e) {}
+// (2 dez) «Próximo dia» passou a «Valor no dia» (com o menu do dia); o dia escolhido não fica de um dia para o outro
+if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', filter: 'peso', v2: 1 });
+S.plView.day = '';
 function setPlView(patch) { Object.assign(S.plView, patch); try { localStorage.setItem('fb-plv', JSON.stringify(S.plView)); } catch (e) {} renderPlantel(); }
 // estatísticas que ainda saem na run (para as médias de cada jogador), as mais frequentes primeiro
 function runStats(days, from) {
@@ -4723,39 +4728,47 @@ function shareOf(md, pi) {
   return md.objs.reduce((t, o, k) => t + ((md.info[pi][k] || {}).mu || 0) / Math.max(1, md.T[k]), 0) / md.objs.length;
 }
 function plFacts(ctx, p) {
-  const { r, days, nd, planned, played, elsewhere } = ctx, pi = r.model.pIndex.get(p.id), today = nd ? nd.date : '9999';
+  const { r, days, nd, planned, played, elsewhere } = ctx, sd = ctx.sd || nd, pi = r.model.pIndex.get(p.id), today = nd ? nd.date : '9999';
   const left = days.filter(d => d.date >= today && FB.teamsOn(d).has(p.team));
-  const mdNext = nd ? r.model.days.find(m => m.day.date === nd.date) : null;
+  const mdNext = sd ? r.model.days.find(m => m.day.date === sd.date) : null;
   const sh = mdNext ? shareOf(mdNext, pi) : null;
   const usedN = Object.values(played).filter(pl => pl && pl.done && (pl.lineup || []).includes(p.id)).length;
   const ir = injRec(p.id), col = (S.profile || {}).collection, ci = col && (col.players || {})[p.id];
-  const fStats = nd ? [...new Set((nd.objectives || []).filter(o => o && o.stat).map(o => o.stat))] : [];
-  return { pi, left, sh, mdNext, usedN, plan: (planned[p.id] || new Set()).size, uses: p.uses || 0, ir: ir && !p.injIgnore ? ir : null, tier: ci && ci.bySet ? bestTier(col, ci) : null, other: Object.keys(elsewhere[p.id] || {}).length, fStats, fp: formDay(p.id, fStats.length ? fStats : ['pts']) };
+  const fStats = sd ? [...new Set((sd.objectives || []).filter(o => o && o.stat).map(o => o.stat))] : [];
+  const inLu = !!(sd && (planned[p.id] || new Set()).has(sd.date)); // o plano põe-no no lineup desse dia
+  return { pi, left, sh, mdNext, inLu, usedN, plan: (planned[p.id] || new Set()).size, uses: p.uses || 0, ir: ir && !p.injIgnore ? ir : null, tier: ci && ci.bySet ? bestTier(col, ci) : null, other: Object.keys(elsewhere[p.id] || {}).length, fStats, fp: formDay(p.id, fStats.length ? fStats : ['pts']) };
 }
-const PL_SORTS = [['plano', 'No plano'], ['proximo', 'Próximo dia'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];
-const PL_FILTERS = [['todos', 'Todos'], ['proximo', 'Jogam no próximo dia'], ['plano', 'No plano'], ['quente', 'Em forma'], ['frio', 'Fora de forma'], ['sobram', 'Sobram usos'], ['semusos', 'Sem usos'], ['lesao', 'Lesionados']];
+const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];
+const PL_FILTERS = [['peso', 'Com peso no dia'], ['lineup', 'No lineup do dia'], ['todos', 'Todos'], ['proximo', 'Jogam no dia'], ['plano', 'No plano'], ['quente', 'Em forma'], ['frio', 'Fora de forma'], ['sobram', 'Sobram usos'], ['semusos', 'Sem usos'], ['lesao', 'Lesionados']];
+const PL_SHOW = ['peso', 'lineup', 'todos']; // (2 dez) só estes no menu; os outros filtros e as ordens saíram (o João achou-os inúteis)
 function plFilter(ctx) {
   const PV = S.plView, facts = new Map(ctx.list.map(p => [p.id, plFacts(ctx, p)]));
-  const test = { todos: () => true, proximo: f => f.sh != null, plano: f => f.plan > 0, quente: f => f.fp != null && f.fp >= 0.08, frio: f => f.fp != null && f.fp <= -0.08, sobram: f => f.uses > f.plan, semusos: f => f.uses <= 0, lesao: f => !!f.ir };
+  // com peso no dia: o do lineup desse dia, ou quem joga e faz pelo menos 80% da parte de um jogador (as bolinhas médias e fortes)
+  const par = 1 / (ctx.size || 5);
+  const test = { peso: f => f.inLu || (f.sh != null && f.sh / par >= 0.8), todos: () => true, lineup: f => f.inLu, proximo: f => f.sh != null, plano: f => f.plan > 0, quente: f => f.fp != null && f.fp >= 0.08, frio: f => f.fp != null && f.fp <= -0.08, sobram: f => f.uses > f.plan, semusos: f => f.uses <= 0, lesao: f => !!f.ir };
   const counts = {}; PL_FILTERS.forEach(([k]) => { counts[k] = ctx.list.filter(p => test[k](facts.get(p.id))).length; });
-  const fk = test[PV.filter] ? PV.filter : 'todos';
+  const fk = test[PV.filter] && PL_SHOW.includes(PV.filter) ? PV.filter : 'peso';
   const by = {
     plano: (a, b) => (b.f.plan - a.f.plan) || (b.f.uses - a.f.uses) || ((b.f.sh || 0) - (a.f.sh || 0)),
     proximo: (a, b) => ((b.f.sh == null ? -1 : b.f.sh) - (a.f.sh == null ? -1 : a.f.sh)) || (b.f.plan - a.f.plan),
+    // valor no dia escolhido: primeiro os do lineup desse dia, depois quem rende mais nesse dia
+    dia: (a, b) => (+b.f.inLu - +a.f.inLu) || ((b.f.sh == null ? -1 : b.f.sh) - (a.f.sh == null ? -1 : a.f.sh)) || (b.f.plan - a.f.plan),
     usos: (a, b) => (b.f.uses - a.f.uses) || (b.f.plan - a.f.plan),
     jogos: (a, b) => (b.f.left.length - a.f.left.length) || (b.f.uses - a.f.uses),
     nome: (a, b) => String(a.p.name).localeCompare(String(b.p.name)),
     forma: (a, b) => (b.f.fp == null ? -9 : b.f.fp) - (a.f.fp == null ? -9 : a.f.fp),
   };
-  const rows = ctx.list.map(p => ({ p, f: facts.get(p.id) })).filter(x => test[fk](x.f)).sort(by[PV.sort] || by.plano);
+  const rows = ctx.list.map(p => ({ p, f: facts.get(p.id) })).filter(x => test[fk](x.f)).sort(by.dia);
   return { rows, counts, fk };
 }
 // um menu como os do Plantel
 const plSel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + esc(k) + '"' + (cur === k ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>';
 function plToolbar(counts, fk, withFilter) {
   const PV = S.plView, sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
-  return '<div class="pl-tools2">' + sel('plSort', 'Ordenar', PL_SORTS.map(([k, l]) => [k, 'Ordenar: ' + l]), PV.sort) +
-    (withFilter ? sel('plFilt', 'Mostrar', PL_FILTERS.filter(([k]) => k === 'todos' || counts[k] || k === fk).map(([k, l]) => [k, l + ' (' + counts[k] + ')']), fk) : '') + '</div>';
+  const nd = nextDay(), dOpts = nd ? S.days.map((d, i) => [d, i]).filter(([d]) => d.date >= nd.date).map(([d, i]) => [d.date, 'Dia ' + (i + 1) + (d.date === nd.date ? ' (hoje)' : '')]) : [];
+  const dCur = dOpts.some(([k]) => k === PV.day) ? PV.day : nd ? nd.date : '';
+  return '<div class="pl-tools2">' + (dOpts.length ? sel('plDay', 'Dia', dOpts, dCur) : '') +
+    (withFilter ? sel('plFilt', 'Mostrar', PL_FILTERS.filter(([k]) => PL_SHOW.includes(k)).map(([k, l]) => [k, l + ' (' + counts[k] + ')']), fk) : '') + '</div>';
 }
 // os dias da run numa faixa de quadradinhos, alinhada com os números do cabeçalho: usado, no plano, na outra conta,
 // tem jogo, não joga
@@ -4766,7 +4779,7 @@ function plDays(ctx, p) {
   const shOf = day => { const md = ctx.mdOf && ctx.mdOf.get(day.date); return md && pi != null ? shareOf(md, pi) : null; };
   const lvl = sh => (sh == null ? '' : sh / par >= 1.2 ? ' w3' : sh / par >= 0.8 ? ' w2' : ' w1');
   return '<span class="pl-days" style="--nd:' + days.length + '">' + days.map(day => {
-    const pl = played[day.date], nx = nd && nd.date === day.date ? ' nx' : '', oth = (elsewhere[p.id] || {})[day.date];
+    const pl = played[day.date], nx = (ctx.sd || nd) && (ctx.sd || nd).date === day.date ? ' nx' : '', oth = (elsewhere[p.id] || {})[day.date];
     const k = pl && pl.done ? ((pl.lineup || []).includes(p.id) ? 'u' : 'p') : set.has(day.date) ? 'on' : oth ? 'ot' : FB.teamsOn(day).has(p.team) ? 'g' : 'n';
     const t = { u: 'usado', on: 'no plano', ot: oth ? 'joga pela ' + oth.join(' e ') : '', g: 'tem jogo' }[k];
     const sh = k === 'on' || k === 'g' ? shOf(day) : null;
@@ -4775,8 +4788,8 @@ function plDays(ctx, p) {
 }
 const plDayHead = ctx => '<div class="pl-dhead" aria-hidden="true"><span class="pl-days" style="--nd:' + ctx.days.length + '">' + ctx.days.map((d, i) => '<span class="pc' + (ctx.nd && ctx.nd.date === d.date ? ' nx' : '') + '">' + (i + 1) + '</span>').join('') + '</span></div>';
 function plListHtml(ctx) {
-  const { rows, counts, fk } = plFilter(ctx), nd = ctx.nd, stats = runStats(ctx.days, nd && nd.date).slice(0, 4);
-  const nxt = nd ? 'Dia ' + (nd.idx + 1) : '';
+  const { rows, counts, fk } = plFilter(ctx), nd = ctx.sd || ctx.nd, stats = runStats(ctx.days, nd && nd.date).slice(0, 4);
+  const nxt = nd ? 'Dia ' + (S.days.findIndex(d => d.date === nd.date) + 1) : '';
   const items = rows.map(({ p, f }) => {
     const st = (f.ir ? '<span class="pill ' + INJ_PILL[f.ir.status] + '">' + esc(INJ_LABEL[f.ir.status]) + '</span>' : '');
     const nextTxt = !nd ? '' : f.sh == null ? '<span class="muted">não joga no ' + nxt + '</span>' : nxt + ': ' + (f.mdNext.objs.length ? f.mdNext.objs.map((o, k) => '<b class="num">' + f1((f.mdNext.info[f.pi][k] || {}).mu || 0) + '</b> ' + esc(statShort(o.stat))).join(' · ') : 'joga');
@@ -4784,8 +4797,8 @@ function plListHtml(ctx) {
       return '<span>' + esc(statShort(s)) + ' <b class="num">' + f1(a.v) + '</b>' + (d >= 0.08 ? '<i class="up">▲</i>' : d <= -0.08 ? '<i class="down">▼</i>' : '') + '</span>'; }).filter(Boolean).join('');
     const full = f.uses > 0 && f.plan >= f.uses, none = f.uses <= 0;
     return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
-      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (f.tier ? '<span class="tpill t-' + TIER_CLS[f.tier] + '">' + f.tier + '</span>' : '') + st + '</div>' +
-      '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + '</div>' +
+      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (f.inLu ? '<span class="pill ok pl-inlu">no lineup</span>' : '') + (f.tier ? '<span class="tpill t-' + TIER_CLS[f.tier] + '">' + f.tier + '</span>' : '') + st + '</div>' +
+      '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + (f.sh != null ? fxHtml(p.id, nd, f.fStats) : '') + '</div>' +
       '<div class="pl-uses' + (none ? ' none' : full ? ' full' : '') + '"><b class="num">' + (f.uses >= UNL - 30 ? '∞' : f.uses) + '</b><span>' + (f.uses === 1 ? 'uso' : 'usos') + '</span>' + (f.plan ? '' : '<small>fora do plano</small>') + '</div>' +
       plDays(ctx, p) + '</button></li>';
   }).join('');
@@ -8663,6 +8676,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'hMaxIn') { S.hmax = Math.max(0, +t.value || 0); try { localStorage.setItem('fb-hmax', String(S.hmax)); } catch (e2) {} t.blur(); S.hForce = true; renderHoje(); return; }
   if (t.id === 'gcRunSel') { S.gcRun = t.value; renderGrupo(); return; }
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
+  if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return; }
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }
   if (t.id === 'buyModeSel') { S.buy.mode = t.value; S.buy.results = null; renderPlantel(); return; }
