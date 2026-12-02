@@ -1611,3 +1611,5 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 /* A fazer: a bolinha de marcar todas, em cima à direita */
 .todo-hd { display: inline-flex; align-items: center; gap: 2px; }
 .todo .list-head .todo-all { margin: -10px -10px -10px 0; }
+/* Coleção: as lendas do Historic na legenda dos escalões */
+.tier-legend i.t-lg { background: transparent; border: 2px solid #c9a227; box-sizing: border-box; }

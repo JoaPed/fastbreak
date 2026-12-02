@@ -3924,5 +3924,6 @@
  "<div class=\"card todo\"><div class=\"list-head\"><h2>A fazer</h2><span class=\"todo-hd\"><span class=\"small muted\">": "<div class=\"card todo\"><div class=\"list-head\"><h2>To do</h2><span class=\"todo-hd\"><span class=\"small muted\">",
  "</h2><span class=\"small muted\">não tens · melhores para o dia</span></div><ul class=\"list\">": "</h2><span class=\"small muted\">you don't have them · best for the day</span></div><ul class=\"list\">",
  "% = quanto sobe o prémio da run com a compra (já com os usos dos outros dias); — = quase nada. Compra-se no Top Shot.": "% = how much the run prize goes up with the purchase (counting uses on other days); — = almost nothing. Buy on Top Shot.",
- "A ver quanto cada um sobe o prémio da run…": "Checking how much each one raises the run prize…"
+ "A ver quanto cada um sobe o prémio da run…": "Checking how much each one raises the run prize…",
+ "<span class=\"tl-lg\" title=\"Lendas do Historic com carta (dão desconto)\"><i class=\"t-lg\"></i>Lendas Historic <b class=\"num\">": "<span class=\"tl-lg\" title=\"Historic legends you have a card of (they give a discount)\"><i class=\"t-lg\"></i>Historic legends <b class=\"num\">"
 }

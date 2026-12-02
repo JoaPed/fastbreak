@@ -1930,9 +1930,14 @@ with sync_playwright() as pw:
     pg.click('#t-plantel'); pg.wait_for_timeout(600)
     pg.click('#tab-plantel button[data-action="sub"][data-sub="colecao"]'); pg.wait_for_timeout(300)
     pg.click('#plSub button[data-action="wallet-sheet"]'); pg.wait_for_timeout(3500)
-    lgc = pg.locator('#sheetPanel .note').filter(has_text='Lendas do Historic')
-    lgt = lgc.inner_text().replace('\n', ' | ') if lgc.count() else ''
-    print('O3b custo das lendas ao ler a carteira:', lgt[:240], '· ok' if 'Michael Jordan' in lgt and 'RP' in lgt and 'terose sem carta' in lgt.lower() else '· ERRO')
+    # (2 dez) já não há a lista do custo de cada lenda (o João não a queria): só a contagem, na folha e no resumo
+    lgc = pg.locator('#sheetPanel .note').filter(has_text='Lendas do Historic: custo')
+    hd3b = pg.locator('#sheetPanel .small.muted').first.inner_text()
+    print('O3b lendas ao ler a carteira:', hd3b[:160], '· ok' if lgc.count() == 0 and 'lenda' in hd3b else '· ERRO')
+    pg.click('#sheetPanel button[data-action="wallet-apply"]'); pg.wait_for_timeout(1500)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    lgl = pg.locator('#plSub .tier-legend .tl-lg')
+    print('O3b lendas no resumo da coleção:', lgl.inner_text() if lgl.count() else '', '· ok' if lgl.count() and 'Lendas Historic' in lgl.inner_text() else '· ERRO')
     pg.close()
     # C2: compras contam com o dia de hoje (antes dos jogos o lineup de hoje guardado não prende quem se compra agora)
     dbc = seeded(); Tc = dbc['tables']; Tc['runs'][0]['fictitious'] = False

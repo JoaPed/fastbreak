@@ -4603,11 +4603,16 @@ function colSummary(col) {
   const tt = {}; ps.forEach(c => { const o = tierCounts(col, c); Object.entries(o).forEach(([t, k]) => { tt[t] = (tt[t] || 0) + k; }); });
   const sum = Object.values(tt).reduce((a, b) => a + b, 0);
   const bar = sum ? '<div class="tier-bar" role="img" aria-label="Moments por escalão">' + TIERS.slice().reverse().filter(t => tt[t]).map(t => '<i class="t-' + TIER_CLS[t] + '" style="flex:' + tt[t] + '"></i>').join('') + '</div>' +
-    '<div class="tier-legend">' + TIERS.slice().reverse().filter(t => tt[t]).map(t => '<span><i class="t-' + TIER_CLS[t] + '"></i>' + t + ' <b class="num">' + tt[t] + '</b></span>').join('') + '</div>' : '';
+    '' : '';
+  // lendas do Historic com carta (fora da NBA, por isso não entram na barra): quantas e em que contas
+  const hN = new Set(); ((groupHist() || {}).days || []).forEach(d => (d.players || d.lines || []).forEach(x => hN.add(norm(x[1]))));
+  const lgK = Object.keys(col.lg || {}).filter(k => !hN.size || hN.has(k));
+  const lgItem = lgK.length ? '<span class="tl-lg" title="Lendas do Historic com carta (dão desconto)"><i class="t-lg"></i>Lendas Historic <b class="num">' + lgK.length + '</b></span>' : '';
+  const legend = sum || lgItem ? '<div class="tier-legend">' + TIERS.slice().reverse().filter(t => tt[t]).map(t => '<span><i class="t-' + TIER_CLS[t] + '"></i>' + t + ' <b class="num">' + tt[t] + '</b></span>').join('') + lgItem + '</div>' : '';
   const accLine = groupMode() ? '<div class="small muted">' + Object.entries(col.accounts || {}).map(([k, t]) => esc(accLabel(k)) + ' <b>' + t.moments + '</b>' + (t.listed ? ' (' + t.listed + ' à venda)' : '')).join(' · ') + '</div>' : '';
   return '<div class="card panel col-sum"><div class="list-head" style="padding:0"><h2>A tua coleção ' + helpBtn('colecao') + '</h2><span class="small muted">lida ' + esc(ago(col.read_at)) + '</span></div>' +
     '<div class="col-kpis"><div><b class="num">' + f0(moments) + '</b><span>Moments</span></div><div><b class="num">' + ps.length + '</b><span>jogadores na NBA</span></div><div><b class="num">' + (col.sets ? f0(uses) : '–') + '</b><span>usos por run</span></div></div>' +
-    bar + accLine + (col.sets ? '' : '<div class="note info">Lê a carteira outra vez para veres o escalão de cada Moment.</div>') +
+    bar + legend + accLine + (col.sets ? '' : '<div class="note info">Lê a carteira outra vez para veres o escalão de cada Moment.</div>') +
     (col.sets && col.items && Object.values(col.items).some(it => it && !it.d) ? '<div class="note info">Antes da próxima run, carrega em <b>Ler de novo</b>: assim cada carta fica com a raridade e o ASP certos do Top Shot.</div>' : '') +
     '<button class="btn" type="button" data-action="wallet-sheet">Ler de novo</button></div>';
 }
@@ -7373,21 +7378,10 @@ async function walletSheet() {
     : '<div class="note info"><b>' + plural(lkN, 'Moment trancado', 'Moments trancados') + '</b> (não se mandam entre contas nem se vendem):' + Object.entries(lkBy).map(([a, o]) => '<div>' + (groupMode() ? '<b>' + esc(accLabel(a)) + '</b>: ' : '') + Object.entries(o).sort((x, y) => y[1] - x[1] || String(nameOf(x[0])).localeCompare(String(nameOf(y[0])))).map(([pid, n]) => esc(nameOf(pid)) + (n > 1 ? ' ×' + n : '')).join(', ') + '</div>').join('') + '</div>';
   const hNames = new Set(); ((groupHist() || {}).days || []).forEach(d => (d.players || d.lines || []).forEach(x => hNames.add(norm(x[1]))));
   const nLg = Object.keys(lg).filter(k => hNames.has(k)).length;
-  // custo de cada lenda do Historic em cada conta com o que se acabou de ler (RP sem desconto → com a carta da conta)
-  const hDays = histBaseRp(((groupHist() || {}).days) || []);
-  const baseOf = k => { for (let i = hDays.length - 1; i >= 0; i--) { const d = hDays[i], r = (d.players || []).find(x => norm(x[1]) === k); if (r) return +r[3] || 0;
-    const l = (d.lines || []).find(x => norm(x[1]) === k), q = l && (d.rp || []).find(x => x[0] === l[0]); if (q) return +q[1] || 0; } return 0; };
-  const lgCost = Object.entries(lg).filter(([k]) => hNames.has(k)).map(([k, L]) => {
-    const base = baseOf(k), per = reads.map(({ a }) => { let pc = 0, tier = ''; (L.c[a.id] || []).forEach(sk => { const t = setTier({ sets }, sk), v = H_TIER_PCT[t] || 5; if (v > pc) { pc = v; tier = t; } }); return { a, pc, tier }; });
-    return { n: L.n, base, per };
-  }).sort((x, y) => y.base - x.base);
-  const lgHtml = lgCost.length ? '<div class="note info"><b>Lendas do Historic: custo em cada conta</b>' + lgCost.map(x => '<div>' + esc(x.n) + (x.base ? ' · ' + x.base + ' RP' : '') + ': ' +
-    x.per.filter(z => z.pc).map(z => (groupMode() ? esc(accLabel(z.a.id)) + ' ' : '') + '<b>' + (x.base ? (x.base - Math.round(x.base * z.pc / 100)) + ' RP' : '−' + z.pc + '%') + '</b> <span class="muted">' + esc(z.tier) + (x.base ? ' −' + z.pc + '%' : '') + '</span>').join(' · ') +
-    (groupMode() && x.per.some(z => !z.pc) ? ' · <span class="muted">' + x.per.filter(z => !z.pc).map(z => esc(accLabel(z.a.id))).join(', ') + ' sem carta' + (x.base ? ' (' + x.base + ' RP)' : '') + '</span>' : '') + '</div>').join('') + '</div>' : '';
   openSheet('<h3>A tua coleção</h3><div class="small muted">' + tot + ' · ' + found.length + ' jogadores na NBA esta época' + (nLg ? ' · ' + plural(nLg, 'lenda do Historic', 'lendas do Historic') + ' com carta (desconto)' : '') + '</div>' +
     (failed.length ? '<div class="note">Não consegui ler: ' + esc(failed.join(' · ')) + '</div>' : '') +
     (dupAddr.length ? '<div class="note">' + esc(dupAddr.join(', ')) + ' tem o mesmo endereço Flow de outra conta: só li essa carteira uma vez. Confirma os endereços em Ajustes → Perfil.</div>' : '') +
-    (diff.length ? '<div class="note info">' + diff.join('') + '</div>' : prevItems ? '<div class="small muted">Nenhum Moment novo desde a última leitura.</div>' : '') + lkHtml + lgHtml +
+    (diff.length ? '<div class="note info">' + diff.join('') + '</div>' : prevItems ? '<div class="small muted">Nenhum Moment novo desde a última leitura.</div>' : '') + lkHtml +
     '<div class="small muted">Escalões: ' + TIERS.slice().reverse().filter(t => tierCount[t]).map(t => '<b>' + t + '</b> ' + tierCount[t]).join(' · ') + '</div>' +
     (ups.length ? '<div class="small">Usos que mudam: ' + ups.slice(0, 12).map(u => esc(u.e.p.name) + ' ' + u.cur + ' → <b>' + u.to + '</b>').join(' · ') + (ups.length > 12 ? ' e mais ' + (ups.length - 12) : '') + '.</div>' : '') +
     // só o que muda (a lista toda fica em Jogadores → Coleção)
