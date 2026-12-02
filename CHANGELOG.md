@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-02
 - **João** — Plantel: menu do dia e «Com peso no dia» por defeito (só quem conta nesse dia), «no lineup» em quem o plano põe a jogar, volta a seta da forma; saem os filtros e ordens que não serviam.
+- **Pedro** — Plantel: volta a «Tabela» (botão ao lado de «Lista»): todos os nomes e a % do alvo que o plano prevê para cada um em cada dia; contorno = no plano. A escolha fica guardada no aparelho.
 - **João** — Coleção: sai a lista comprida do custo de cada lenda ao ler a carteira; no resumo aparece «Lendas Historic N» ao lado dos escalões.
 - **João** — Ao vivo: segue sempre o lineup que estava fixo antes do 1.º jogo, mesmo abrindo a app só a meio dos jogos (antes podia mostrar outra equipa, a que o plano calculava nessa altura).
 

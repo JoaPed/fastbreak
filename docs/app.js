@@ -4708,7 +4708,9 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
   const ctx = { r, v, days, nd, sd, planned, played, elsewhere, list };
   // (30 nov) uma lista só, mais leve: sem os totais de usos nem a vista "valor por dia" (a cor das bolinhas já diz o peso)
   ctx.mdOf = new Map(r.model.days.map(m => [m.day.date, m])); ctx.size = ((r.model.days[0] || {}).size) || 5;
-  body.innerHTML = accSwitch() + '<div class="card">' + plListHtml(ctx) + '</div>';
+  // (2 dez) volta a «Tabela» (o Pedro fazia a equipa por aí): todos os nomes e a % do alvo que fazem em cada dia
+  const tab3 = S.plView.mode === 'valor';
+  body.innerHTML = accSwitch() + '<div class="card"><div class="seg pl-seg" role="group" aria-label="Como ver o plantel">' + [['plano', 'Lista'], ['valor', 'Tabela']].map(([k, l]) => '<button type="button" data-action="pl-view" data-v="' + k + '" aria-pressed="' + (tab3 === (k === 'valor')) + '">' + l + '</button>').join('') + '</div>' + (tab3 ? plHeatHtml(ctx) : plListHtml(ctx)) + '</div>';
 }
 // ---- Plantel: duas maneiras de ver (plano por dia, com as médias de cada jogador; valor por dia) ----
 S.plView = { mode: 'plano', sort: 'dia', filter: 'peso', day: '' };
@@ -4716,6 +4718,7 @@ try { Object.assign(S.plView, JSON.parse(localStorage.getItem('fb-plv') || '{}')
 // (2 dez) «Próximo dia» passou a «Valor no dia» (com o menu do dia); o dia escolhido não fica de um dia para o outro
 if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', filter: 'peso', v2: 1 });
 S.plView.day = '';
+if (!S.plView.v3) Object.assign(S.plView, { mode: 'plano', v3: 1 }); // a «Tabela» voltou: quem a tinha antes de 30 nov começa na lista
 function setPlView(patch) { Object.assign(S.plView, patch); try { localStorage.setItem('fb-plv', JSON.stringify(S.plView)); } catch (e) {} renderPlantel(); }
 // estatísticas que ainda saem na run (para as médias de cada jogador), as mais frequentes primeiro
 function runStats(days, from) {
@@ -4807,7 +4810,7 @@ function plListHtml(ctx) {
 }
 // valor por dia: quanto do alvo de cada dia o jogador faz sozinho (mapa de calor); contorno = no plano
 function plHeatHtml(ctx) {
-  const { r, days, nd, planned, played } = ctx, { rows, counts, fk } = plFilter(ctx);
+  const { r, days, planned, played } = ctx, nd = ctx.sd || ctx.nd, { rows, counts, fk } = plFilter(ctx);
   const mdOf = new Map(r.model.days.map(m => [m.day.date, m]));
   const size = ((r.model.days[0] || {}).size) || 5, par = 1 / size;
   const cols = 'minmax(80px,96px) repeat(' + days.length + ', 25px)';

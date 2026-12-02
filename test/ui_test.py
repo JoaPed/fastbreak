@@ -485,6 +485,7 @@ with sync_playwright() as pw:
     pg.click('#sheetPanel button[data-action="close-sheet"]')
     both = pg.evaluate('(() => { const col = __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players, r = __FAKE_DB.tables.user_runs[0].roster; return Object.keys(r).find(id => col[id] && col[id].owners && col[id].owners.main && col[id].owners.s1 && !(r[id].su && r[id].su.s1 != null)); })()')
     if both:
+        pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(400)  # (2 dez) por defeito só mostra quem tem peso no dia
         pg.locator('#plSub .pl-card[data-id="' + both + '"]').click(); pg.wait_for_timeout(300)
         print('C Moments nas duas contas (' + both + '):', pg.locator('#sheetPanel .note').first.inner_text().replace('\n', ' | ')[:300] if pg.locator('#sheetPanel .note').count() else '-', '· usos por conta:', ' / '.join(pg.locator('#sheetPanel .stepper .v, #sheetPanel [data-action="uses"] ~ .v').all_inner_texts())[:80])
         pg.click('#sheetPanel button[data-action="close-sheet"]')
@@ -3030,6 +3031,14 @@ with sync_playwright() as pw:
         pg.screenshot(path=str(shots / 'plantel-dia.png'), full_page=True)
         pg.select_option('#plFilt', 'todos'); pg.select_option('#plDay', pg.locator('#plDay option').first.get_attribute('value')); pg.wait_for_timeout(300)
     else: print('I dia escolhido: sem dias · ERRO')
+    # «Tabela» (2 dez, pedido do Pedro): todos os nomes e a % do alvo de cada dia; a escolha fica guardada
+    pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(400)
+    nt, nv = pg.locator('#plBody .hm-grid .mx-row:not(.head)').count(), pg.locator('#plBody .hm-grid .hv').count()
+    pg.screenshot(path=str(shots / 'plantel-tabela.png'), full_page=True)
+    sv = store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).mode')
+    print('I tabela:', nt, 'jogadores ·', nv, 'percentagens · guardado:', sv, '· ok' if nt >= 10 and nv > nt and sv == '"valor"' else '· ERRO')
+    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400)
+    print('I volta à lista:', pg.locator('#plBody .pl-card').count(), '· ok' if pg.locator('#plBody .pl-card').count() and not pg.locator('#plBody .hm-grid').count() else '· ERRO')
     # bolinhas do plano pela força no dia (30 nov): mais escuro = pesa mais; sem os números de usos no topo
     nums = pg.evaluate("() => [...document.querySelectorAll('#plBody .pl-days i.s-on, #plBody .pl-days i.s-g')].filter(i => /^\\d+$/.test(i.textContent)).length")
     print('I números do peso em cada dia:', nums, '· ok' if nums > 0 else '· ERRO')

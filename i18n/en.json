@@ -3957,5 +3957,7 @@
    "const fk = test[PV.filter] && PL_SHOW.includes(PV.filter) ? PV.filter : 'peso';": false
   }
  },
- "Com peso no dia": "Worth playing that day"
+ "Com peso no dia": "Worth playing that day",
+ "<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"Como ver o plantel\">": "<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"How to view the roster\">",
+ "Tabela": "Table"
 }
