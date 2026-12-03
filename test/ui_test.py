@@ -2766,6 +2766,7 @@ with sync_playwright() as pw:
     # preços lidos no Top Shot (vêm com os lugares): ficha do jogador e resumo publicado
     pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     pg.click('#t-plantel'); pg.wait_for_timeout(500)
+    pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)  # (2 dez) por defeito só quem tem peso no dia
     pg.locator('#plBody .pl-card').filter(has_text='Curry').first.click(); pg.wait_for_timeout(500)
     print('K3 mercado Curry (Top Shot):', pg.locator('#sheetPanel .mkt-box').inner_text().replace('\n', ' | ') if pg.locator('#sheetPanel .mkt-box').count() else '-')
     print('K3 preços publicados:', store(pg, '(() => { const x = __FAKE_DB.tables.summaries.find(r => r.user_id === "u-eu"); return x && x.share && x.share.px ? x.share.px.p : null; })()'))
