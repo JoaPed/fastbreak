@@ -3158,7 +3158,9 @@ with sync_playwright() as pw:
         {'t': 'Pack Bom', 'img': 'https://site.test/icon-180.png', 'price': 1500, 'avail': 30, 'la': 2500, 'n': 5, 'ev': 3200, 'tot': 10000, 'left': 2500, 'asp': 2100, 'listed': 12, 'slots': 5, 'evSlots': 5, 'pR': 0.45, 'pL': 0.02, 'byT0': {'common': 2866, 'fandom': 15, 'rare': 115, 'legendary': 4}, 'byT': {'common': 2632, 'fandom': 15, 'rare': 106, 'legendary': 4},
          'top': [['LeBron James', 'Metallic Gold', 'MOMENT_TIER_LEGENDARY', 45000, 52000, 25, 7, 400]]}]}
     dP = seeded(); dP['tables']['members'].append({'user_id': 'u-eu', 'role': 'admin'}); dP['tables']['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco'}); dP['tables']['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]; pg = new_page(b, dP)
-    pg.add_init_script("try { localStorage.setItem('fb-packs', " + json.dumps(json.dumps(PK)) + "); } catch (e) {}")
+    # (3 dez) mais um pack WNBA, para o filtro do tipo (NBA / Rookies / WNBA / Lendas)
+    PK3 = dict(PK, list=PK['list'] + [{'t': 'WNBA Rookie Pack', 'price': 1100, 'avail': 10, 'n': 3, 'ev': 110, 'tot': 2000, 'left': 900, 'listed': 2, 'slots': 3, 'evSlots': 3, 'pR': 0.3, 'pL': 0.01, 'top': [['Caitlin Clark', 'WNBA Rookie Debut', 'MOMENT_TIER_RARE', 900, 950, 50, 20, 30]]}])
+    pg.add_init_script("try { localStorage.setItem('fb-packs', " + json.dumps(json.dumps(PK3)) + "); } catch (e) {}")
     pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
@@ -3175,13 +3177,17 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(shots / 'packs.png'), full_page=True)
     # filtros juntos e ordem: só os que valem a pena; mais Legendary primeiro; até $10
     pg.select_option('#pkSort', 'lendario'); pg.wait_for_timeout(300); o1 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
-    pg.select_option('#pkShow', 'valem'); pg.wait_for_timeout(300); o2 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
-    pg.select_option('#pkShow', 'todos'); pg.fill('#pkMax', '10'); pg.locator('#pkMax').evaluate("e => e.dispatchEvent(new Event('change', { bubbles: true }))"); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkCat', 'nba'); pg.wait_for_timeout(300); o2 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkCat', 'wnba'); pg.wait_for_timeout(300); o2w = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkCat', 'rookies'); pg.wait_for_timeout(300); o2r = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkSort', 'lucro'); pg.select_option('#pkCat', 'todos'); pg.wait_for_timeout(300); o2l = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
+    pg.select_option('#pkSort', 'lendario'); pg.fill('#pkMax', '10'); pg.locator('#pkMax').evaluate("e => e.dispatchEvent(new Event('change', { bubbles: true }))"); pg.wait_for_timeout(300); o3 = pg.locator('#tab-mercado .pk-card .pk-h b').all_inner_texts()
     pg.locator('#tab-mercado .pk-card').first.click(); pg.wait_for_timeout(400); oddsP = ' '.join(pg.locator('#sheetPanel').inner_text().split()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.fill('#pkMax', ''); pg.locator('#pkMax').evaluate("e => e.dispatchEvent(new Event('change', { bubbles: true }))"); pg.select_option('#pkSort', 'valor'); pg.wait_for_timeout(300)
-    okF = o1 == ['Pack Barato', 'Pack Bom'] and o2 == ['Pack Bom'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in oddsP and 'Legendary 20%' in oddsP
+    print('P tipo de pack:', o2, o2w, o2r, '· mais lucro:', o2l, '· sem «Mostrar»:', pg.locator('#pkShow').count(), '· ok' if o2 == ['Pack Barato', 'Pack Bom'] and o2w == ['WNBA Rookie Pack'] and o2r == [] and o2l[0] == 'Pack Bom' and pg.locator('#pkShow').count() == 0 else '· ERRO')
+    okF = o1 == ['Pack Barato', 'Pack Bom', 'WNBA Rookie Pack'] and o3 == ['Pack Barato'] and 'Rare ou melhor 90%' in oddsP and 'Legendary 20%' in oddsP
     print('P filtros dos packs:', o1, o2, o3, '·', oddsP[:120], '· ok' if okF else '· ERRO')
-    okP = 'RARE' in more and '106 de 115' in more and tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato'] and tags[:2] == ['+113%', '−60%'] and '1 pack vale muito a pena' in good and 'LeBron James' in more and 'por abrir' in more
+    okP = 'RARE' in more and '106 de 115' in more and tabs == ['Jornada', 'Jogadores', 'Mercado', 'Grupo'] and 'Pack Bom' in note and 'Pack Barato' not in note and names == ['Pack Bom', 'Pack Barato', 'WNBA Rookie Pack'] and tags[:2] == ['+113%', '−60%'] and '1 pack vale muito a pena' in good and 'LeBron James' in more and 'por abrir' in more
     print('P packs (Jogadores → Packs, aviso na Jornada):', tabs, '·', note, '·', names, tags, '·', good[:80], '·', more[:160], '· ok' if okP else '· ERRO')
     pg.click('#meBtn'); pg.wait_for_timeout(400)
     sh = ' '.join(pg.locator('#tab-me').inner_text().split())

@@ -4122,7 +4122,8 @@ function opUse(i) {
 // ---- Run ----
 // ---------- Packs (30 nov): os packs do Top Shot, lidos pelo leitor (Ler os packs), com o valor esperado ----------
 try { S.packsMine = JSON.parse(localStorage.getItem('fb-packs') || 'null'); } catch (e) { S.packsMine = null; }
-S.pkView = { sort: 'valor', show: 'todos', max: 0 }; try { Object.assign(S.pkView, JSON.parse(localStorage.getItem('fb-pkv') || '{}')); } catch (e) {}
+S.pkView = { sort: 'valor', show: 'todos', cat: 'todos', max: 0 }; try { Object.assign(S.pkView, JSON.parse(localStorage.getItem('fb-pkv') || '{}')); } catch (e) {}
+if (S.pkView.show !== 'muito') S.pkView.show = 'todos'; // (3 dez) o menu «Mostrar» saiu: quem tinha «No mercado» guardado volta a ver todos
 // a leitura mais recente do grupo (a minha ou a partilhada por alguém)
 // a leitura do grupo (tabela packs_reads): só se vai buscar ao abrir Mercado → Packs (ou o aviso da Jornada), não ao abrir o site
 function loadPacksShared(force) {
@@ -4162,11 +4163,20 @@ function packsHtml() {
   // filtros (juntam-se) e ordem: o que mostra, preço máximo e como ordena
   const prOf = x => packPrice(x); // o preço (loja ou low ask do mercado), mesmo sem o valor esperado
   const show = { todos: () => true, muito: x => x.v && x.v.good, valem: x => x.v && x.v.r > 0, loja: x => (prOf(x) || {}).w === 'loja', mercado: x => (prOf(x) || {}).w === 'mercado' };
-  const by = { valor: x => (x.v ? x.v.r : -9), preco: x => -((prOf(x) || {}).c || 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => (x.pR != null ? x.pR : -1), lendario: x => (x.pL != null ? x.pL : -1), novos: x => Date.parse(x.st || 0) || 0 };
-  const L = all.filter(x => (show[K.show] || show.todos)(x) && (!K.max || ((prOf(x) || {}).c || 1e9) <= K.max)).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
+  // (3 dez) tipo de pack, pelo nome do pack e pelos sets/jogadores que tem: WNBA, Lendas (Historic, Run It Back…), Rookies; o resto é NBA
+  const hLeg = new Set(); ((groupHist() || {}).days || []).forEach(d => (d.players || d.lines || []).forEach(z => hLeg.add(norm(z[1]))));
+  const catOf = x => { const sets = (x.top || []).map(t => t[1] || '').join(' '), txt = (x.t || '') + ' ' + sets, T = x.top || [];
+    if (/wnba/i.test(txt)) return 'wnba';
+    if (/legend|historic|throwback|hall of fame|run it back|retro|origins/i.test(x.t || '') || (T.length && T.filter(t => hLeg.has(norm(t[0]))).length * 2 >= T.length)) return 'leg';
+    return /rookie/i.test(txt) ? 'rookies' : 'nba'; };
+  const cat = { todos: () => true, nba: x => catOf(x) !== 'wnba' && catOf(x) !== 'leg', rookies: x => catOf(x) === 'rookies', wnba: x => catOf(x) === 'wnba', leg: x => catOf(x) === 'leg' };
+  const by = { valor: x => (x.v ? x.v.r : -9), lucro: x => (x.v ? x.ev - x.v.pr.c : -1e12), preco: x => -((prOf(x) || {}).c || 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => (x.pR != null ? x.pR : -1), lendario: x => (x.pL != null ? x.pL : -1), venda: x => x.listed || 0, novos: x => Date.parse(x.st || 0) || 0 };
+  const L = all.filter(x => (show[K.show] || show.todos)(x) && (cat[K.cat] || cat.todos)(x) && (!K.max || ((prOf(x) || {}).c || 1e9) <= K.max)).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
   const sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(cur) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
-  const tools = '<div class="pl-tools2 pk-tools">' + sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['preco', 'Mais baratos'], ['menos', 'Menos por abrir'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['novos', 'Mais recentes']], K.sort) +
-    sel('pkShow', 'Mostrar', [['todos', 'Todos'], ['muito', 'Muito a pena'], ['valem', 'Valem a pena'], ['loja', 'Na loja'], ['mercado', 'No mercado']], K.show) +
+  // (3 dez) sai o «Mostrar» (pedido do João): fica o tipo de pack, a ordem e o preço máximo
+  const nCat = k => all.filter(cat[k]).length;
+  const tools = '<div class="pl-tools2 pk-tools">' + sel('pkCat', 'Tipo', [['todos', 'Todos'], ['nba', 'NBA'], ['rookies', 'Rookies'], ['wnba', 'WNBA'], ['leg', 'Lendas']].map(([k, l]) => [k, l + ' (' + nCat(k) + ')']), K.cat || 'todos') +
+    sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['menos', 'Menos por abrir'], ['venda', 'Mais à venda'], ['novos', 'Mais recentes']], K.sort) +
     // o preço máximo escreve-se (vazio = sem limite)
     '<label class="pl-sel pk-max"><span class="sr-only">Preço máximo ($)</span><input class="field" id="pkMax" type="number" inputmode="decimal" min="0" step="1" placeholder="Até $…" aria-label="Preço máximo ($)" value="' + (K.max ? K.max / 100 : '') + '" autocomplete="off"></label></div>';
   // a hipótese de um Rare (ou melhor) e de um Legendary (ou melhor) num pack; 0% quando o Top Shot diz que já não falta nenhum
@@ -4203,6 +4213,7 @@ function packsHtml() {
       '<span class="pk-body"><span class="pk-h"><b>' + esc(x.t || 'Pack') + '</b>' + tag + '</span><span class="pk-chips">' + chips + '</span>' + valBox + leftBar(x) + '</span></button>'; };
   return '<div class="pk-head"><div><h2 class="sec-h" style="margin:0">Packs</h2><div class="small muted">' + (L.length < all.length ? L.length + ' de ' : '') + plural(all.length, 'pack', 'packs') + ' · lidos ' + esc(ago(P.at)) + '</div></div>' + btn + '</div>' +
     (good.length && K.show !== 'muito' ? '<button class="note info pk-note" type="button" data-action="pk-good"><span><b>' + plural(good.length, 'pack vale', 'packs valem') + ' muito a pena</b> (+30% e $5 ou mais)</span><span aria-hidden="true">Ver ›</span></button>' : '') +
+    (K.show && K.show !== 'todos' ? '<button class="note pk-note" type="button" data-action="pk-all"><span>Só os que valem muito a pena</span><span aria-hidden="true">Ver todos ›</span></button>' : '') +
     tools + (L.length ? '<div class="card pk-list">' + L.slice(0, S.pkMore || 50).map(card).join('') + '</div>' + (L.length > (S.pkMore || 50) ? '<button class="btn small pk-moreb" type="button" data-action="pk-more">Ver mais ' + Math.min(50, L.length - (S.pkMore || 50)) + ' de ' + (L.length - (S.pkMore || 50)) + '</button>' : '') : '<div class="small muted pk-none">Nenhum pack com estes filtros.</div>') +
     '<div class="small muted pk-foot">Valor esperado = em cada posição do pack, a média do que ainda pode sair, pela melhor oferta de cada Moment (ou o preço médio de venda). Toca num pack para ver tudo.</div>';
 }
@@ -8439,6 +8450,7 @@ document.addEventListener('click', async e => {
     case 'prio': S.mine.plan.prio = b.dataset.v; saveMine(); schedule(); renderAjustes(); toast('Prioridade guardada: o plano foi refeito.'); break;
     // NBA Cup: quem passa (o plano conta com essas equipas nos dias com "TBD")
     case 'pk-open': if ((S.pkDetail || {})[b.dataset.id]) openSheet(S.pkDetail[b.dataset.id]); break;
+    case 'pk-all': S.pkView.show = 'todos'; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} renderPlantel('mercado'); break;
     case 'pk-good': S.pkView.show = 'muito'; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} renderPlantel('mercado'); break;
     case 'pk-more': S.pkMore = (S.pkMore || 50) + 50; renderPlantel('mercado'); break;
     case 'cup-pick': { if (!S.mine) break; const c = (S.mine.plan.cup = S.mine.plan.cup || {}), L = (c[b.dataset.l] = (c[b.dataset.l] || []).slice()); const on = L[+b.dataset.i] === b.dataset.t; if (on) L[+b.dataset.i] = null; else L[+b.dataset.i] = b.dataset.t; saveMine(); schedule(); render(); toast(on ? b.dataset.t + ': volta a contar com as hipóteses.' : b.dataset.t + ' passa de certeza: o plano foi refeito.'); break; }
@@ -8713,7 +8725,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'sellSortSel') { S.sellSort = t.value; try { localStorage.setItem('fb-sell-sort', S.sellSort); } catch (e) {} sellFilter(); return; }
   if (t.id === 'sellPxSel') { const F = sellF(); F.fast = t.value === 'fast'; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'plFilt') { setPlView({ filter: t.value }); return; }
-  if (t.id === 'pkSort' || t.id === 'pkShow' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkShow: 'show', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? Math.max(0, Math.round((parseFloat(String(t.value).replace(',', '.')) || 0) * 100)) : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
+  if (t.id === 'pkSort' || t.id === 'pkCat' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkCat: 'cat', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? Math.max(0, Math.round((parseFloat(String(t.value).replace(',', '.')) || 0) * 100)) : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
   if (t.dataset && t.dataset.sellf) { const F = sellF(); F[t.dataset.sellf] = !!t.checked; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'runPick') { S.loading = true; render(); await loadRun(t.value); S.loading = false; t.blur(); compute(); render(); renderAjustes(); return; }
   if (t.id === 'chainPick') { const run = curRun(); if (await adminWrite(sb.from('runs').update({ chain_run_id: t.value || null }).eq('id', run.id), t.value ? 'Run ligada à blockchain.' : 'Ligação removida.')) { run.chain_run_id = t.value || null; await loadGroup(); schedule(); } return; }

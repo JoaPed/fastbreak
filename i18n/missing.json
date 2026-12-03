@@ -1,1 +1,7 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "Mais lucro",
+  "line": "sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['"
+ }
+]

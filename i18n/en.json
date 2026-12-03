@@ -3960,5 +3960,17 @@
  "Com peso no dia": "Worth playing that day",
  "<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"Como ver o plantel\">": "<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"How to view the roster\">",
  "Tabela": "Table",
- "\">Todas</button>": "\">All</button>"
+ "\">Todas</button>": "\">All</button>",
+ "wnba": null,
+ "rookies": null,
+ "pkCat": null,
+ "Tipo": "Type",
+ "Rookies": null,
+ "WNBA": null,
+ "lucro": null,
+ "venda": null,
+ "leg": null,
+ "Mais à venda": "Most listed",
+ "<button class=\"note pk-note\" type=\"button\" data-action=\"pk-all\"><span>Só os que valem muito a pena</span><span aria-hidden=\"true\">Ver todos ›</span></button>": "<button class=\"note pk-note\" type=\"button\" data-action=\"pk-all\"><span>Only the ones well worth it</span><span aria-hidden=\"true\">See all ›</span></button>",
+ "Mais lucro": "Most profit"
 }
