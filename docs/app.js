@@ -4174,8 +4174,7 @@ function packsHtml() {
   const L = all.filter(x => (show[K.show] || show.todos)(x) && (cat[K.cat] || cat.todos)(x) && (!K.max || ((prOf(x) || {}).c || 1e9) <= K.max)).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
   const sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(cur) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
   // (3 dez) sai o «Mostrar» (pedido do João): fica o tipo de pack, a ordem e o preço máximo
-  const nCat = k => all.filter(cat[k]).length;
-  const tools = '<div class="pl-tools2 pk-tools">' + sel('pkCat', 'Tipo', [['todos', 'Todos'], ['nba', 'NBA'], ['rookies', 'Rookies'], ['wnba', 'WNBA'], ['leg', 'Lendas']].map(([k, l]) => [k, l + ' (' + nCat(k) + ')']), K.cat || 'todos') +
+  const tools = '<div class="pl-tools2 pk-tools">' + sel('pkCat', 'Tipo', [['todos', 'Todos'], ['nba', 'NBA'], ['rookies', 'Rookies'], ['wnba', 'WNBA'], ['leg', 'Lendas']], K.cat || 'todos') +
     sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['menos', 'Menos por abrir'], ['venda', 'Mais à venda'], ['novos', 'Mais recentes']], K.sort) +
     // o preço máximo escreve-se (vazio = sem limite)
     '<label class="pl-sel pk-max"><span class="sr-only">Preço máximo ($)</span><input class="field" id="pkMax" type="number" inputmode="decimal" min="0" step="1" placeholder="Até $…" aria-label="Preço máximo ($)" value="' + (K.max ? K.max / 100 : '') + '" autocomplete="off"></label></div>';
@@ -4803,7 +4802,7 @@ function plToolbar(counts, fk, withFilter) {
   const nd = nextDay(), dOpts = nd ? S.days.map((d, i) => [d, i]).filter(([d]) => d.date >= nd.date).map(([d, i]) => [d.date, 'Dia ' + (i + 1) + (d.date === nd.date ? ' (hoje)' : '')]) : [];
   const dCur = dOpts.some(([k]) => k === PV.day) ? PV.day : nd ? nd.date : '';
   return '<div class="pl-tools2">' + (dOpts.length ? sel('plDay', 'Dia', dOpts, dCur) : '') +
-    (withFilter ? sel('plFilt', 'Mostrar', PL_FILTERS.filter(([k]) => PL_SHOW.includes(k)).map(([k, l]) => [k, l + ' (' + counts[k] + ')']), fk) : '') + '</div>';
+    (withFilter ? sel('plFilt', 'Mostrar', PL_FILTERS.filter(([k]) => PL_SHOW.includes(k)), fk) /* (3 dez) sem contagens nos menus (pedido do João) */ : '') + '</div>';
 }
 // os dias da run numa faixa de quadradinhos, alinhada com os números do cabeçalho: usado, no plano, na outra conta,
 // tem jogo, não joga
@@ -6859,7 +6858,7 @@ function sellHtml() {
   return '<div class="card"><div class="list-head"><h2>Vender ' + helpBtn('vender') + '</h2><span class="small muted">preços ' + (ed ? ago(ed) : 'por ler') + '</span></div>' +
     '<div class="lu-search"><input class="field" id="sellSearch" type="search" placeholder="Jogador, equipa ou raridade…" autocomplete="off" aria-label="Procurar jogador, equipa ou raridade" value="' + esc(S.sellQ || '') + '"></div>' +
     // a lista, a ordem e o preço em menus numa linha (como no Plantel); as opções das trocas só no Poupar
-    '<div class="pl-tools2 sell-tools">' + plSel('sellTabSel', 'Lista', tabs.map(([v, l, n]) => [v, l + ' (' + n + ')']), tab) +
+    '<div class="pl-tools2 sell-tools">' + plSel('sellTabSel', 'Lista', tabs.map(([v, l]) => [v, l]), tab) +
       plSel('sellSortSel', 'Ordenar', [['sug', 'Sugeridos'], ['valor', 'Mais valor'], ['nome', 'Nome']], S.sellSort || 'sug') +
       plSel('sellPxSel', 'Preço', [['ask', 'Pelo low ask'], ['fast', 'Vender já (oferta)']], FAST ? 'fast' : 'ask') + '</div>' +
     (tab === 'poupar' ? '<div class="row small sell-fbar"><span class="muted">' + sellFTxt(tab) + '</span><button class="btn small" type="button" data-action="sell-fsheet">Opções</button></div>' : '') +
