@@ -3032,7 +3032,7 @@ function histCalc(H, dayId) {
   const costIn = (ids, k) => ids.reduce((t, id) => t + (cost[k].get(id) || 0), 0), fits = (e, k) => costIn(e.ids, k) <= M0.budget + 1e-9;
   const kk = t => t.ids.slice().sort().join(), seen = new Map(), done = new Set();
   // as equipas do grupo: as mesmas para todos (sem descontos nem escolhas de ninguém), por ordem de pontos esperados
-  const base = FB.histBest(M0, 300), spread = FB.histSpread(base, slots.n, 2);
+  const base = FB.histBest(M0, 300), spread = FB.histSpread(base, slots.n, 3); // (3 dez) 3 lendas diferentes entre as equipas de todos (eram 2)
   base.forEach(t => seen.set(kk(t), t));
   // candidatas de cada conta: as melhores que cabem no orçamento dela (com as cartas dela e o que fixou/tirou)
   discs.forEach((d, k) => { const js = JSON.stringify(d); if (done.has(js)) return; done.add(js); FB.histBest(Ms[k], 200, sel.fix, sel.ban).forEach(t => { if (!seen.has(kk(t))) seen.set(kk(t), t); }); });
@@ -3041,13 +3041,13 @@ function histCalc(H, dayId) {
   const evOf = new Map(ev.map(e => [kk(e), e]));
   const sel0 = sel.fix.length || sel.ban.length, okSel = e => sel.fix.every(id => e.ids.includes(id)) && !sel.ban.some(id => e.ids.includes(id));
   const diff = (a, b) => a.ids.filter(id => !b.ids.includes(id)).length;
-  // a minha conta k: a de mais pontos que cabe nela e troca pelo menos 2 lendas face às equipas das outras contas do
-  // grupo e 3 face às das minhas outras contas (pedido do João a 25 nov: nos 31 dias jogados, com 3 contas, ficou nos
+  // a minha conta k: a de mais pontos que cabe nela e troca pelo menos 3 lendas face às equipas das outras contas do
+  // grupo (eram 2 até 3 dez, pedido do João: 3 para todos) e 3 face às das minhas outras contas (pedido do João a 25 nov: nos 31 dias jogados, com 3 contas, ficou nos
   // mesmos 9 dias com prémio e com mais prémio, por ~2 pts a menos por equipa)
   const mine = [];
   accs.forEach((a, k) => {
     const others = spread.filter((t, i) => i !== slots.mine[k]), ok = e => fits(e, k) && (!sel0 || okSel(e));
-    const t = ev.find(e => ok(e) && others.every(o => diff(o, e) >= 2) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 2)) || ev.find(ok);
+    const t = ev.find(e => ok(e) && others.every(o => diff(o, e) >= 3) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && others.every(o => diff(o, e) >= 2) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 2)) || ev.find(ok);
     if (t) mine.push(Object.assign({}, t, { cost: costIn(t.ids, k) }));
   });
   // o grupo junto: pelo menos uma equipa nos 40 primeiros (e se todos jogassem a mesma)
