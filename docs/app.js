@@ -4123,7 +4123,8 @@ function opUse(i) {
 // ---------- Packs (30 nov): os packs do Top Shot, lidos pelo leitor (Ler os packs), com o valor esperado ----------
 try { S.packsMine = JSON.parse(localStorage.getItem('fb-packs') || 'null'); } catch (e) { S.packsMine = null; }
 S.pkView = { sort: 'valor', show: 'todos', cat: 'todos', max: 0 }; try { Object.assign(S.pkView, JSON.parse(localStorage.getItem('fb-pkv') || '{}')); } catch (e) {}
-if (S.pkView.show !== 'muito') S.pkView.show = 'todos'; // (3 dez) o menu «Mostrar» saiu: quem tinha «No mercado» guardado volta a ver todos
+if (S.pkView.show !== 'muito') S.pkView.show = 'todos';
+if (!Array.isArray(S.pkView.cats)) S.pkView.cats = S.pkView.cat && S.pkView.cat !== 'todos' ? [S.pkView.cat] : []; // (3 dez) o tipo passou a escolha múltipla // (3 dez) o menu «Mostrar» saiu: quem tinha «No mercado» guardado volta a ver todos
 // a leitura mais recente do grupo (a minha ou a partilhada por alguém)
 // a leitura do grupo (tabela packs_reads): só se vai buscar ao abrir Mercado → Packs (ou o aviso da Jornada), não ao abrir o site
 function loadPacksShared(force) {
@@ -4169,13 +4170,22 @@ function packsHtml() {
     if (/wnba/i.test(txt)) return 'wnba';
     if (/legend|historic|throwback|hall of fame|run it back|retro|origins/i.test(x.t || '') || (T.length && T.filter(t => hLeg.has(norm(t[0]))).length * 2 >= T.length)) return 'leg';
     return /rookie/i.test(txt) ? 'rookies' : 'nba'; };
+  const tierMap = o => { const m = {}; (Array.isArray(o) ? o.map(z => [z.tier || z.label || z.name, z.count != null ? z.count : z.value]) : Object.entries(o || {})).forEach(([k, n]) => { const t = String(k || '').replace(/^MOMENT_TIER_/i, '').toLowerCase(); if (t && +n > 0) m[t] = (m[t] || 0) + +n; }); return m; };
+  // (3 dez) a hipótese de Rare/Legendary (0 quando já não falta nenhum) e quantos ainda há por abrir, para a ordem
+  const pOdd = (x, ks, p) => { const T = tierMap(x.byT), has = Object.keys(tierMap(x.byT0)).length; return has && !ks.some(k => T[k] > 0) ? 0 : (p != null ? p : -1); };
+  const nLeft = (x, ks) => { const T = tierMap(x.byT); return Object.keys(tierMap(x.byT0)).length ? ks.reduce((t, k) => t + (T[k] || 0), 0) : -1; };
   const cat = { todos: () => true, nba: x => catOf(x) !== 'wnba' && catOf(x) !== 'leg', rookies: x => catOf(x) === 'rookies', wnba: x => catOf(x) === 'wnba', leg: x => catOf(x) === 'leg' };
-  const by = { valor: x => (x.v ? x.v.r : -9), lucro: x => (x.v ? x.ev - x.v.pr.c : -1e12), preco: x => -((prOf(x) || {}).c || 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => (x.pR != null ? x.pR : -1), lendario: x => (x.pL != null ? x.pL : -1), venda: x => x.listed || 0, novos: x => Date.parse(x.st || 0) || 0 };
-  const L = all.filter(x => (show[K.show] || show.todos)(x) && (cat[K.cat] || cat.todos)(x) && (!K.max || ((prOf(x) || {}).c || 1e9) <= K.max)).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
+  const by = { valor: x => (x.v ? x.v.r : -9), lucro: x => (x.v ? x.ev - x.v.pr.c : -1e12), preco: x => -((prOf(x) || {}).c || 1e9), menos: x => (x.left != null ? -x.left : -1e12), raro: x => pOdd(x, ['rare', 'legendary', 'ultimate'], x.pR), lendario: x => pOdd(x, ['legendary', 'ultimate'], x.pL), rporabrir: x => nLeft(x, ['rare']), lporabrir: x => nLeft(x, ['legendary', 'ultimate']), venda: x => x.listed || 0, novos: x => Date.parse(x.st || 0) || 0 };
+  const L = all.filter(x => (show[K.show] || show.todos)(x) && (!(K.cats || []).length || K.cats.some(k => (cat[k] || cat.todos)(x))) && (!K.max || ((prOf(x) || {}).c || 1e9) <= K.max)).sort((a, b) => (by[K.sort] || by.valor)(b) - (by[K.sort] || by.valor)(a));
   const sel = (id, lab, opts, cur) => '<label class="pl-sel"><span class="sr-only">' + lab + '</span><select id="' + id + '" aria-label="' + lab + '">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(cur) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
   // (3 dez) sai o «Mostrar» (pedido do João): fica o tipo de pack, a ordem e o preço máximo
-  const tools = '<div class="pl-tools2 pk-tools">' + sel('pkCat', 'Tipo', [['todos', 'Todos'], ['nba', 'NBA'], ['rookies', 'Rookies'], ['wnba', 'WNBA'], ['leg', 'Lendas']], K.cat || 'todos') +
-    sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais Rare'], ['lendario', 'Mais Legendary'], ['menos', 'Menos por abrir'], ['venda', 'Mais à venda'], ['novos', 'Mais recentes']], K.sort) +
+  // (3 dez) o tipo é uma lista com caixas (pode-se escolher vários: ex. NBA + Lendas); nenhum = todos
+  const CATS = [['nba', 'NBA'], ['rookies', 'Rookies'], ['wnba', 'WNBA'], ['leg', 'Lendas']], cs = (K.cats || []).filter(k => CATS.some(c => c[0] === k));
+  const catLab = cs.length ? CATS.filter(c => cs.includes(c[0])).map(c => c[1]).join(', ') : 'Todos os tipos';
+  const tools = '<div class="pl-tools2 pk-tools"><details class="pk-dd"' + (S.pkDdOpen ? ' open' : '') + '><summary class="pk-dd-s" aria-label="Tipo de pack">' + esc(catLab) + '</summary><div class="pk-dd-m">' +
+      CATS.map(([k, l]) => '<label class="pk-dd-o"><input type="checkbox" data-pkcat="' + k + '"' + (cs.includes(k) ? ' checked' : '') + '><span>' + l + '</span></label>').join('') +
+      (cs.length ? '<button type="button" class="btn small pk-dd-x" data-action="pk-cats-all">Todos</button>' : '') + '</div></details>' +
+    sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Chance de Rare'], ['lendario', 'Chance de Legendary'], ['rporabrir', 'Rares por abrir'], ['lporabrir', 'Legendaries por abrir'], ['menos', 'Menos por abrir'], ['venda', 'Mais à venda'], ['novos', 'Mais recentes']], K.sort) +
     // o preço máximo escreve-se (vazio = sem limite)
     '<label class="pl-sel pk-max"><span class="sr-only">Preço máximo ($)</span><input class="field" id="pkMax" type="number" inputmode="decimal" min="0" step="1" placeholder="Até $…" aria-label="Preço máximo ($)" value="' + (K.max ? K.max / 100 : '') + '" autocomplete="off"></label></div>';
   // a hipótese de um Rare (ou melhor) e de um Legendary (ou melhor) num pack; 0% quando o Top Shot diz que já não falta nenhum
@@ -4191,7 +4201,6 @@ function packsHtml() {
       '<span class="pk-pl-p"><b class="num">' + gcMoney(t[9] != null ? t[9] : t[3]) + '</b></span>' +
       '<span class="pk-pl-r">' + (t[6] != null ? '<span class="pk-bar"><i style="width:' + Math.round((f || 0) * 100) + '%"></i></span><small class="num">' + t[6] + (t[5] ? '/' + t[5] : '') + '</small>' : '<small>—</small>') + '</span></div>'; }).join('') + '</div>' : ''; };
   // quanto há de cada raridade e quanto falta sair (como no Top Shot): {common: n, …} ou [{tier, count}]
-  const tierMap = o => { const m = {}; (Array.isArray(o) ? o.map(z => [z.tier || z.label || z.name, z.count != null ? z.count : z.value]) : Object.entries(o || {})).forEach(([k, n]) => { const t = String(k || '').replace(/^MOMENT_TIER_/i, '').toLowerCase(); if (t && +n > 0) m[t] = (m[t] || 0) + +n; }); return m; };
   const TIERS = ['common', 'uncommon', 'fandom', 'rare', 'legendary', 'ultimate'];
   const tiers = x => { const T0 = tierMap(x.byT0), T = tierMap(x.byT), ks = Object.keys(T0).sort((a, b) => TIERS.indexOf(a) - TIERS.indexOf(b)); if (!ks.length) return '';
     return '<div class="pk-tiers">' + ks.map(k => { const t0 = T0[k], t = T[k] || 0, f = t0 ? t / t0 : 0;
@@ -8449,6 +8458,7 @@ document.addEventListener('click', async e => {
     case 'prio': S.mine.plan.prio = b.dataset.v; saveMine(); schedule(); renderAjustes(); toast('Prioridade guardada: o plano foi refeito.'); break;
     // NBA Cup: quem passa (o plano conta com essas equipas nos dias com "TBD")
     case 'pk-open': if ((S.pkDetail || {})[b.dataset.id]) openSheet(S.pkDetail[b.dataset.id]); break;
+    case 'pk-cats-all': S.pkView.cats = []; S.pkDdOpen = true; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} renderPlantel('mercado'); break;
     case 'pk-all': S.pkView.show = 'todos'; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} renderPlantel('mercado'); break;
     case 'pk-good': S.pkView.show = 'muito'; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} renderPlantel('mercado'); break;
     case 'pk-more': S.pkMore = (S.pkMore || 50) + 50; renderPlantel('mercado'); break;
@@ -8724,7 +8734,8 @@ document.addEventListener('change', async e => {
   if (t.id === 'sellSortSel') { S.sellSort = t.value; try { localStorage.setItem('fb-sell-sort', S.sellSort); } catch (e) {} sellFilter(); return; }
   if (t.id === 'sellPxSel') { const F = sellF(); F.fast = t.value === 'fast'; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'plFilt') { setPlView({ filter: t.value }); return; }
-  if (t.id === 'pkSort' || t.id === 'pkCat' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkCat: 'cat', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? Math.max(0, Math.round((parseFloat(String(t.value).replace(',', '.')) || 0) * 100)) : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
+  if (t.dataset && t.dataset.pkcat) { const k = t.dataset.pkcat, c = (S.pkView.cats || []).filter(z => z !== k); if (t.checked) c.push(k); S.pkView.cats = c; S.pkDdOpen = true; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
+  if (t.id === 'pkSort' || t.id === 'pkMax') { S.pkView[{ pkSort: 'sort', pkMax: 'max' }[t.id]] = t.id === 'pkMax' ? Math.max(0, Math.round((parseFloat(String(t.value).replace(',', '.')) || 0) * 100)) : t.value; try { localStorage.setItem('fb-pkv', JSON.stringify(S.pkView)); } catch (e) {} t.blur(); renderPlantel('mercado'); return; }
   if (t.dataset && t.dataset.sellf) { const F = sellF(); F[t.dataset.sellf] = !!t.checked; try { localStorage.setItem('fb-sellf', JSON.stringify(F)); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'runPick') { S.loading = true; render(); await loadRun(t.value); S.loading = false; t.blur(); compute(); render(); renderAjustes(); return; }
   if (t.id === 'chainPick') { const run = curRun(); if (await adminWrite(sb.from('runs').update({ chain_run_id: t.value || null }).eq('id', run.id), t.value ? 'Run ligada à blockchain.' : 'Ligação removida.')) { run.chain_run_id = t.value || null; await loadGroup(); schedule(); } return; }
@@ -8839,3 +8850,7 @@ setInterval(() => {
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { S.session = null; } });
   try { await afterLogin(); } catch (e) { renderAuth('login', errText(e)); }
 })();
+
+// (3 dez) a lista com caixas do tipo de pack: lembra-se se está aberta (para não fechar a cada caixa) e fecha ao tocar fora
+document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('pk-dd')) S.pkDdOpen = e.target.open; }, true);
+document.addEventListener('click', e => { if (S.pkDdOpen && !(e.target.closest && e.target.closest('.pk-dd'))) { S.pkDdOpen = false; document.querySelectorAll('.pk-dd[open]').forEach(d => { d.open = false; }); } });

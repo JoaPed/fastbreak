@@ -1619,3 +1619,12 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .pl-inlu { font-size: 11px; padding: 1px 7px; }
 /* (3 dez) Plantel «Todas»: o nome de cada conta por cima da sua lista */
 .pl-acch { margin: 10px 16px 4px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+/* (3 dez) Packs: o tipo é uma lista com caixas */
+.pk-dd { position: relative; min-width: 0; }
+.pk-dd-s { list-style: none; cursor: pointer; padding: 8px 26px 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+.pk-dd-s::-webkit-details-marker { display: none; }
+.pk-dd-s::after { content: ""; position: absolute; right: 10px; top: 50%; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); }
+.pk-dd-m { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 180px; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.25); display: grid; gap: 2px; }
+.pk-dd-o { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pk-dd-o input { width: 18px; height: 18px; accent-color: var(--accent, #7c8cff); }
+.pk-dd-x { margin: 4px 4px 2px; }

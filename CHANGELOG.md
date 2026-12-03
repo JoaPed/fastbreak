@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-03
 
+- **João** — Packs: o «Tipo» passa a lista com caixas (ex.: NBA + Lendas ao mesmo tempo); a ordem ganha «Chance de Rare», «Chance de Legendary», «Rares por abrir» e «Legendaries por abrir».
 - **João** — Os menus de filtros (Plantel, Packs, Vender) deixam de mostrar quantos há em cada opção.
 - **João** — Packs: sai o menu «Mostrar» (loja/mercado/vale a pena); entra o «Tipo» (Todos, NBA, Rookies, WNBA, Lendas) e a ordem ganha «Mais lucro» ($ a mais do que custa) e «Mais à venda».
 - **João** — Ao vivo: sem lineup fixo nessa conta, segue o da última previsão antes do 1.º jogo (e o suplente escolhido), em vez de um lineup refeito já com os jogos a decorrer, que punha quem nunca esteve na equipa.

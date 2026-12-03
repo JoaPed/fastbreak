@@ -1,1 +1,52 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "Todos os tipos",
+  "line": "const catLab = cs.length ? CATS.filter(c => cs.includes(c[0])).map(c => c[1]).join(', ') : 'Todos os tipos';"
+ },
+ {
+  "file": "docs/app.js",
+  "text": " open",
+  "line": "const tools = '<div class=\"pl-tools2 pk-tools\"><details class=\"pk-dd\"' + (S.pkDdOpen ? ' open' : '') + '><summary class=\"pk-dd-s\" aria-label=\"Tipo de pack\">' + "
+ },
+ {
+  "file": "docs/app.js",
+  "text": "><summary class=\"pk-dd-s\" aria-label=\"Tipo de pack\">",
+  "line": "const tools = '<div class=\"pl-tools2 pk-tools\"><details class=\"pk-dd\"' + (S.pkDdOpen ? ' open' : '') + '><summary class=\"pk-dd-s\" aria-label=\"Tipo de pack\">' + "
+ },
+ {
+  "file": "docs/app.js",
+  "text": "<button type=\"button\" class=\"btn small pk-dd-x\" data-action=\"pk-cats-all\">Todos</button>",
+  "line": "(cs.length ? '<button type=\"button\" class=\"btn small pk-dd-x\" data-action=\"pk-cats-all\">Todos</button>' : '') + '</div></details>' +"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Mais chance de Rare",
+  "line": "sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais chance de Rare'], ['lendario', 'Mais chanc"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Mais chance de Legendary",
+  "line": "sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais chance de Rare'], ['lendario', 'Mais chanc"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "rporabrir",
+  "line": "sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais chance de Rare'], ['lendario', 'Mais chanc"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Mais Rare por abrir",
+  "line": "sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais chance de Rare'], ['lendario', 'Mais chanc"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "lporabrir",
+  "line": "sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais chance de Rare'], ['lendario', 'Mais chanc"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Mais Legendary por abrir",
+  "line": "sel('pkSort', 'Ordenar', [['valor', 'Mais valor'], ['lucro', 'Mais lucro'], ['preco', 'Mais baratos'], ['raro', 'Mais chance de Rare'], ['lendario', 'Mais chanc"
+ }
+]

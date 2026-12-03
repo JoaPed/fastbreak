@@ -3972,5 +3972,15 @@
  "leg": null,
  "Mais à venda": "Most listed",
  "<button class=\"note pk-note\" type=\"button\" data-action=\"pk-all\"><span>Só os que valem muito a pena</span><span aria-hidden=\"true\">Ver todos ›</span></button>": "<button class=\"note pk-note\" type=\"button\" data-action=\"pk-all\"><span>Only the ones well worth it</span><span aria-hidden=\"true\">See all ›</span></button>",
- "Mais lucro": "Most profit"
+ "Mais lucro": "Most profit",
+ "Todos os tipos": "All types",
+ " open": null,
+ "><summary class=\"pk-dd-s\" aria-label=\"Tipo de pack\">": "><summary class=\"pk-dd-s\" aria-label=\"Pack type\">",
+ "<button type=\"button\" class=\"btn small pk-dd-x\" data-action=\"pk-cats-all\">Todos</button>": "<button type=\"button\" class=\"btn small pk-dd-x\" data-action=\"pk-cats-all\">All</button>",
+ "rporabrir": null,
+ "lporabrir": null,
+ "Chance de Rare": "Rare odds",
+ "Chance de Legendary": "Legendary odds",
+ "Rares por abrir": "Rares left",
+ "Legendaries por abrir": "Legendaries left"
 }
