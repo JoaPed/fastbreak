@@ -3959,5 +3959,6 @@
  },
  "Com peso no dia": "Worth playing that day",
  "<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"Como ver o plantel\">": "<div class=\"card\"><div class=\"seg pl-seg\" role=\"group\" aria-label=\"How to view the roster\">",
- "Tabela": "Table"
+ "Tabela": "Table",
+ "\">Todas</button>": "\">All</button>"
 }

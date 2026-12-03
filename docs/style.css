@@ -1617,3 +1617,5 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .pl-tools3 { grid-template-columns: 0.8fr 1fr 1fr; }
 .pl-tools3 select { font-size: 13px; padding-left: 10px; padding-right: 24px; }
 .pl-inlu { font-size: 11px; padding: 1px 7px; }
+/* (3 dez) Plantel «Todas»: o nome de cada conta por cima da sua lista */
+.pl-acch { margin: 10px 16px 4px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }

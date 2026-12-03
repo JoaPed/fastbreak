@@ -4580,9 +4580,12 @@ function historicoHtml() {
 
 // ---- Plantel ----
 // seletor de conta (só com contas smurf)
-function accSwitch() {
+function accSwitch(all) {
   if (!groupMode()) return '';
-  return '<div class="seg acc-seg" role="group" aria-label="Account">' + accounts().map(a => '<button type="button" data-action="acc" data-acc="' + esc(a.id) + '" aria-pressed="' + (S.acc === a.id) + '">' + esc(a.label) + '</button>').join('') + '</div>';
+  // (3 dez) no Plantel, «Todas» mostra as contas uma por baixo da outra (pedido do João)
+  const on = !!(all && S.plAll && S.multi);
+  return '<div class="seg acc-seg" role="group" aria-label="Account">' + accounts().map(a => '<button type="button" data-action="acc" data-acc="' + esc(a.id) + '" aria-pressed="' + (!on && S.acc === a.id) + '">' + esc(a.label) + '</button>').join('') +
+    (all && S.multi ? '<button type="button" data-action="acc-all" aria-pressed="' + on + '">All</button>' : '') + '</div>';
 }
 // coleção (lida das carteiras; não depende de haver run)
 function collectionCard(compact) {
@@ -4691,7 +4694,20 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
     return;
   }
   if (!S.result) { body.innerHTML = '<div class="note info">Calculating the plan…</div>'; return; }
-  const r = S.result, v = view(), days = S.days, nd = nextDay();
+  const tab3 = S.plView.mode === 'valor', seg = '<div class="seg pl-seg" role="group" aria-label="How to view the roster">' + [['plano', 'List'], ['valor', 'Table']].map(([k, l]) => '<button type="button" data-action="pl-view" data-v="' + k + '" aria-pressed="' + (tab3 === (k === 'valor')) + '">' + l + '</button>').join('') + '</div>';
+  if (S.plAll && S.multi) {
+    // todas as contas: cada uma com o seu plano (o menu do dia e o filtro valem para todas; só aparecem na primeira)
+    const acc0 = S.acc, r0 = S.result, accs = accounts().filter(a => S.multi.byKey[a.id]);
+    let html = '';
+    try { accs.forEach((a, i) => { S.acc = a.id; S.result = S.multi.byKey[a.id]; html += '<div class="card">' + (i ? '' : seg) + '<h3 class="pl-acch">' + esc(a.label) + '</h3>' + plAccHtml({ noTools: i > 0, noLegend: i < accs.length - 1 }) + '</div>'; }); }
+    finally { S.acc = acc0; S.result = r0; }
+    body.innerHTML = accSwitch(true) + html; return;
+  }
+  body.innerHTML = accSwitch(true) + '<div class="card">' + seg + plAccHtml({}) + '</div>';
+}
+// o plantel de uma conta (a de S.acc / S.result), na Lista ou na Tabela
+function plAccHtml(o) {
+  const r = S.result, v = view(), days = S.days, nd = nextDay(), tab3 = S.plView.mode === 'valor';
   const planned = {};
   v.days.forEach(d => d.lineup.forEach(id => { (planned[id] = planned[id] || new Set()).add(d.date); }));
   const played = curPlan().played || {};
@@ -4711,8 +4727,8 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
   // (30 nov) uma lista só, mais leve: sem os totais de usos nem a vista "valor por dia" (a cor das bolinhas já diz o peso)
   ctx.mdOf = new Map(r.model.days.map(m => [m.day.date, m])); ctx.size = ((r.model.days[0] || {}).size) || 5;
   // (2 dez) volta a «Tabela» (o Pedro fazia a equipa por aí): todos os nomes e a % do alvo que fazem em cada dia
-  const tab3 = S.plView.mode === 'valor';
-  body.innerHTML = accSwitch() + '<div class="card"><div class="seg pl-seg" role="group" aria-label="How to view the roster">' + [['plano', 'List'], ['valor', 'Table']].map(([k, l]) => '<button type="button" data-action="pl-view" data-v="' + k + '" aria-pressed="' + (tab3 === (k === 'valor')) + '">' + l + '</button>').join('') + '</div>' + (tab3 ? plHeatHtml(ctx) : plListHtml(ctx)) + '</div>';
+  Object.assign(ctx, o);
+  return tab3 ? plHeatHtml(ctx) : plListHtml(ctx);
 }
 // ---- Plantel: duas maneiras de ver (plano por dia, com as médias de cada jogador; valor por dia) ----
 S.plView = { mode: 'plano', sort: 'dia', filter: 'peso', day: '' };
@@ -4808,8 +4824,8 @@ function plListHtml(ctx) {
       '<div class="pl-uses' + (none ? ' none' : full ? ' full' : '') + '"><b class="num">' + (f.uses >= UNL - 30 ? '∞' : f.uses) + '</b><span>' + (f.uses === 1 ? 'use' : 'uses') + '</span>' + (f.plan ? '' : '<small>not in the plan</small>') + '</div>' +
       plDays(ctx, p) + '</button></li>';
   }).join('');
-  return plToolbar(counts, fk, true) + '<ul class="list pl-list">' + (items || '<li class="row small muted">No player with this filter.</li>') + '</ul>' +
-    '<div class="legend"><span><i class="ls s-on w3"></i>in the plan (darker = weighs more)</span><span><i class="ls s-u"></i>used</span>' + (S.multi ? '<span><i class="ls s-ot"></i>other account</span>' : '') + '</div>';
+  return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<ul class="list pl-list">' + (items || '<li class="row small muted">No player with this filter.</li>') + '</ul>' +
+    (ctx.noLegend ? '' : '<div class="legend"><span><i class="ls s-on w3"></i>in the plan (darker = weighs more)</span><span><i class="ls s-u"></i>used</span>' + (S.multi ? '<span><i class="ls s-ot"></i>other account</span>' : '') + '</div>');
 }
 // valor por dia: quanto do alvo de cada dia o jogador faz sozinho (mapa de calor); contorno = no plano
 function plHeatHtml(ctx) {
@@ -4831,8 +4847,8 @@ function plHeatHtml(ctx) {
     }).join('');
     return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num">' + f.uses + 'u</small></span>' + cells + '</button>';
   }).join('');
-  return plToolbar(counts, fk, true) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">No player found.</div>') + '</div></div>' +
-    '<div class="legend"><span>% of the day’s target he makes alone (' + Math.round(par * 100) + '% = one player’s share)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> in the plan</span><span><i class="dot used"></i>already used</span><span>Nu = uses left</span></div>';
+  return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">No player found.</div>') + '</div></div>' +
+    (ctx.noLegend ? '' : '<div class="legend"><span>% of the day’s target he makes alone (' + Math.round(par * 100) + '% = one player’s share)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> in the plan</span><span><i class="dot used"></i>already used</span><span>Nu = uses left</span></div>');
 }
 // jogadores do plantel que estão no relatório de lesões
 // ---- cores das equipas (pontinho ao lado da sigla) ----
@@ -8504,7 +8520,8 @@ document.addEventListener('click', async e => {
     case 'lu-player': playerSheet(id, date, () => lineupSheet(date)); break;
     case 'set-status': setStatus(id, b.dataset.status); rosterSheet(id); break;
     case 'uses': changeUses(id, +b.dataset.d, b.dataset.acc); break;
-    case 'acc': S.acc = b.dataset.acc; S.accPicked = true; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; render(); break;
+    case 'acc-all': S.plAll = true; render(); break;
+    case 'acc': S.acc = b.dataset.acc; S.accPicked = true; S.plAll = false; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; render(); break;
     case 'remove-player': delete S.mine.roster[id]; closeSheet(); schedule(); saveMine(); toast('Removed from the roster.'); break;
     case 'result-sheet': {
       const day = S.days.find(x => x.date === date), pl = ((curPlan().played || {})[date]) || {}, done = !!pl.done;

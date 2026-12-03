@@ -489,6 +489,14 @@ with sync_playwright() as pw:
         pg.locator('#plSub .pl-card[data-id="' + both + '"]').click(); pg.wait_for_timeout(300)
         print('C Moments nas duas contas (' + both + '):', pg.locator('#sheetPanel .note').first.inner_text().replace('\n', ' | ')[:300] if pg.locator('#sheetPanel .note').count() else '-', '· usos por conta:', ' / '.join(pg.locator('#sheetPanel .stepper .v, #sheetPanel [data-action="uses"] ~ .v').all_inner_texts())[:80])
         pg.click('#sheetPanel button[data-action="close-sheet"]')
+    # «Todas» (3 dez): as duas contas uma por baixo da outra, com o menu e o filtro só uma vez; tocar numa conta volta a ela
+    pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
+    pg.click('#plBody button[data-action="acc-all"]'); pg.wait_for_timeout(600)
+    hh_ = pg.locator('#plBody .pl-acch').all_inner_texts(); nc_ = pg.locator('#plBody .pl-card').count()
+    print('C plantel todas as contas:', hh_, nc_, 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(hh_) == 2 and nc_ >= 6 and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
+    pg.locator('#plBody button[data-action="acc"]').first.click(); pg.wait_for_timeout(500)
+    print('C plantel volta a uma conta:', pg.locator('#plBody .pl-acch').count(), '· ok' if pg.locator('#plBody .pl-acch').count() == 0 and pg.locator('#plBody .pl-card').count() else '· ERRO')
+    pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
     one = pg.evaluate('(() => { const col = __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players; return Object.keys(__FAKE_DB.tables.user_runs[0].roster).find(id => !col[id]); })()')
     if one:
         pg.locator('#plSub .pl-card[data-id="' + one + '"]').click(); pg.wait_for_timeout(300)
