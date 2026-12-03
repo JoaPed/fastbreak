@@ -1549,6 +1549,21 @@ with sync_playwright() as pw:
         lv0 = json.loads(store(p0, '((__FAKE_DB.tables.user_runs[0].plan.live || {})["%s"] || {}).lineup || []' % d1))
         print('M0 ao vivo segue o lineup fixo:', sorted(lv0) == sorted(held0), '· ok' if sorted(lv0) == sorted(held0) else '· ERRO', lv0, held0)
         p0.close()
+        # M0b (3 dez, o caso do João): sem lineup fixo nessa conta, com alguém do lineup fora no relatório; o ao vivo segue
+        # o da última previsão antes do 1.º jogo (não um calculado já com os jogos a decorrer) e o suplente escolhido
+        db0b = json.loads(json.dumps(dbm)); P0b = db0b['tables']['user_runs'][0]['plan']; P0b.pop('hold', None); P0b.pop('lhist', None)
+        bn0 = next((pid for pid in list(roster['players'])[:16] if pid not in held0 and roster['players'][pid].get('team') in teams_d1), None)
+        P0b['proj'] = {d1: {'P': 0.6, 'lineup': held0, 'o': [], 'pl': {}, 'at': '2026-10-20T18:30:00Z'}}; P0b['bench'] = {d1: bn0}
+        db0b['tables']['injuries'] = [{'id': held0[0], 'name': held0[0], 'team': '', 'status': 'out', 'label': 'Out', 'detail': 'Ankle', 'comment': '', 'return_date': None, 'updated_at': '2026-10-20T18:40:00Z'}]
+        p0 = new_page(b, db0b); p0.clock.set_fixed_time('2026-10-20T20:10:00Z')
+        p0.goto('https://site.test/'); p0.wait_for_timeout(500)
+        p0.fill('#auEmail', 'eu@x.pt'); p0.fill('#auPass', 'segredo1'); p0.click('#auSubmit'); p0.wait_for_timeout(3500)
+        try: p0.wait_for_function('() => { const l = (__FAKE_DB.tables.user_runs[0].plan || {}).live; return l && l["%s"] && (l["%s"].lineup || []).length; }' % (d1, d1), timeout=15000)
+        except Exception: pass
+        lvb = json.loads(store(p0, '((__FAKE_DB.tables.user_runs[0].plan.live || {})["%s"] || {})' % d1) or '{}')
+        okb = sorted(lvb.get('lineup') or []) == sorted(held0) and lvb.get('bench') == bn0
+        print('M0b ao vivo sem lineup fixo segue a previsão:', lvb.get('lineup'), 'suplente', lvb.get('bench'), '· ok' if okb else '· ERRO', held0, bn0)
+        p0.close()
     else: print('M0 sem jogador para trocar · ERRO')
     dbm['tables']['injuries'] = [{'id': hm1['ids'][1], 'name': hm1['ids'][1], 'team': '', 'status': 'out', 'label': 'Out', 'detail': 'Ankle', 'comment': '', 'return_date': None, 'updated_at': '2026-10-20T14:30:00Z'}]
     pg = m_login(dbm); pg.wait_for_timeout(5000)

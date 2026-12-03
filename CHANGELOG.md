@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-03
 
+- **João** — Ao vivo: sem lineup fixo nessa conta, segue o da última previsão antes do 1.º jogo (e o suplente escolhido), em vez de um lineup refeito já com os jogos a decorrer, que punha quem nunca esteve na equipa.
 - **João** — Plantel: botão «Todas» nas contas, para ver o plantel de todas as contas ao mesmo tempo (uma por baixo da outra, com o mesmo dia e filtro).
 - **João** — Com a app fechada durante os jogos, o dia passa a fechar com o suplente escolhido no lugar de quem não jogou (antes ficava o titular a 0 e contava derrota).
 

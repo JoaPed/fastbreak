@@ -3543,10 +3543,13 @@ function ensureLive() {
     // o que levaste: o lido na blockchain; senão o lineup que estava fixo antes do 1.º jogo (plan.hold); só sem nenhum
     // dos dois o do plano agora (antes ia logo para o do plano agora, que podia já ser outro: o lineup «mudava» a meio)
     const h = pa.hold && pa.hold.d === nd.date && Array.isArray(pa.hold.ids) && pa.hold.ids.length ? pa.hold.ids.slice() : null;
-    const lineup = cur && cur.lineup && cur.lineup.length ? cur.lineup : chainLineupToday(nd.date, k) || h || d0.lineup.slice();
+    // (3 dez) sem lineup fixo: o da última previsão antes do 1.º jogo. O do plano agora é calculado já com os jogos a
+    // decorrer (sabe quem ficou de fora) e punha quem nunca esteve no lineup (o Sharpe do João)
+    const sn = (pa.proj || {})[nd.date], sl = sn && Array.isArray(sn.lineup) && sn.lineup.length ? sn.lineup.slice() : null;
+    const lineup = cur && cur.lineup && cur.lineup.length ? cur.lineup : chainLineupToday(nd.date, k) || h || sl || d0.lineup.slice();
     if (!lineup.length) return;
     // o suplente fica guardado já (depois do 1.º jogo começar deixa de se poder calcular): entra se um titular não jogar
-    const bench = (cur && cur.bench) || liveBench(k, nd.date, lineup);
+    const bench = (cur && cur.bench) || (pa.bench || {})[nd.date] || (sn && sn.bench && !lineup.includes(sn.bench) ? sn.bench : null) || liveBench(k, nd.date, lineup);
     pa.live = Object.assign({}, pa.live || {}, { [nd.date]: Object.assign({}, cur || {}, { active: true, lineup, bench: bench || null, players: (cur && cur.players) || {} }) });
     started = true;
   });
