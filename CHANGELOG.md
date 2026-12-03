@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-03
+
+- **João** — Com a app fechada durante os jogos, o dia passa a fechar com o suplente escolhido no lugar de quem não jogou (antes ficava o titular a 0 e contava derrota).
+
 ## 2026-12-02
 - **João** — Plantel: menu do dia e «Com peso no dia» por defeito (só quem conta nesse dia), «no lineup» em quem o plano põe a jogar, volta a seta da forma; saem os filtros e ordens que não serviam; o dia escolhido deixa de ter contorno laranja (confundia-se com «outra conta»).
 - **Pedro** — Plantel: volta a «Tabela» (botão ao lado de «Lista»): todos os nomes e a % do alvo que o plano prevê para cada um em cada dia; contorno = no plano; as categorias de cada dia vão uma por linha. Procurar um nome mostra-o sempre, mesmo sem peso no dia. A escolha fica guardada no aparelho.

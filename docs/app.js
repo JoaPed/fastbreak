@@ -4347,6 +4347,7 @@ function snapshotProj() {
         pl[p.id] = [inf.map(y => rnd(y.muIf != null ? y.muIf : y.mu)), rnd(Math.sqrt(Math.max(0, x.vIf != null ? x.vIf : x.v || 0))), SRC_CODE[x.src] || '-', x.b2b ? 1 : 0, rnd(x.pPlay != null ? x.pPlay : 1, 2)];
       });
       const snap = { P: rnd(d.P, 3), lineup: d.lineup.slice(), o: md.objs.map((o, k) => Object.assign({ stat: o.stat, T: md.T[k], mu: rnd(d.totals[k].mu), sd: rnd(d.totals[k].sd) }, o.each ? { each: true } : {})), pl };
+      if (di === 0) { const bn = liveBench(a.id, day.date, d.lineup); if (bn) snap.bench = bn; } // o suplente, para o dia fechar certo sem o ao vivo
       const old = (pa.proj || {})[day.date];
       if (old) {
         const strip = x => JSON.stringify(Object.assign({}, x, { at: 0, act: 0 }));
@@ -8235,7 +8236,9 @@ function dayCalc(acc, day, ids0) {
   const ids = ids0 || lineupFor(acc, day.date); if (!ids || !ids.length) return null;
   let vals = ids.map(id => valsFor(acc, day.date, id, objs));
   // titular que não jogou (null) e há suplente guardado: entra o suplente (conta o que ele fez e o uso é dele)
-  const B = (((planOf(acc).live || {})[day.date]) || {}).bench, out = vals.indexOf(null);
+  // (3 dez) com a app fechada durante os jogos não há ao vivo: vale o suplente escolhido (plan.bench) ou o guardado com a
+  // previsão antes do 1.º jogo (o João tinha suplente e o dia fechou sem ele)
+  const pa = planOf(acc), B = (((pa.live || {})[day.date]) || {}).bench || (pa.bench || {})[day.date] || (((pa.proj || {})[day.date]) || {}).bench, out = vals.indexOf(null);
   let ids2 = ids;
   if (out >= 0 && B && !ids.includes(B)) { const vb = valsFor(acc, day.date, B, objs); if (vb === undefined) return null; if (vb) { vals = vals.slice(); vals[out] = vb; ids2 = ids.slice(); ids2[out] = B; } }
   if (vals.some(v => v === undefined)) return null;

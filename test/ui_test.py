@@ -1286,6 +1286,18 @@ with sync_playwright() as pw:
     hb2 = pg.locator('#tab-hoje .hero').first.inner_text().replace('\n', ' | ')
     print('K0b troquei:', lu_b, '·', hb2[:160], '· ok' if 'Lugar do Wembanyama' in sh and lu_b == ['sga', 'brunson', 'jokic', 'cade', 'maxey'] and 'Jokić' in hb2 and 'Towns' not in hb2 else '· ERRO')
     pg.close()
+    # K0c (3 dez, o caso do João): app fechada a noite toda (sem ao vivo); o Wembanyama não jogou e o suplente escolhido
+    # era o KAT: ao abrir de manhã o dia fecha com o KAT no lugar dele (vitória 125/120, sem ele seria derrota 106)
+    plc = {'proj': {d1: {'P': 0.76, 'lineup': lu1, 'o': [{'stat': 'pts', 'T': 120, 'mu': 132, 'sd': 18}], 'pl': {}, 'at': '2026-10-20T18:35:00Z'}}, 'bench': {d1: 'kat'}}
+    pg = new_page(b, k_db(plc, {pid: 1 for pid in lu1 + ['kat']}))
+    pg.route('https://site.api.espn.com/**', k_route({'OKC': [ath('Shai Gilgeous-Alexander', 35)], 'SAS': [ath('Victor Wembanyama', 0, dnp=True)],
+        'NYK': [ath('Jalen Brunson', 21), ath('Karl-Anthony Towns', 19)], 'PHI': [ath('Tyrese Maxey', 28)], 'DET': [ath('Cade Cunningham', 22)]}, []))
+    pg.clock.set_fixed_time('2026-10-21T08:10:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(9000)
+    pc_ = json.loads(store(pg, '__FAKE_DB.tables.user_runs[0].plan.played["%s"] || null' % d1) or 'null') or {}
+    print('K0c suplente sem ao vivo:', pc_.get('result'), pc_.get('lineup'), pc_.get('tot'), '· ok' if pc_.get('result') == 'win' and 'kat' in (pc_.get('lineup') or []) and 'wemby' not in (pc_.get('lineup') or []) and (pc_.get('tot') or [0])[0] == 125 else '· ERRO')
+    pg.close()
     # K1 (o caso do utilizador): dia 1 registado à mão como derrota; o ao vivo só leu o 1.º jogo (Cade) e o Maxey a meio;
     # os outros jogos acabaram com a app fechada. Ao abrir de manhã, lê as fichas que faltam e completa o dia.
     pl1 = {'sga': [[29.5], 7, 'o', 0, 1], 'brunson': [[26.0], 6.8, 'o', 0, 1], 'wemby': [[26.1], 7, 'o', 0, 1], 'cade': [[24.0], 6.5, 'o', 0, 1], 'maxey': [[26.4], 7, 'o', 0, 1], 'kat': [[20.0], 6, 'a', 0, 1], 'lebron': [[21.0], 6, 'a', 1, 1]}
