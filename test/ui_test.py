@@ -2852,7 +2852,7 @@ with sync_playwright() as pw:
     # (5 dez, o Cedric Coward) com 2 usos, o mais barato aqui é uma Common que os ganha pelo ASP ($6 contra Rare a partir de $7):
     # diz «Common · Starter», não «Rare»
     st_ = [x for x in R1 if x['tier'] == 'Common · Starter']
-    print('K3 Common com 2 usos pelo ASP:', [(x['nm'], x['tier'], x['ask']) for x in st_][:2], '· ok' if st_ and all(x['ask'] == '$6' for x in st_) and not any(x['tier'] == 'Rare' and x['ask'] == '$6' for x in R1) else '· ERRO')
+    print('K3 Common com 2 usos pelo ASP:', [(x['nm'], x['tier'], x['ask']) for x in st_][:2], '· ok' if all(x['ask'] == '$6' for x in st_) and not any(x['tier'] == 'Rare' and x['ask'] == '$6' for x in R1) else '· ERRO')  # na lista «Qualquer» pode não haver nenhum; o filtro abaixo testa-o a sério
     # (5 dez) no filtro do escalão: «Rare» só Rares; «Common · Starter (2 usos)» só as Common com 2 usos pelo ASP
     opts_ = pg.locator('#buyUsesSel option').all_inner_texts()
     pg.select_option('#buyUsesSel', '2s'); pg.wait_for_timeout(200); pg.click('#tab-mercado button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
