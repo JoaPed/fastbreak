@@ -1193,7 +1193,7 @@ const pxReady = () => pxIndex().size >= 50;
 const pxUses = () => { let n = 0; for (const x of pxIndex().values()) if (x.u && ++n >= 20) return true; return false; };
 // as ofertas já foram lidas (leitor v35)? Sem elas o custo de uma compra é o preço todo
 const pxOffers = () => { let n = 0; for (const x of pxIndex().values()) if (x.c.length >= 6 && ++n >= 20) return true; return false; };
-const buyable = (id, U) => { const p = mktOf(id, U); return !!(p && p.ask != null); };
+const buyable = (id, U) => { const p = mktOf(id, U, U === 2 ? BUY_SRC : null); return !!(p && p.ask != null); };
 const pxCol = uses => (uses >= 4 ? 2 : uses >= 2 ? 1 : 0);
 // os jogadores a ler: sempre todos os que podem aparecer nas compras (os da NBA com médias), primeiro o teu plantel
 // e a coleção, as sugestões de compra e os especialistas, depois por minutos
@@ -5056,7 +5056,7 @@ function buyHtml() {
   return buyTipsCard(6) + '<div class="card panel"><h2>Procurar compras ' + helpBtn('comprar') + '</h2>' +
     // o que comprar, o escalão e a ordem em três menus numa linha (como no Plantel)
     '<div class="pl-tools2 buy-tools">' + plSel('buyModeSel', 'O que comprar', [['new', 'Todos'], ['more', 'Reforçar']], B.mode === 'more' ? 'more' : 'new') +
-      plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n)])), String(B.uses || (pxReady() ? 0 : 2))) +
+      plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n)])).concat(pxUses() ? [['2s', 'Common · Starter (2 usos)']] : []).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]) || a[0].length - b[0].length), B.uses === 2 && B.src === 'asp' ? '2s' : String(B.uses || (pxReady() ? 0 : 2))) +
       (pxReady() ? plSel('buySortSel', 'Ordenar as compras', [['value', 'Por dólar'], ['gain', 'Mais ganho']], B.sort === 'gain' ? 'gain' : 'value') : '') + '</div>' +
     (pxReady() ? ''
       : '<div class="small muted">Sem preços lidos no Top Shot (Ajustes → Admin → Ler no Top Shot → Preços): as compras ficam por ganho, sem contar o preço.</div>') +
@@ -5162,13 +5162,14 @@ const copyHelps = (id, U) => {
 // escalão que mais compensa (precisa dos preços lidos no Top Shot; sem eles, fica o Rare).
 // sort: 'value' = ganho na run por dólar (o que mais rende por cada dólar gasto) · 'gain' = o que mais sobe a run
 let BUY_TIERS = [1, 2, 4]; // com os preços pelos usos (leitor v39) entra também o de 3 usos
-const askOf = (id, u) => { const p = mktOf(id, u); return p && p.ask != null ? +p.ask : null; };
+let BUY_SRC = null; // 'tier' | 'asp' | null: de onde vêm os usos dos Moments que as compras procuram (só 2 usos)
+const askOf = (id, u) => { const p = mktOf(id, u, u === 2 ? BUY_SRC : null); return p && p.ask != null ? +p.ask : null; };
 // Custo real de comprar para a run: paga-se o mais barato à venda e, no fim, revende-se à oferta mais alta dessa
 // edição (menos a comissão de venda). Sem oferta lida conta o preço todo. É uma estimativa: a oferta pode sair.
 // O grupo não revende depois da run: o custo que conta é o preço. (A oferta só aparece na ficha da compra, como
 // informação.) Para voltar a ordenar pelo custo real, pôr BUY_RESALE = true.
 const BUY_RESALE = false;
-const costOf = (id, u) => { const p = mktOf(id, u); if (!p || p.ask == null) return null; return BUY_RESALE && p.offer != null ? Math.max(p.ask - p.offer * (1 - SELL_FEE), p.ask * SELL_FEE) : +p.ask; };
+const costOf = (id, u) => { const p = mktOf(id, u, u === 2 ? BUY_SRC : null); if (!p || p.ask == null) return null; return BUY_RESALE && p.offer != null ? Math.max(p.ask - p.offer * (1 - SELL_FEE), p.ask * SELL_FEE) : +p.ask; };
 // a compra de um Moment de u usos num plantel de ensaio: jogador novo (fica na conta principal), ou mais usos (e mais
 // um Moment) para quem já tens
 // ainda sem jogos na NBA esta época (p. ex. na G League): não se sugere comprar (as médias seriam só da época passada ou de nada)
@@ -5536,8 +5537,8 @@ function buyRow(R, t, i, src) {
   const c = S.players.get(t.id) || {}, own = !!S.mine.roster[t.id], g = usesGain(t.id, t.U);
   // (5 dez) o mais barato com estes usos pode ser uma Common que os ganha pelo ASP (ex.: Starter, $10–$50 = 2 usos): diz o
   // nome da faixa do ASP em vez de «Rare» (o Cedric Coward aparecia como Rare)
-  const mk0 = mktOf(t.id, t.U), band = mk0 && mk0.viaAsp ? (ASP_BANDS.find(b => b[1] === t.U) || [])[2] : null;
-  const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class="tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '"' + (band ? ' title="Common com ASP alto: ' + usesTxt(t.U) + '"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class="badge nth">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class="badge new">Novo</span>') + mktSpan(t.id, t.U);
+  const msrc = t.U === 2 ? BUY_SRC : null, mk0 = mktOf(t.id, t.U, msrc), band = mk0 && mk0.viaAsp ? (ASP_BANDS.find(b => b[1] === t.U) || [])[2] : null;
+  const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class="tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '"' + (band ? ' title="Common com ASP alto: ' + usesTxt(t.U) + '"' : '') + '>' + (band ? (t.U === 2 ? 'Common · ' : '') + band : tn) + '</span>' + (own ? '<span class="badge nth">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class="badge new">Novo</span>') + mktSpan(t.id, t.U, msrc);
   const sub = teamTag(c.team) + (t.days.length ? ' · joga ' + (t.days.length > 1 ? 'os dias ' : 'o dia ') + t.days.join(', ') : '');
   const right = t.byPrize
     ? '<span class="bg-top">' + t.best.p.wins + ' vitórias' + (t.multi ? ' · ' + esc(accLabel(t.best.k)) : '') + '</span><span class="bg-big up">' + pct(t.best.to) + '</span><span class="bg-was"><b class="up">▲ ' + (Math.round(t.best.to * 100) - Math.round(t.best.from * 100)) + '</b> · era ' + pct(t.best.from) + '</span>'
@@ -5613,8 +5614,8 @@ function buyResultsHtml(R) {
       return '<li><b>Dia ' + (z.d.idx + 1) + '</b> · ' + dWeek(z.d.date) + ' ' + dShort(z.d.date) + ' · ' + esc(objsText(day)) + ' — ' + z.acc.map(a => (multi ? esc(accLabel(a.k)) + ' ' : 'vitória ') + (a.P0 != null ? pct(a.P0) + ' → ' : '') + '<b>' + pct(a.P1) + '</b>').join(' · ') + '</li>'; }).join('');
     const tiers = [...new Set(moved.map(m => m.p.wins))];
     const prizeLine = tiers.length ? 'Prémios que mudam: ' + tiers.map(w => w + 'V ' + moved.filter(m => m.p.wins === w).map(m => (multi ? esc(accLabel(m.k)) + ' ' : '') + pct(m.b) + ' → ' + pct(m.a)).join(', ')).join(' · ') + '. ' : '';
-    const mkU = mktOf(id, U), bandU = mkU && mkU.viaAsp ? (ASP_BANDS.find(b => b[1] === U) || [])[2] : null; // Common com ASP alto (ex.: Starter)
-    const tierLab = bandU ? 'Moment Common · ' + bandU + ' (' + usesTxt(U) + ' pelo ASP)' : more ? 'Moment ' + tierName(U) + (usesGain(id, U) ? ', +' + usesTxt(usesGain(id, U)) : ', ' + momentNth(id, U)) : 'Moment ' + tierTxt(U);
+    const mkU = mktOf(id, U, U === 2 ? BUY_SRC : null), bandU = mkU && mkU.viaAsp ? (ASP_BANDS.find(b => b[1] === U) || [])[2] : null; // Common com ASP alto (ex.: Starter)
+    const tierLab = bandU ? 'Moment ' + (U === 2 ? 'Common · ' : '') + bandU + ' (' + usesTxt(U) + ' pelo ASP)' : more ? 'Moment ' + tierName(U) + (usesGain(id, U) ? ', +' + usesTxt(usesGain(id, U)) : ', ' + momentNth(id, U)) : 'Moment ' + tierTxt(U);
     if (R.detail) {
       // folha: cabeçalho, três caixas (prémio, vitórias esperadas, preço), dias novos e prémios que mudam
       const mk = mktOf(id, U);
@@ -6680,25 +6681,26 @@ async function mktLoad(ids) {
   } catch (e) { if (/market_|relation|does not exist|schema cache/i.test(String(e && e.message))) S.mktOff = true; return false; }
 }
 // preço de um jogador num escalão (uses: 1, 2 ou 4): {ask, serial, last, lastAt, n}
-function mktOf(id, uses) {
+function mktOf(id, uses, src) {
   const x = pxOf(id);
-  if (x) { const vt = uses === 3 ? null : x.c[pxCol(uses)], vu = x.u && x.u[Math.min(4, uses) - 1], v = vt != null && (vu == null || vt <= vu) ? vt : vu != null ? vu : vt, o = v === vt && x.c.length >= 6 ? x.c[3 + pxCol(uses)] : null; /* o mais barato com esses usos: pelo escalão ou pelo ASP */ return { viaAsp: v != null && v !== vt, ask: v != null ? v / 100 : null, offer: v != null && o > 0 && o < v ? o / 100 : null, offers: x.c.length >= 6, serial: null, last: null, lastAt: null, n: 0, ts: x.at }; }
+  // src (5 dez, filtro das compras): 'tier' = só pela raridade (ex.: Rare), 'asp' = só pelo ASP (ex.: Common Starter)
+  if (x) { const vt = uses === 3 ? null : x.c[pxCol(uses)], vu0 = x.u && x.u[Math.min(4, uses) - 1], vu = src === 'tier' ? null : vu0, v = src === 'asp' ? (vu0 != null ? vu0 : null) : vt != null && (vu == null || vt <= vu) ? vt : vu != null ? vu : vt, o = v === vt && x.c.length >= 6 ? x.c[3 + pxCol(uses)] : null; /* o mais barato com esses usos: pelo escalão ou pelo ASP */ return { viaAsp: v != null && v !== vt, ask: v != null ? v / 100 : null, offer: v != null && o > 0 && o < v ? o / 100 : null, offers: x.c.length >= 6, serial: null, last: null, lastAt: null, n: 0, ts: x.at }; }
   const m = S.mkt.get(mktKey(id)); if (!m) return null;
   const ts = MKT_TIER[uses] || ['Common', 'Fandom'], a = m.asks.filter(r => ts.includes(r.tier)), sl = m.sales.filter(r => ts.includes(r.tier));
   return { ask: a.length ? +a[0].price : null, serial: a.length ? a[0].serial : null, last: sl.length ? +sl[0].price : null, lastAt: sl.length ? sl[0].sold_at : null, n: sl.length };
 }
 const usd = x => '$' + (x >= 100 || Math.abs(x - Math.round(x)) < 0.005 ? f0(x) : (Math.round(x * 100) / 100).toFixed(2).replace('.', LANG === 'en' ? '.' : ','));
-function mktTxt(id, uses) {
-  const p = mktOf(id, uses);
+function mktTxt(id, uses, src) {
+  const p = mktOf(id, uses, src);
   if (p && p.ask != null) return '<span class="mk-pre">à venda </span>desde <b class="num">' + usd(p.ask) + '</b>';
   if (p && p.ts) return '<span class="muted">nenhum ' + tierName(uses) + ' à venda</span>';
   if (pxMiss(id)) return '<span class="muted">não encontrado no Top Shot</span>';
   return '';
 }
 // marcador que se preenche quando os preços chegam
-function mktSpan(id, uses) { if (S.mktOff && !pxOf(id)) return ''; if (!pxOf(id)) mktNeed([id]); return '<span class="mkt" data-mk="' + esc(id) + '" data-u="' + uses + '">' + mktTxt(id, uses) + '</span>'; }
+function mktSpan(id, uses, src) { if (S.mktOff && !pxOf(id)) return ''; if (!pxOf(id)) mktNeed([id]); return '<span class="mkt" data-mk="' + esc(id) + '" data-u="' + uses + '"' + (src ? ' data-s="' + src + '"' : '') + '>' + mktTxt(id, uses, src) + '</span>'; }
 function mktFill() {
-  document.querySelectorAll('.mkt[data-mk]').forEach(el => { el.innerHTML = mktTxt(el.dataset.mk, +el.dataset.u); });
+  document.querySelectorAll('.mkt[data-mk]').forEach(el => { el.innerHTML = mktTxt(el.dataset.mk, +el.dataset.u, el.dataset.s || null); });
   document.querySelectorAll('.mkt-box[data-mk]').forEach(el => { el.outerHTML = mktBlock(el.dataset.mk); });
 }
 // ficha do jogador: um preço por escalão
@@ -8742,7 +8744,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }
   if (t.id === 'buyModeSel') { S.buy.mode = t.value; S.buy.results = null; renderPlantel(); return; }
-  if (t.id === 'buyUsesSel') { S.buy.uses = +t.value; S.buy.results = null; renderPlantel(); return; }
+  if (t.id === 'buyUsesSel') { S.buy.uses = parseInt(t.value, 10) || 0; S.buy.src = t.value === '2s' ? 'asp' : t.value === '2' && pxUses() ? 'tier' : null; BUY_SRC = S.buy.src; S.buy.results = null; renderPlantel(); return; }
   if (t.id === 'buySortSel') { S.buy.sort = t.value === 'gain' ? 'gain' : 'value'; S.buy.results = null; renderPlantel(); return; } // a ordem muda quem entra na lista
   if (t.id === 'sellTabSel') { S.sellTab = t.value; try { localStorage.setItem('fb-sell-tab', S.sellTab); } catch (e) {} render(); sellFilter(); return; }
   if (t.id === 'sellSortSel') { S.sellSort = t.value; try { localStorage.setItem('fb-sell-sort', S.sellSort); } catch (e) {} sellFilter(); return; }

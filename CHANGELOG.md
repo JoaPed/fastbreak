@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-05
 
+- **João** — Compras: o filtro do escalão ganha «Common · Starter (2 usos)» (Commons com 2 usos pelo ASP) e «Rare» passa a ser só Rares; com 3 usos pelo ASP aparece «All-Star».
 - **João** — Classificação do Historic: numa run do Classic que acabou mostra o Historic que se jogou nessas datas (faltava a Run 3).
 - **João** — Caixas de procura: ao tocar numa, sobe para o cimo do ecrã, para os resultados não ficarem escondidos pelo teclado.
 - **João** — Compras: uma Common que tem 2 usos pelo ASP aparece «Common · Starter» (e 3 usos «Common · All-Star»), em vez de «Rare».

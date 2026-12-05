@@ -1,1 +1,17 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "2s",
+  "line": "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n)]))"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "Common · Starter (2 usos)",
+  "line": "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n)]))"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "2s",
+  "line": "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierName(n)]))"
+ }
+]

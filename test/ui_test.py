@@ -2853,6 +2853,15 @@ with sync_playwright() as pw:
     # diz «Common · Starter», não «Rare»
     st_ = [x for x in R1 if x['tier'] == 'Common · Starter']
     print('K3 Common com 2 usos pelo ASP:', [(x['nm'], x['tier'], x['ask']) for x in st_][:2], '· ok' if st_ and all(x['ask'] == '$6' for x in st_) and not any(x['tier'] == 'Rare' and x['ask'] == '$6' for x in R1) else '· ERRO')
+    # (5 dez) no filtro do escalão: «Rare» só Rares; «Common · Starter (2 usos)» só as Common com 2 usos pelo ASP
+    opts_ = pg.locator('#buyUsesSel option').all_inner_texts()
+    pg.select_option('#buyUsesSel', '2s'); pg.wait_for_timeout(200); pg.click('#tab-mercado button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
+    Rs_ = buy_rows()
+    pg.select_option('#buyUsesSel', '2'); pg.wait_for_timeout(200); pg.click('#tab-mercado button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
+    Rr_ = buy_rows()
+    print('K3 filtro Starter / Rare:', opts_, [(x['tier'], x['ask']) for x in Rs_][:2], [(x['tier'], x['ask']) for x in Rr_][:2],
+          '· ok' if 'Common · Starter (2 usos)' in opts_ and Rs_ and all(x['tier'] == 'Common · Starter' for x in Rs_) and Rr_ and all(x['tier'] == 'Rare' and _num(x['ask']) >= 7 for x in Rr_) else '· ERRO')
+    pg.select_option('#buyUsesSel', '0'); pg.wait_for_timeout(200); pg.click('#tab-mercado button[data-action="buy-run"]'); pg.wait_for_selector('#buyOut .buy-row, #buyOut .note', timeout=30000); pg.wait_for_timeout(300)
     # "Mais ganho": a lista pede-se outra vez e vem por ordem do que a run sobe
     pg.select_option('#buySortSel', 'gain'); pg.wait_for_timeout(300)
     cleared = pg.locator('#buyOut .buy-row').count() == 0
