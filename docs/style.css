@@ -1628,3 +1628,7 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .pk-dd-o { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .pk-dd-o input { width: 18px; height: 18px; accent-color: var(--accent, #7c8cff); }
 .pk-dd-x { margin: 4px 4px 2px; }
+/* (3 dez) caixas de procura: sobem para o cimo (abaixo das abas fixas) e há espaço em baixo para isso enquanto se escreve */
+input[type="search"] { scroll-margin-top: 64px; }
+.sheet-panel input[type="search"] { scroll-margin-top: 12px; }
+body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }

@@ -2977,7 +2977,9 @@
    "const tn = tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (TIER_CLS[tn] || 'r') + '\">' + tn + '</span>' + (own ? '<span class=\"badge nth\">'": "uses",
    "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "uses",
    "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "uses",
-   "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false
+   "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false,
+   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ASP alto: ' + usesTxt(t.U) + '\"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class=\"badge nth\">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class=\"badge new\">Novo</span>') + mktSpan(t.id, t.U);": "uses",
+   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "uses"
   }
  },
  "uso": {
@@ -3019,7 +3021,9 @@
    "$('buyOut').innerHTML = '<div class=\"note info\">' + (S.multi ? 'Já tens ' + plural(nc, 'Moment', 'Moments') + ' de ' + esc(nameOf(onlyId)) + ', tantos como as c": "use",
    "const tn = tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (TIER_CLS[tn] || 'r') + '\">' + tn + '</span>' + (own ? '<span class=\"badge nth\">'": "use",
    "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "use",
-   "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "use"
+   "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "use",
+   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ASP alto: ' + usesTxt(t.U) + '\"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class=\"badge nth\">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class=\"badge new\">Novo</span>') + mktSpan(t.id, t.U);": "use",
+   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "use"
   }
  },
  "derrota": {
@@ -3982,5 +3986,9 @@
  "Chance de Rare": "Rare odds",
  "Chance de Legendary": "Legendary odds",
  "Rares por abrir": "Rares left",
- "Legendaries por abrir": "Legendaries left"
+ "Legendaries por abrir": "Legendaries left",
+ " title=\"Common com ASP alto: ": " title=\"Common with a high ASP: ",
+ "Common · ": null,
+ "Moment Common · ": null,
+ " pelo ASP)": " from the ASP)"
 }

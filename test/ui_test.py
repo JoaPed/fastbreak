@@ -960,6 +960,12 @@ with sync_playwright() as pw:
     pg.fill('#injSearch', 'shai'); pg.wait_for_timeout(200)
     vis_ = [x for x in pg.locator('#plSub .inj-f > li[data-n]:visible .nm').all_inner_texts()]
     pg.fill('#injSearch', ''); pg.wait_for_timeout(200)
+    # (3 dez) ao tocar na procura, a caixa sobe para o cimo do ecrã (com o teclado, os resultados ficavam escondidos)
+    pg.evaluate('document.activeElement.blur(); window.scrollTo(0, 0)'); pg.wait_for_timeout(400); y0_ = pg.locator('#injSearch').bounding_box()['y']
+    pg.click('#injSearch'); pg.wait_for_timeout(900); y1_ = pg.locator('#injSearch').bounding_box()['y']; kb_ = pg.evaluate('document.body.classList.contains("kb-search")')
+    pg.evaluate('document.activeElement.blur()'); pg.wait_for_timeout(400); kb2_ = pg.evaluate('document.body.classList.contains("kb-search")')
+    print('E procura sobe para o cimo:', round(y0_), '→', round(y1_), kb_, kb2_, '· ok' if (y0_ <= 90 or 40 <= y1_ <= 90) and kb_ and not kb2_ else '· ERRO')
+    pg.evaluate('window.scrollTo(0, 0)')
     hoje_ = pg.locator('#plSub #injMine').inner_text() if pg.locator('#plSub #injMine').count() else ''
     hs_ = [h.lower() for h in pg.locator('#plSub .inj-sec h3').all_inner_texts()]
     ordem_ = [k for k, h in enumerate(hs_) if 'especialistas' in h] + [k for k, h in enumerate(hs_) if 'resto da run' in h]
@@ -2078,6 +2084,27 @@ with sync_playwright() as pw:
     print('O4 classificação por runs:', runs4, on4, '|', heads4[:4], '|', rows4[:1], rows4[-1:], '| lineups:', lus4, '| Historic:', h4, '| Run 2:', cur4[:40],
           '· ok' if runs4 == ['Run 2 · atual', 'Run 1'] and on4 == 'run-1' and heads4[:4] == ['Conta', 'Run', 'Dia 1 ›', 'Dia 2'] and rows4[0].startswith('João tu 8.º · 11 ✓ · $100 3.º +$50') and rows4[-1].endswith('$212') and lus4 == 'Lineups do dia 1' and h4 == ['João', 'Rui'] and ('Run 2' in cur4 or 'ainda não lidos' in cur4) else '· ERRO')
     pg.close()
+    # O4c (3 dez, faltava a Run 3 do Historic): os resumos da Run 1 do Classic já trazem o Historic seguinte (publicados
+    # depois de ele começar) e o da Run 1 está nos resumos da run atual: a Run 1 mostra o Historic que se jogou nesses dias
+    dbq = json.loads(json.dumps(dbg)); Tq = dbq['tables']
+    HN = json.loads(json.dumps(HO)); HN['run'] = {'id': 'run-fb-historic-2026-11-03', 'name': 'HISTORIC - RUN 2 - 2026-27 SEASON'}; HN['at'] = '2026-11-04T09:00:00Z'
+    for d_ in HN['days']:
+        d_['id'] = d_['id'].replace('10-20', '11-03'); d_['locks'] = (_dt.datetime.fromisoformat(d_['locks'].replace('Z', '+00:00')) + _dt.timedelta(days=14)).isoformat().replace('+00:00', 'Z')
+        if d_.get('mine'): d_['mine'] = {AE: {'rank': 77, 'score': 200, 'lu': []}}
+    Tq['summaries'] = [s_ for s_ in Tq['summaries'] if s_['run_id'] != 'run-1'] + [{'user_id': 'u-eu', 'run_id': 'run-1', 'wins': 11, 'losses': 2, 'share': {'ranks': rk1, 'hist': HN}},
+        {'user_id': 'u-amigo', 'run_id': 'run-2', 'wins': 1, 'losses': 0, 'share': {'hist': HO}}]
+    pg = new_page(b, dbq); pg.clock.set_fixed_time('2026-11-04T14:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#t-grupo'); pg.wait_for_timeout(800)
+    pg.select_option('#gcRunSel', 'run-1'); pg.wait_for_timeout(600)
+    pg.click('#tab-grupo button[data-action="gc-mode"][data-v="historic"]'); pg.wait_for_timeout(800)
+    h4c = pg.locator('#tab-grupo .gc tbody tr:not(.tot) td.who2 b').all_inner_texts()
+    c4c = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text().replace('\n', ' ') if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
+    print('O4c Historic da run que acabou (o dessas datas):', h4c, c4c, '· ok' if h4c == ['João', 'Rui'] and c4c.startswith('3.º') else '· ERRO')
+    pg.click('#tab-grupo button[data-action="gc-mode"][data-v="classic"]'); pg.wait_for_timeout(300)
+    pg.close()
     # O4b: a run acabou e a leitura nova já não traz os prémios da run (o Top Shot deixa de os mostrar): ficam os da
     # leitura anterior (aqui, a de outro membro do grupo)
     dbp = json.loads(json.dumps(dbg)); Tp = dbp['tables']
@@ -2821,7 +2848,11 @@ with sync_playwright() as pw:
     _num = lambda t: float(_re.search(r'(\d+(?:,\d+)?)', t).group(1).replace(',', '.')) if t and _re.search(r'\d', t) else None
     buy_rows = lambda: pg.evaluate('''() => [...document.querySelectorAll('#buyOut .card:not(.buy-cart) .buy-row')].map(r => ({ nm: (r.querySelector('.nm') || {}).textContent, tier: (r.querySelector('.tpill') || {}).textContent, ask: (r.querySelector('.mkt b') || {}).textContent || '', per: (r.querySelector('.buy-per') || {}).textContent || '', up: ((r.querySelector('.bg') || {}).textContent.match(/▲\s*([\d,]+)/) || [])[1] || '' }))''')
     R1 = buy_rows(); pers = [_num(x['per']) for x in R1 if x['per']]
-    print('K3 compras por valor:', [(x['nm'], x['tier'], x['ask'], x['per']) for x in R1][:3], '| ok:', len(R1) >= 3 and all(x['tier'] in ('Common', 'Rare', 'All-Star', 'Legendary') and x['ask'].startswith('$') for x in R1) and len(pers) >= 2 and pers == sorted(pers, reverse=True) and pg.locator('#buyUsesSel').input_value() == '0' or ('ERRO', R1))
+    print('K3 compras por valor:', [(x['nm'], x['tier'], x['ask'], x['per']) for x in R1][:3], '| ok:', len(R1) >= 3 and all((x['tier'] in ('Common', 'Rare', 'All-Star', 'Legendary') or x['tier'].startswith('Common · ')) and x['ask'].startswith('$') for x in R1) and len(pers) >= 2 and pers == sorted(pers, reverse=True) and pg.locator('#buyUsesSel').input_value() == '0' or ('ERRO', R1))
+    # (5 dez, o Cedric Coward) com 2 usos, o mais barato aqui é uma Common que os ganha pelo ASP ($6 contra Rare a partir de $7):
+    # diz «Common · Starter», não «Rare»
+    st_ = [x for x in R1 if x['tier'] == 'Common · Starter']
+    print('K3 Common com 2 usos pelo ASP:', [(x['nm'], x['tier'], x['ask']) for x in st_][:2], '· ok' if st_ and all(x['ask'] == '$6' for x in st_) and not any(x['tier'] == 'Rare' and x['ask'] == '$6' for x in R1) else '· ERRO')
     # "Mais ganho": a lista pede-se outra vez e vem por ordem do que a run sobe
     pg.select_option('#buySortSel', 'gain'); pg.wait_for_timeout(300)
     cleared = pg.locator('#buyOut .buy-row').count() == 0

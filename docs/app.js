@@ -5534,7 +5534,10 @@ function perUsdTxt(t) {
 // e por baixo quanto sobe e quanto era. Tocar abre os detalhes.
 function buyRow(R, t, i, src) {
   const c = S.players.get(t.id) || {}, own = !!S.mine.roster[t.id], g = usesGain(t.id, t.U);
-  const tn = tierName(t.U), pu = perUsdTxt(t), badge = '<span class="tpill t-' + (TIER_CLS[tn] || 'r') + '">' + tn + '</span>' + (own ? '<span class="badge nth">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class="badge new">Novo</span>') + mktSpan(t.id, t.U);
+  // (5 dez) o mais barato com estes usos pode ser uma Common que os ganha pelo ASP (ex.: Starter, $10–$50 = 2 usos): diz o
+  // nome da faixa do ASP em vez de «Rare» (o Cedric Coward aparecia como Rare)
+  const mk0 = mktOf(t.id, t.U), band = mk0 && mk0.viaAsp ? (ASP_BANDS.find(b => b[1] === t.U) || [])[2] : null;
+  const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class="tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '"' + (band ? ' title="Common com ASP alto: ' + usesTxt(t.U) + '"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class="badge nth">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class="badge new">Novo</span>') + mktSpan(t.id, t.U);
   const sub = teamTag(c.team) + (t.days.length ? ' · joga ' + (t.days.length > 1 ? 'os dias ' : 'o dia ') + t.days.join(', ') : '');
   const right = t.byPrize
     ? '<span class="bg-top">' + t.best.p.wins + ' vitórias' + (t.multi ? ' · ' + esc(accLabel(t.best.k)) : '') + '</span><span class="bg-big up">' + pct(t.best.to) + '</span><span class="bg-was"><b class="up">▲ ' + (Math.round(t.best.to * 100) - Math.round(t.best.from * 100)) + '</b> · era ' + pct(t.best.from) + '</span>'
@@ -5610,7 +5613,8 @@ function buyResultsHtml(R) {
       return '<li><b>Dia ' + (z.d.idx + 1) + '</b> · ' + dWeek(z.d.date) + ' ' + dShort(z.d.date) + ' · ' + esc(objsText(day)) + ' — ' + z.acc.map(a => (multi ? esc(accLabel(a.k)) + ' ' : 'vitória ') + (a.P0 != null ? pct(a.P0) + ' → ' : '') + '<b>' + pct(a.P1) + '</b>').join(' · ') + '</li>'; }).join('');
     const tiers = [...new Set(moved.map(m => m.p.wins))];
     const prizeLine = tiers.length ? 'Prémios que mudam: ' + tiers.map(w => w + 'V ' + moved.filter(m => m.p.wins === w).map(m => (multi ? esc(accLabel(m.k)) + ' ' : '') + pct(m.b) + ' → ' + pct(m.a)).join(', ')).join(' · ') + '. ' : '';
-    const tierLab = more ? 'Moment ' + tierName(U) + (usesGain(id, U) ? ', +' + usesTxt(usesGain(id, U)) : ', ' + momentNth(id, U)) : 'Moment ' + tierTxt(U);
+    const mkU = mktOf(id, U), bandU = mkU && mkU.viaAsp ? (ASP_BANDS.find(b => b[1] === U) || [])[2] : null; // Common com ASP alto (ex.: Starter)
+    const tierLab = bandU ? 'Moment Common · ' + bandU + ' (' + usesTxt(U) + ' pelo ASP)' : more ? 'Moment ' + tierName(U) + (usesGain(id, U) ? ', +' + usesTxt(usesGain(id, U)) : ', ' + momentNth(id, U)) : 'Moment ' + tierTxt(U);
     if (R.detail) {
       // folha: cabeçalho, três caixas (prémio, vitórias esperadas, preço), dias novos e prémios que mudam
       const mk = mktOf(id, U);
@@ -5791,9 +5795,19 @@ function emprestimosHtml() {
 // ---- Classificação do Historic: o lugar de cada conta do grupo em cada dia (lido no Top Shot com o Historic) ----
 // dias do documento mais recente; os lugares juntam as leituras de todos (a mais recente primeiro). "_me" é o lineup de
 // quem leu (sem endereço): fica pela conta principal dessa pessoa
-function histGroupDays(past) {
-  const docs = (past ? [] : [S.histMine && S.session ? { h: S.histMine, uid: S.session.user.id } : null]).concat((past || (S.group || {}).summaries || []).map(x => x.share && x.share.hist ? { h: x.share.hist, uid: x.user_id } : null))
+function histGroupDays(past, pdays) {
+  const toDocs = L => (L || []).map(x => x.share && x.share.hist ? { h: x.share.hist, uid: x.user_id } : null);
+  let docs = (past ? [] : [S.histMine && S.session ? { h: S.histMine, uid: S.session.user.id } : null]).concat(toDocs(past || (S.group || {}).summaries))
     .filter(z => z && z.h.at && Array.isArray(z.h.days)).sort((p, q) => String(q.h.at).localeCompare(String(p.h.at)));
+  // (3 dez) run do Classic que acabou: o Historic que se jogou nesses dias. Os resumos dessa run podem já trazer o Historic
+  // seguinte (publicados depois de ele começar) e o anterior pode estar nos resumos da run atual: junta os dois e escolhe a
+  // run do Historic com mais dias dentro das datas da run do Classic (faltava a Run 3 do Historic)
+  if (past && pdays && pdays.length) {
+    const from = pdays[0].date, to = pdays[pdays.length - 1].date, all = docs.concat(toDocs((S.group || {}).summaries).filter(z => z && z.h.at && Array.isArray(z.h.days)));
+    const score = {}; all.forEach(({ h }) => { const id = (h.run || {}).id || '?'; const n = h.days.filter(d => { const t = d.locks ? etDateOf(d.locks) : null; return t && t >= from && t <= to; }).length; score[id] = Math.max(score[id] || 0, n); });
+    const best = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+    if (best && score[best] > 0) docs = all.filter(({ h }) => ((h.run || {}).id || '?') === best).sort((p, q) => String(q.h.at).localeCompare(String(p.h.at)));
+  }
   if (!docs.length) return null;
   const H = docs[0].h, by = new Map(H.days.map(d => [d.id, Object.assign({}, d, { mine: {}, no: new Set() })]));
   docs.forEach(({ h, uid }) => h.days.forEach(d => {
@@ -5833,8 +5847,8 @@ function proClassifHtml() {
     '<div class="gc-wrap"><table class="gc gc-run"><thead>' + head + '</thead><tbody>' + (rows || '<tr><td class="muted small">Ainda não há membros.</td></tr>') + totRow + '</tbody></table></div></div>' +
     '<div class="foot" style="padding:0;border:0;grid-template-columns:1fr"><button class="btn" type="button" data-action="group-refresh">Atualizar</button></div>';
 }
-function histClassifHtml(past) {
-  const G = histGroupDays(past), money = c => usd(c / 100);
+function histClassifHtml(past, pdays) {
+  const G = histGroupDays(past, pdays), money = c => usd(c / 100);
   if (!G || !G.days.length) return '<div class="card"><div class="list-head"><h2>Classificação do Historic</h2></div><div class="pad small muted">Ainda não há lugares do Historic: aparecem depois de se ler o Historic no Top Shot.</div></div>';
   const days = G.days;
   const people = groupEntries().map(x => {
@@ -5961,7 +5975,7 @@ function renderGrupo() {
     if (!P) loadPastSums(gr);
     el.innerHTML = subBar('grupo') + bar + (!P || P === 'loading' ? '<div class="card"><div class="pad small muted" id="gcProg" role="status">A carregar a ' + esc(runShort(prun)) + '…</div></div>'
       : P.err ? '<div class="card"><div class="pad small muted">Não deu para ler a ' + esc(runShort(prun)) + ': ' + esc(P.err) + '</div></div>'
-      : gcMode() === 'historic' ? histClassifHtml(P.sums) : pastClassicHtml(prun, P));
+      : gcMode() === 'historic' ? histClassifHtml(P.sums, P.days) : pastClassicHtml(prun, P));
     return;
   }
   if (gcMode() === 'historic') { el.innerHTML = subBar('grupo') + bar + histClassifHtml(); return; }
@@ -6668,7 +6682,7 @@ async function mktLoad(ids) {
 // preço de um jogador num escalão (uses: 1, 2 ou 4): {ask, serial, last, lastAt, n}
 function mktOf(id, uses) {
   const x = pxOf(id);
-  if (x) { const vt = uses === 3 ? null : x.c[pxCol(uses)], vu = x.u && x.u[Math.min(4, uses) - 1], v = vt != null && (vu == null || vt <= vu) ? vt : vu != null ? vu : vt, o = v === vt && x.c.length >= 6 ? x.c[3 + pxCol(uses)] : null; /* o mais barato com esses usos: pelo escalão ou pelo ASP */ return { ask: v != null ? v / 100 : null, offer: v != null && o > 0 && o < v ? o / 100 : null, offers: x.c.length >= 6, serial: null, last: null, lastAt: null, n: 0, ts: x.at }; }
+  if (x) { const vt = uses === 3 ? null : x.c[pxCol(uses)], vu = x.u && x.u[Math.min(4, uses) - 1], v = vt != null && (vu == null || vt <= vu) ? vt : vu != null ? vu : vt, o = v === vt && x.c.length >= 6 ? x.c[3 + pxCol(uses)] : null; /* o mais barato com esses usos: pelo escalão ou pelo ASP */ return { viaAsp: v != null && v !== vt, ask: v != null ? v / 100 : null, offer: v != null && o > 0 && o < v ? o / 100 : null, offers: x.c.length >= 6, serial: null, last: null, lastAt: null, n: 0, ts: x.at }; }
   const m = S.mkt.get(mktKey(id)); if (!m) return null;
   const ts = MKT_TIER[uses] || ['Common', 'Fandom'], a = m.asks.filter(r => ts.includes(r.tier)), sl = m.sales.filter(r => ts.includes(r.tier));
   return { ask: a.length ? +a[0].price : null, serial: a.length ? a[0].serial : null, last: sl.length ? +sl[0].price : null, lastAt: sl.length ? sl[0].sold_at : null, n: sl.length };
@@ -8854,3 +8868,19 @@ setInterval(() => {
 // (3 dez) a lista com caixas do tipo de pack: lembra-se se está aberta (para não fechar a cada caixa) e fecha ao tocar fora
 document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('pk-dd')) S.pkDdOpen = e.target.open; }, true);
 document.addEventListener('click', e => { if (S.pkDdOpen && !(e.target.closest && e.target.closest('.pk-dd'))) { S.pkDdOpen = false; document.querySelectorAll('.pk-dd[open]').forEach(d => { d.open = false; }); } });
+
+// (3 dez) a procurar com o teclado aberto, os resultados ficavam por baixo do teclado (pedido do João): ao tocar numa caixa
+// de procura, ela sobe para o cimo do ecrã (com espaço em baixo para poder subir mesmo com poucos resultados)
+const isSearchBox = t => !!(t && t.tagName === 'INPUT' && t.type === 'search');
+function searchToTop(t) {
+  // a lista pode ter sido desenhada de novo entretanto (outra caixa com o mesmo id e o foco): segue a que tem o foco
+  if (!t.isConnected || document.activeElement !== t) t = document.activeElement;
+  if (!isSearchBox(t)) return;
+  const top = t.getBoundingClientRect().top, vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (top > 90 || top < 0 || vh < window.innerHeight * 0.8) t.scrollIntoView({ block: 'start' });
+}
+document.addEventListener('focusin', e => { const t = e.target; if (!isSearchBox(t)) return; document.body.classList.add('kb-search'); setTimeout(() => searchToTop(t), 320); });
+document.addEventListener('click', e => { if (isSearchBox(e.target)) { document.body.classList.add('kb-search'); setTimeout(() => searchToTop(e.target), 320); } }); // já com o foco (o teclado volta a abrir)
+document.addEventListener('focusout', e => { if (isSearchBox(e.target)) setTimeout(() => { if (!isSearchBox(document.activeElement)) document.body.classList.remove('kb-search'); }, 200); });
+// depois de escrever, a lista desenha-se de novo: se a caixa tiver descido para trás do teclado, volta a subir
+document.addEventListener('input', e => { const t = e.target; if (!isSearchBox(t)) return; setTimeout(() => { const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight; if (t.getBoundingClientRect().top > vh * 0.45) searchToTop(t); }, 60); });

@@ -3,6 +3,12 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-05
+
+- **João** — Classificação do Historic: numa run do Classic que acabou mostra o Historic que se jogou nessas datas (faltava a Run 3).
+- **João** — Caixas de procura: ao tocar numa, sobe para o cimo do ecrã, para os resultados não ficarem escondidos pelo teclado.
+- **João** — Compras: uma Common que tem 2 usos pelo ASP aparece «Common · Starter» (e 3 usos «Common · All-Star»), em vez de «Rare».
+
 ## 2026-12-03
 
 - **João** — Packs: o «Tipo» passa a lista com caixas (ex.: NBA + Lendas ao mesmo tempo); a ordem ganha «Chance de Rare», «Chance de Legendary», «Rares por abrir» e «Legendaries por abrir».
