@@ -44,6 +44,9 @@ jobs:
         run: curl -sf --retry 3 https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries | gzip > ml/lesoes.json.gz || rm -f ml/lesoes.json.gz
       - name: Treinar e prever
         run: cd ml && python3 prever.py ../docs/data/ml.json --historico ../hist $([ -s lesoes.json.gz ] && echo --lesoes lesoes.json.gz)
+      # modelo dos jogos (quem ganha e handicap), para a dobradinha: junta-se ao ml-medias.json (6 dez)
+      - name: Modelo dos jogos
+        run: cd ml && python3 equipas.py ../docs/data/ml-medias.json $([ -s lesoes.json.gz ] && echo --lesoes lesoes.json.gz) || echo "modelo dos jogos: falhou"
       - name: Guardar histórico
         if: always()
         run: |

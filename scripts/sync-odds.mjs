@@ -172,9 +172,11 @@ async function dobradinha() {
       const M = JSON.parse(readFileSync(new URL('../docs/data/ml-medias.json', import.meta.url))), D = (M.dias || {})[date];
       if (D) {
         const FBc = createRequire(import.meta.url)('../docs/core.js'), si = s => (M.stats || []).indexOf(s);
-        restore = mlAdjust(legs, l => { const v = l.id && D[l.id]; const i = si(l.stat); return v && i >= 0 && v[i] != null ? v[i] : null; }, s => (FBc.STATS[s] || {}).k || 1);
-        const n = legs.filter(l => l.pm != null).length, out = legs.filter(l => l.mlOut).length;
-        console.log('Modelo (ML) em ' + date + ': ' + n + ' linhas de jogadores vistas, ' + out + ' postas de parte por terem menos valor');
+        // jogos (quem ganha / handicap): pelo modelo dos jogos, chave «FORA@CASA»
+        const J = (M.jogos || {})[date] || {};
+        restore = mlAdjust(legs, l => { const v = l.id && D[l.id]; const i = si(l.stat); return v && i >= 0 && v[i] != null ? v[i] : null; }, s => (FBc.STATS[s] || {}).k || 1, { gameOf: l => J[l.away + '@' + l.home] || null });
+        const n = legs.filter(l => l.pm != null).length, out = legs.filter(l => l.mlOut).length, nj = legs.filter(l => l.pm != null && l.k !== 'pr').length;
+        console.log('Modelo (ML) em ' + date + ': ' + n + ' apostas vistas (' + nj + ' de jogos), ' + out + ' postas de parte por terem menos valor');
       } else console.log('Modelo (ML): sem médias para ' + date);
     } catch (e) { console.log('Modelo (ML): não li as médias (' + String(e.message || e).slice(0, 120) + ')'); }
   }

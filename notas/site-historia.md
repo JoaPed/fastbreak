@@ -277,4 +277,9 @@ ESPN pelas equipas e início a ≤ 90 min. `scripts/tv.mjs` (puro) + `scripts/sy
   modelo em `pm`. Quem ganha e handicap ficam só com as casas.
 - Porquê como filtro e não para escolher: no teste no papel (`ml/apostas.py`) o modelo só ganhou às casas em alguns
   mercados e com margem baixa; serve para não apostar onde ele vê pouco valor.
+- Jogos (quem ganha, handicap): `ml/equipas.py` (tarefa do ML, depois do prever). Força de cada equipa = ridge da
+  diferença de pontos dos jogos antes desse dia (meia-vida 45 dias); por cima, regressão linear com essa previsão,
+  minutos dos habituais em falta e véspera. σ = desvio do erro. P(ganha) = Φ(margem/σ); handicap h: Φ((margem+h)/σ).
+  Guarda: só escreve se nas últimas 4 semanas tiver menor log loss do que só a vantagem de casa. Vai para
+  `ml-medias.json` em `jogos` ({data: {"FORA@CASA": {casa, fora, m, s}}}); `mlTeam` em `scripts/dobra.mjs`.
 

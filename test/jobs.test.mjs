@@ -215,6 +215,12 @@ ok('nomes com e sem acentos ligam ao catálogo', m.players['nikola-jokic'] && m.
   ok('ML: o modelo vê muito menos → fica de fora; vê mais → a hipótese das casas fica', la.mlOut && la.p < 0.6 && !lb.mlOut && lb.p === 0.55 && lb.pm > 0.55 && lc.pm == null && ld.pm == null, [la, lb]);
   rest();
   ok('ML: depois de escolher volta a hipótese das casas', la.p === 0.6 && lb.p === 0.55 && la.pb == null);
+  const { mlTeam } = await import('../scripts/dobra.mjs');
+  const gm = { casa: 'CLE', m: 4, s: 12 }, pCle = mlTeam({ k: 'ml', t: 'CLE' }, gm), pOrl = mlTeam({ k: 'ml', t: 'ORL' }, gm), pSp = mlTeam({ k: 'sp', t: 'CLE', line: -4.5 }, gm);
+  ok('ML jogos: margem +4 (σ 12) → a casa ganha ~63%, fora ~37%, handicap −4,5 ~48%', Math.abs(pCle - 0.6306) < 0.01 && Math.abs(pCle + pOrl - 1) < 1e-6 && Math.abs(pSp - 0.4834) < 0.01, [pCle, pOrl, pSp]);
+  const lt = { k: 'ml', t: 'ORL', home: 'CLE', away: 'ORL', p: 0.45 };
+  mlAdjust([lt], () => null, () => 1, { gameOf: l => (l.away + '@' + l.home === 'ORL@CLE' ? gm : null) });
+  ok('ML jogos: o modelo vê o Orlando bem menos provável → fica de fora', lt.mlOut && Math.abs(lt.pm - 0.369) < 0.01, lt);
   { // x10 do dia: 3 a 6 pernas de jogos (e equipas) diferentes, odd junta entre 9 e 11,5, maior valor esperado
     const T = ['ATL', 'BOS', 'CHI', 'DAL', 'DEN', 'GSW', 'HOU', 'LAL', 'MIA', 'NYK', 'PHX', 'SAS'];
     const legsX = T.flatMap((t, i) => i % 2 ? [] : [{ g: t + '-' + T[i + 1], tm: [t, T[i + 1]], k: 'ml', t, o: 1.5 + i * 0.05, p: 0.66 - i * 0.01 }, { g: t + '-' + T[i + 1], tm: [t, T[i + 1]], k: 'pr', o: 1.9, p: 0.55 }]);

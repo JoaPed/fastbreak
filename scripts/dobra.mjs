@@ -160,11 +160,19 @@ export function mlOver(mu, k, line) {
 }
 // junta a opinião do modelo às pernas: só puxa para baixo (quando o modelo vê menos hipótese do que as casas) e tira as
 // pernas em que vê 5% ou mais a menos. Devolve uma função que repõe a hipótese das casas depois de escolher.
-export function mlAdjust(legs, muOf, kOf, { cut = 0.05 } = {}) {
+// quem ganha / handicap pelo modelo dos jogos (ml/equipas.py): g = { casa, m: margem prevista da casa, s: σ }
+const erf = x => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+export const phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+export function mlTeam(leg, g) {
+  if (!g || !(g.s > 0) || !isFinite(g.m) || (leg.k !== 'ml' && leg.k !== 'sp')) return null;
+  const mt = leg.t === g.casa ? g.m : -g.m; // margem prevista da equipa da aposta
+  return phi((mt + (leg.k === 'sp' ? +leg.line : 0)) / g.s);
+}
+export function mlAdjust(legs, muOf, kOf, { cut = 0.05, gameOf = () => null } = {}) {
   const touched = [];
   for (const l of legs) {
-    if (l.k !== 'pr') continue;
-    const mu = muOf(l), pm = mu == null ? null : mlOver(mu, kOf(l.stat), l.line);
+    if (l.k !== 'pr' && l.k !== 'ml' && l.k !== 'sp') continue;
+    const mu = l.k === 'pr' ? muOf(l) : null, pm = l.k === 'pr' ? (mu == null ? null : mlOver(mu, kOf(l.stat), l.line)) : mlTeam(l, gameOf(l));
     if (pm == null) continue;
     l.pm = Math.round(pm * 1000) / 1000; l.pb = l.p; touched.push(l);
     if (pm < l.p - cut) l.mlOut = true;
