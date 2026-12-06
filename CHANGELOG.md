@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-06
 
+- **João** — A conta principal passa a aparecer com o nome do Top Shot (em vez de «Main»/«Principal»); no A fazer, cada grupo de envios tem «Copiar nome» com o nome da conta que recebe.
 - **João** — Dobradinha (a partir de 7 dez): o modelo passa a prever também quem ganha e por quanto (moneyline e handicap) e tira as apostas de jogos em que vê menos hipótese do que as casas.
 - **João** — Dobradinha e x10: a hipótese de cada aposta passa a ser a das casas (sem margem); a da SportsGameOdds às vezes vinha errada (o Stirtz de hoje aparecia com 60% quando as casas davam ~39%).
 - **João** — Dobradinha e x10 (a partir de 7 dez): o modelo (ML) dá uma segunda opinião nas apostas de jogadores; as que ele acha que valem menos do que as casas dizem ficam de fora. O aspeto não muda.

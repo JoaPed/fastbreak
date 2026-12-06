@@ -1,1 +1,12 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "\" aria-label=\"Copiar o nome ",
+  "line": "if (lines.length) { items.push('<li class=\"row small todo-grp todo-grp-s\"><span>Da <b>' + esc(accLabel(f)) + '</b> para a <b>' + esc(accLabel(to)) + '</b></span"
+ },
+ {
+  "file": "docs/app.js",
+  "text": "<span>Copiar nome</span></button>",
+  "line": "if (lines.length) { items.push('<li class=\"row small todo-grp todo-grp-s\"><span>Da <b>' + esc(accLabel(f)) + '</b> para a <b>' + esc(accLabel(to)) + '</b></span"
+ }
+]

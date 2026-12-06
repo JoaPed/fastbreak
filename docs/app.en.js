@@ -1312,7 +1312,8 @@ const smurfList = () => { const x = (S.profile || {}).smurfs; return Array.isArr
 const groupMode = () => smurfList().length > 0;
 function accounts() {
   const me = S.profile || {};
-  return [{ id: 'main', label: 'Main', nick: me.topshot_username, flow: me.flow_address }]
+  // (6 dez) a principal chama-se pelo nome no Top Shot (pedido do João: «para de chamar Main em todo o lado»)
+  return [{ id: 'main', label: me.topshot_username || 'Main', nick: me.topshot_username, flow: me.flow_address }]
     .concat(smurfList().map((x, i) => ({ id: x.id, label: x.topshot_username || ('Smurf ' + (i + 1)), nick: x.topshot_username, flow: x.flow_address })));
 }
 const accLabel = k => (accounts().find(a => a.id === k) || { label: k }).label;
@@ -3638,6 +3639,7 @@ function todoOn(k) {
   const rd = Date.parse((((S.profile || {}).collection) || {}).read_at || 0) || 0;
   return at >= rd || rd > Date.now(); // leitura «no futuro» = relógios desacertados: vale o visto
 }
+const icoCopy = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 const icoTick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 S.todoShow = false;
 // trocas de hoje que saem de uma conta, com o Moment a mandar (o da conta que chega para os usos, o de menos usos e mais
@@ -3693,7 +3695,9 @@ function todoCard(r, v, d, md, nd, live, tips) {
           if (on) { done.push(li); return ''; } return li;
         }).filter(Boolean);
         // sem botão para mandar pelo Top Shot (pedido do João): manda-se à mão, na Coleção, carta a carta
-        if (lines.length) { items.push('<li class="row small todo-grp todo-grp-s"><span>From <b>' + esc(accLabel(f)) + '</b> to <b>' + esc(accLabel(to)) + '</b></span></li>', ...lines); }
+        // botão para copiar o nome no Top Shot da conta que recebe (para colar no envio)
+        const nk = (accounts().find(a => a.id === to) || {}).nick;
+        if (lines.length) { items.push('<li class="row small todo-grp todo-grp-s"><span>From <b>' + esc(accLabel(f)) + '</b> to <b>' + esc(accLabel(to)) + '</b></span>' + (nk ? '<button class="todo-copy" type="button" data-action="copy-ts" data-v="' + esc(nk) + '" aria-label="Copy the name ' + esc(nk) + '">' + icoCopy + '<span>Copy name</span></button>' : '') + '</li>', ...lines); }
       });
       // sem textos por baixo (pedido do João): as trocas dos dias seguintes aparecem quando chegar a vez delas
     }

@@ -1,4 +1,5 @@
 # Testa o site completo num Chromium sem ecrã, com o Supabase falso (test/fake-supabase.js).
+import os
 import base64, json, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 
@@ -526,6 +527,15 @@ with sync_playwright() as pw:
     # trocas: na Jornada já não há "Enviar no Top Shot" (mandam-se à mão, na Coleção); continuam as trocas a fazer
     nsend = pg.locator('#tab-hoje .todo .todo-send, #tab-hoje [data-action="tr-go"]').count(); ntr = pg.locator('#tab-hoje .todo .todo-grp-s').count()
     print('C trocas sem Enviar no Top Shot:', nsend, 'botões ·', ntr, 'grupos de trocas', '· ok' if nsend == 0 and ntr > 0 else '· ERRO')
+    # (6 dez) cada grupo de trocas tem «Copiar nome» com o nome no Top Shot da conta que recebe; a principal chama-se
+    # pelo nome dela no Top Shot (não «Principal»)
+    grp_ = pg.locator('#tab-hoje .todo .todo-grp-s').all_inner_texts(); cps_ = pg.locator('#tab-hoje .todo .todo-copy').evaluate_all('bs => bs.map(b => b.dataset.v)')
+    nick_ = store(pg, '((__FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu") || {}).topshot_username || "")').strip('"')
+    if os.environ.get('FB_SHOTS_TODO'):
+        pg.locator('#tab-hoje .todo').scroll_into_view_if_needed(); pg.evaluate('document.querySelector("#tab-hoje .todo").scrollIntoView({block: "start"})'); pg.wait_for_timeout(200)
+        bb_ = pg.locator('#tab-hoje .todo').bounding_box(); bb_ = {'x': 0, 'y': max(0, bb_['y']), 'width': 390, 'height': min(bb_['height'], 520)}
+        pg.screenshot(path=os.environ['FB_SHOTS_TODO'] + '/todo-claro.png', clip=bb_); pg.emulate_media(color_scheme='dark'); pg.wait_for_timeout(300); pg.screenshot(path=os.environ['FB_SHOTS_TODO'] + '/todo-escuro.png', clip=bb_); pg.emulate_media(color_scheme='light')
+    print('C trocas: copiar o nome de quem recebe:', [g.replace('\n', ' ') for g in grp_], cps_, '· ok' if ntr and len(cps_) == ntr and all(cps_) and not any('Principal' in g for g in grp_ if nick_) else '· ERRO')
     pg.close()
 
     # ---------- C2: smurf com todos os Moments trancados (lock de 1 ano): nenhum se manda; cada conta só joga com os seus ----------
