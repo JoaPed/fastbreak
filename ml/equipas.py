@@ -149,11 +149,17 @@ def main():
               % (av['jogos'], av['modelo'], av['forcas'], av['casa'], av['acerta'] * 100), flush=True)
     if '--avaliar' in sys.argv:
         return
-    if not av or av['modelo'] >= av['casa']:
+    if not av or min(av['modelo'], av['forcas']) >= av['casa']:
         print('guarda: o modelo dos jogos não ganhou à vantagem de casa; não escrevo', flush=True)
         return
     beta, s = ajustar(G[G.prev.notna()])
     print('coeficientes:', dict(zip(['const'] + XS, np.round(beta, 3))), '· σ = %.2f' % s, flush=True)
+    # 6 dez: nas últimas 4 semanas, só as forças erraram menos do que a regressão por cima (0,635 vs 0,645): fica a que
+    # errar menos (com as forças, margem = previsão das forças)
+    so_forcas = av['forcas'] < av['modelo']
+    if so_forcas:
+        beta = np.array([0.0, 1.0] + [0.0] * (len(XS) - 1))
+        print('fica só com as forças (erram menos nas últimas 4 semanas)', flush=True)
     # jogos que aí vêm (calendário da ESPN) e quem falta pelo relatório de lesões
     hoje = jogos.date.max()
     fora = None
