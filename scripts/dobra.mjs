@@ -137,3 +137,28 @@ export function dobraText(d, step) {
   const leg = l => l.k === 'ml' ? '<b>' + l.t + '</b> win' : l.k === 'sp' ? '<b>' + l.t + '</b> ' + (l.line > 0 ? '+' : '') + l.line : '<b>' + l.who + '</b> ' + (l.side === 'over' ? '+' + l.line : 'under ' + l.line) + ' ' + (STAT_EN[l.stat] || l.stat);
   return '\n\n🎯 <b>Daily double</b>' + (step ? ' (step ' + step + ' of 8)' : '') + ': ' + d.legs.map(leg).join(' + ') + ' · odds ' + d.o.toFixed(2) + ' · ' + Math.round(d.p * 100) + '% both hit';
 }
+
+// (6 dez) o modelo (ML) como segunda opinião nas linhas de jogadores: hipótese de passar a linha (X ≥ linha + 0,5) com a
+// média do modelo e a dispersão do motor (variância = k × média; binomial negativa, ou Poisson com k ≤ 1)
+export function mlOver(mu, k, line) {
+  if (!(mu > 0) || !isFinite(line)) return null;
+  const n = Math.floor(line) + 1; // primeiro valor que passa a linha .5
+  let cdf = 0;
+  if (!(k > 1.001)) { let pm = Math.exp(-mu); for (let i = 0; i < n; i++) { cdf += pm; pm *= mu / (i + 1); } }
+  else { const r = mu / (k - 1), q = r / (r + mu); let pm = Math.pow(q, r); for (let i = 0; i < n; i++) { cdf += pm; pm *= (i + r) / (i + 1) * (1 - q); } }
+  return Math.max(0, Math.min(1, 1 - cdf));
+}
+// junta a opinião do modelo às pernas: só puxa para baixo (quando o modelo vê menos hipótese do que as casas) e tira as
+// pernas em que vê 5% ou mais a menos. Devolve uma função que repõe a hipótese das casas depois de escolher.
+export function mlAdjust(legs, muOf, kOf, { cut = 0.05 } = {}) {
+  const touched = [];
+  for (const l of legs) {
+    if (l.k !== 'pr') continue;
+    const mu = muOf(l), pm = mu == null ? null : mlOver(mu, kOf(l.stat), l.line);
+    if (pm == null) continue;
+    l.pm = Math.round(pm * 1000) / 1000; l.pb = l.p; touched.push(l);
+    if (pm < l.p - cut) l.mlOut = true;
+    l.p = Math.min(l.p, (l.p + pm) / 2);
+  }
+  return () => touched.forEach(l => { l.p = l.pb; delete l.pb; });
+}

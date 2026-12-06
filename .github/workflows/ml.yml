@@ -56,4 +56,4 @@ jobs:
       - name: Guardar no site
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data/ml.json && git commit -q -m "Modelo (ML): previsões dos próximos dias" && git pull -q --rebase && git push -q || echo "sem mudanças"
+          git add docs/data/ml.json docs/data/ml-medias.json && git commit -q -m "Modelo (ML): previsões dos próximos dias" && git pull -q --rebase && git push -q || echo "sem mudanças"

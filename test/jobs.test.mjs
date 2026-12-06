@@ -198,6 +198,17 @@ ok('nomes com e sem acentos ligam ao catálogo', m.players['nikola-jokic'] && m.
   ok('dobradinha: nunca uma perna abaixo de 1,2', pickDouble([fav, alt], { lo: 1, hi: 3 }) === null && pickDouble([Object.assign({}, fav, { o: 1.2 }), alt], { lo: 1, hi: 3 }) !== null);
   const grant = { g: 'MIN-NYK', tm: ['MIN', 'NYK', 'POR'], k: 'pr', o: 1.5, p: 0.7, tip: '2026-11-20T00:00:00Z' }, por = { g: 'MIL-POR', tm: ['MIL', 'POR'], k: 'ml', o: 1.4, p: 0.72, tip: '2026-11-20T00:00:00Z' };
   ok('dobradinha: nem a mesma equipa (jogador posto noutro jogo)', pickDouble([grant, por]) === null);
+  // (6 dez) o modelo (ML) como segunda opinião nas linhas de jogadores
+  const { mlOver, mlAdjust } = await import('../scripts/dobra.mjs');
+  ok('ML: Poisson (k=1) com média 1 passa 0,5 em 63%', Math.abs(mlOver(1, 1, 0.5) - (1 - Math.exp(-1))) < 1e-9);
+  const pNb = mlOver(20, 3, 19.5);
+  ok('ML: binomial negativa com média 20 passa 19,5 em ~45%', pNb > 0.4 && pNb < 0.5, pNb);
+  const la = { k: 'pr', stat: 'pts', line: 24.5, p: 0.6, id: 'a' }, lb = { k: 'pr', stat: 'reb', line: 8.5, p: 0.55, id: 'b' }, lc = { k: 'ml', p: 0.7 }, ld = { k: 'pr', stat: 'ast', line: 5.5, p: 0.5, id: 'd' };
+  const mus = { a: 20, b: 11, d: null };
+  const rest = mlAdjust([la, lb, lc, ld], l => mus[l.id], () => 1.3);
+  ok('ML: o modelo vê muito menos → fica de fora; vê mais → a hipótese das casas fica', la.mlOut && la.p < 0.6 && !lb.mlOut && lb.p === 0.55 && lb.pm > 0.55 && lc.pm == null && ld.pm == null, [la, lb]);
+  rest();
+  ok('ML: depois de escolher volta a hipótese das casas', la.p === 0.6 && lb.p === 0.55 && la.pb == null);
   { // x10 do dia: 3 a 6 pernas de jogos (e equipas) diferentes, odd junta entre 9 e 11,5, maior valor esperado
     const T = ['ATL', 'BOS', 'CHI', 'DAL', 'DEN', 'GSW', 'HOU', 'LAL', 'MIA', 'NYK', 'PHX', 'SAS'];
     const legsX = T.flatMap((t, i) => i % 2 ? [] : [{ g: t + '-' + T[i + 1], tm: [t, T[i + 1]], k: 'ml', t, o: 1.5 + i * 0.05, p: 0.66 - i * 0.01 }, { g: t + '-' + T[i + 1], tm: [t, T[i + 1]], k: 'pr', o: 1.9, p: 0.55 }]);

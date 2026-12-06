@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-06
 
+- **João** — Dobradinha e x10 (a partir de 7 dez): o modelo (ML) dá uma segunda opinião nas apostas de jogadores; as que ele acha que valem menos do que as casas dizem ficam de fora. O aspeto não muda.
 - **João** — iPhone: as folhas (ex.: Mudar o lineup) deixam de ficar cortadas a meio com a página por baixo ao fazer scroll; só encolhem quando o teclado está aberto.
 - **João** — iPhone: a barra de baixo (Jornada, Jogadores…) deixa de ficar a meio do ecrã ao fazer scroll.
 

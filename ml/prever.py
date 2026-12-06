@@ -213,6 +213,17 @@ def main():
         x[STATS.index(r.stat)] = round(float(r.f), 3)
     out = {'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'corte': str(corte.date()), 'guarda': round(float(np.mean(melh)) * 100, 1) if melh else None, 'lesoes': fora is not None, 'stats': STATS, 'dias': dias}
     json.dump(out, open(destino, 'w'), separators=(',', ':'))
+    # (6 dez) as médias do modelo (não o fator) dos 2 primeiros dias, para a tarefa das odds ver se as apostas da
+    # dobradinha e do x10 têm o valor que as casas dizem (ficheiro à parte: o site não o carrega)
+    from pathlib import Path
+    prox = sorted(dias)[:2]
+    mu = {}
+    for r in F.itertuples():
+        dd = str(r.data.date())
+        if dd in prox and r.ml == r.ml:
+            x = mu.setdefault(dd, {}).setdefault(ids[r.p], [None] * len(STATS))
+            x[STATS.index(r.stat)] = round(float(r.ml), 3)
+    json.dump({'at': out['at'], 'stats': STATS, 'dias': mu}, open(Path(destino).with_name('ml-medias.json'), 'w'), separators=(',', ':'))
     hist = argumento('--historico')
     if hist:  # para medir depois nas runs reais (ml/medir.py): o que o motor e o modelo previam, jogo a jogo
         import gzip

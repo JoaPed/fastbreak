@@ -267,3 +267,14 @@ ESPN pelas equipas e início a ≤ 90 min. `scripts/tv.mjs` (puro) + `scripts/sy
   NBA Cup deu lá). Lista da época em `docs/data/prime-video.json` (de nba.com/news/every-nba-game-on-prime-video-in-2026-27,
   com cidades "Los Angeles" que o site liga ao jogo do dia pelas equipas). Os playoffs (TBD na lista) têm de ser acrescentados
   quando saírem. A etiqueta azul aparece ao lado da da Sport TV em "Jogos de hoje".
+
+## Dobradinha e x10 com o modelo (ML) — desde 7 dez 2026
+- A tarefa do ML (`ml/prever.py`) escreve também `docs/data/ml-medias.json`: a média do modelo por jogador e estatística
+  dos 2 dias seguintes (o site não o carrega).
+- A tarefa das odds (`dobradinha()` em `scripts/sync-odds.mjs`), nas linhas de jogadores: hipótese do modelo
+  (`mlOver`: binomial negativa com a dispersão k do motor) ao lado da das casas. Se o modelo vê ≥ 5% menos, a perna sai;
+  se vê menos, conta a média das duas para escolher. O que se grava e mostra é a hipótese das casas (`p`), com a do
+  modelo em `pm`. Quem ganha e handicap ficam só com as casas.
+- Porquê como filtro e não para escolher: no teste no papel (`ml/apostas.py`) o modelo só ganhou às casas em alguns
+  mercados e com margem baixa; serve para não apostar onde ele vê pouco valor.
+

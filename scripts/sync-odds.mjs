@@ -7,7 +7,9 @@
 //      node scripts/sync-odds.mjs --pre   (de hora a hora à noite: só lê hoje, uma vez, quando faltam ≤ 2 h para o
 //      1.º jogo; é a única leitura que avisa o grupo no Telegram)
 import { supa, must, etDate, addDays, marketsForStat, consensusFromEvent, consensusFromSGO, booksFromEvent, booksFromSGO, sgoName, norm, espnTeam, fetchJson, parseEspnBox, MARKET_STAT, matchPlayers, getState, setState, oddsReadyText } from './lib.mjs';
-import { sgoLegs, pickDouble, pickParlay, settleDouble, espnScores } from './dobra.mjs';
+import { sgoLegs, pickDouble, pickParlay, settleDouble, espnScores, mlAdjust } from './dobra.mjs';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 
 const KEY = process.env.ODDS_API_KEY, SGO = (process.env.SGO_API_KEY || '').trim(), ONLY_SGO = process.env.ODDS_ONLY_SGO === '1';
 if (!KEY && !SGO) { console.log('Sem SGO_API_KEY nem ODDS_API_KEY nos segredos do GitHub: nada a fazer.'); process.exit(0); }
@@ -161,11 +163,30 @@ async function dobradinha() {
   const legs = sgoDay[date].flatMap(ev => sgoLegs(ev, sgoName)), teamOf = new Map(catalog.map(p => [p.id, p.team]));
   // linhas de jogadores: o id e a equipa dele pelo catálogo (a SportsGameOdds às vezes põe o jogador no jogo errado)
   legs.forEach(l => { if (l.k !== 'pr') return; l.id = byNorm.get(norm(l.who)); const t = l.id && teamOf.get(l.id); if (t && !l.tm.includes(t)) l.tm.push(t); });
+  // (6 dez, pedido do João) o modelo (ML) como segunda opinião nas linhas de jogadores, a partir de 7 dez: tira as pernas
+  // em que vê pelo menos 5% menos hipótese do que as casas e puxa as outras para baixo quando vê menos. O que se mostra
+  // continua a ser a hipótese das casas. Médias do modelo em docs/data/ml-medias.json (tarefa do ML, de manhã).
+  let restore = () => {};
+  if (date >= '2026-12-07') {
+    try {
+      const M = JSON.parse(readFileSync(new URL('../docs/data/ml-medias.json', import.meta.url))), D = (M.dias || {})[date];
+      if (D) {
+        const FBc = createRequire(import.meta.url)('../docs/core.js'), si = s => (M.stats || []).indexOf(s);
+        restore = mlAdjust(legs, l => { const v = l.id && D[l.id]; const i = si(l.stat); return v && i >= 0 && v[i] != null ? v[i] : null; }, s => (FBc.STATS[s] || {}).k || 1);
+        const n = legs.filter(l => l.pm != null).length, out = legs.filter(l => l.mlOut).length;
+        console.log('Modelo (ML) em ' + date + ': ' + n + ' linhas de jogadores vistas, ' + out + ' postas de parte por terem menos valor');
+      } else console.log('Modelo (ML): sem médias para ' + date);
+    } catch (e) { console.log('Modelo (ML): não li as médias (' + String(e.message || e).slice(0, 120) + ')'); }
+  }
+  // o que se grava é a hipótese das casas (pb), com a do modelo ao lado (pm)
+  const bookify = b => { if (!b) return b; b.legs = b.legs.map(l => { const c = Object.assign({}, l); if (c.pb != null) c.p = c.pb; delete c.pb; delete c.mlOut; return c; });
+    b.p = Math.round(b.legs.reduce((t, l) => t * l.p, 1) * 1000) / 1000; b.ev = Math.round((b.p * b.o - 1) * 1000) / 1000; return b; };
+  void restore;
   const soon = Date.now() + 30 * 6e4;
-  const skip = l => Date.parse(l.tip) < soon || (l.k === 'pr' && (inj.has(norm(l.who)) || !byNorm.has(norm(l.who))));
+  const skip = l => Date.parse(l.tip) < soon || l.mlOut || (l.k === 'pr' && (inj.has(norm(l.who)) || !byNorm.has(norm(l.who))));
   const desc = b => 'odd ' + b.o + ' · ' + Math.round(b.p * 100) + '% · ' + b.legs.map(l => (l.k === 'pr' ? l.who + ' ' + l.side + ' ' + l.line + ' ' + l.stat : l.t + ' ' + l.k + (l.line != null ? ' ' + l.line : '')) + ' [' + l.tm.join('·') + ' @' + l.o + ']').join(' + ');
   if (!has('_dobra') || redo) {
-    const best = pickDouble(legs, { skip });
+    const best = bookify(pickDouble(legs, { skip }));
     if (!best) console.log('Dobradinha de ' + date + ': nenhum par perto de 2 (' + legs.length + ' apostas)');
     else { best.at = new Date().toISOString(); best.n = legs.length; await save(date, { _dobra: best }, null); console.log('::notice title=Dobradinha ' + date + '::' + desc(best)); }
   }
@@ -175,7 +196,7 @@ async function dobradinha() {
     // estatísticas dos objetivos de hoje; sem combinações que cheguem, os overs de qualquer estatística
     const overs = legs.filter(l => l.k === 'pr' && l.side === 'over'), want = needStats[date] || new Set();
     const ofDay = overs.filter(l => String(l.stat).split('+').every(s => want.has(s)));
-    const x = (ofDay.length >= 6 && pickParlay(ofDay, { skip })) || pickParlay(overs, { skip });
+    const x = bookify((ofDay.length >= 6 && pickParlay(ofDay, { skip })) || pickParlay(overs, { skip }));
     if (!x) console.log('x10 de ' + date + ': nenhuma combinação perto de 10 (' + legs.length + ' apostas)');
     else { x.at = new Date().toISOString(); x.n = legs.length; await save(date, { _x10: x }, null); console.log('::notice title=x10 ' + date + '::' + desc(x)); }
   }
