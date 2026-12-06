@@ -2711,7 +2711,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(2500)
     g9 = json.loads(store(pg, "((__FAKE_DB.tables.user_runs.find(u => u.run_id === 'run-1') || {}).plan || {})"))
     print('O9 jogar para:', rows9, on9, a1, gl, g9.get('goal'), ((g9.get('smurfs') or {}).get('s1') or {}).get('goal'),
-          '· ok' if rows9 == ['Principal Prémios da run Classificação 5V 9V 11V', 'terose Prémios da run Classificação 5V 9V 11V'] and on9 == ['5V', 'Classificação'] and a1 == 1 and '5 vitórias' in gl and g9.get('goal') == 5 and g9['smurfs']['s1']['goal'] == 'max' else '· ERRO')
+          '· ok' if rows9 == ['gandapanasco Prémios da run Classificação 5V 9V 11V', 'terose Prémios da run Classificação 5V 9V 11V']  # (6 dez) a principal pelo nome no Top Shot and on9 == ['5V', 'Classificação'] and a1 == 1 and '5 vitórias' in gl and g9.get('goal') == 5 and g9['smurfs']['s1']['goal'] == 'max' else '· ERRO')
     pg.close()
     # O10: Vender → Poupar com filtros: por defeito só a mesma raridade ou acima e usos pelo ASP com folga; "Raridade
     # mais baixa" deixa trocar um Rare por um Common que dê os mesmos usos (pelo ASP com folga); "Subir de raridade"
