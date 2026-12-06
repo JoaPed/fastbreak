@@ -1632,3 +1632,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 input[type="search"] { scroll-margin-top: 64px; }
 .sheet-panel input[type="search"] { scroll-margin-top: 12px; }
 body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
+/* (6 dez) Safari do iPhone: ao fazer scroll, a barra de baixo às vezes ficava a meio do ecrã (fica para trás quando a
+   barra do Safari encolhe). Uma camada própria para a barra deixa o iPhone movê-la junto com o ecrã. */
+.tabbar { -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; }

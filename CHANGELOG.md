@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-06
+
+- **João** — iPhone: a barra de baixo (Jornada, Jogadores…) deixa de ficar a meio do ecrã ao fazer scroll.
+
 ## 2026-12-05
 
 - **João** — Compras: o filtro do escalão ganha «Common · Starter (2 usos)» (Commons com 2 usos pelo ASP) e «Rare» passa a ser só Rares; com 3 usos pelo ASP aparece «All-Star».
