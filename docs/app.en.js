@@ -3697,7 +3697,7 @@ function todoCard(r, v, d, md, nd, live, tips) {
         // sem botão para mandar pelo Top Shot (pedido do João): manda-se à mão, na Coleção, carta a carta
         // botão para copiar o nome no Top Shot da conta que recebe (para colar no envio)
         const nk = (accounts().find(a => a.id === to) || {}).nick;
-        if (lines.length) { items.push('<li class="row small todo-grp todo-grp-s"><span>From <b>' + esc(accLabel(f)) + '</b> to <b>' + esc(accLabel(to)) + '</b></span>' + (nk ? '<button class="todo-copy" type="button" data-action="copy-ts" data-v="' + esc(nk) + '" aria-label="Copy the name ' + esc(nk) + '">' + icoCopy + '<span>Copy name</span></button>' : '') + '</li>', ...lines); }
+        if (lines.length) { items.push('<li class="row small todo-grp todo-grp-s"><span>From <b>' + esc(accLabel(f)) + '</b> to <b>' + esc(accLabel(to)) + '</b></span>' + (nk ? '<button class="todo-copy" type="button" data-action="copy-ts" data-v="' + esc(nk) + '" aria-label="Copy the name ' + esc(nk) + '" title="Copy the name">' + icoCopy + '</button>' : '') + '</li>', ...lines); }
       });
       // sem textos por baixo (pedido do João): as trocas dos dias seguintes aparecem quando chegar a vez delas
     }
