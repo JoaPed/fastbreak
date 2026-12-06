@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-06
 
+- **João** — iPhone: as folhas (ex.: Mudar o lineup) deixam de ficar cortadas a meio com a página por baixo ao fazer scroll; só encolhem quando o teclado está aberto.
 - **João** — iPhone: a barra de baixo (Jornada, Jogadores…) deixa de ficar a meio do ecrã ao fazer scroll.
 
 ## 2026-12-05

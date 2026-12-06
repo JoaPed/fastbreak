@@ -2421,6 +2421,15 @@ with sync_playwright() as pw:
     gone15 = pg.locator('#luBody .lu-row button[data-action="lu-ban"]').first.get_attribute('data-id')
     pg.locator('#luBody .lu-row button[data-action="lu-ban"]').first.click(); pg.wait_for_timeout(400)
     pg.click('#luBody button[data-action="lu-pick"]'); pg.wait_for_timeout(400)
+    # (6 dez) a barra do Safari a encolher (altura visível menor) sem teclado não corta a folha; com a procura com o foco, sim
+    vv_ = '''(h) => { Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => h }); window.visualViewport.dispatchEvent(new Event('resize')); return document.getElementById('sheet').classList.contains('kb'); }'''
+    pg.evaluate('document.activeElement && document.activeElement.blur()')
+    kb_no = pg.evaluate(vv_, 600)
+    kb_yes = None
+    if pg.locator('#luSearch').count():
+        pg.focus('#luSearch'); kb_yes = pg.evaluate(vv_, 500); pg.evaluate('document.activeElement.blur()')
+    kb_off = pg.evaluate(vv_, 844)
+    print('O15 folha sem teclado não encolhe:', kb_no, kb_yes, kb_off, '· ok' if kb_no is False and kb_yes in (True, None) and kb_off is False else '· ERRO')
     who15 = pg.locator('#sheetPanel button[data-action="lu-fill"]:not([disabled])').first.get_attribute('data-id')
     pg.locator('#sheetPanel button[data-action="lu-fill"]:not([disabled])').first.click(); pg.wait_for_timeout(200); pg.wait_for_function(lu_idle, timeout=60000); pg.wait_for_timeout(1200)
     lk15 = pg.evaluate('__FAKE_DB.tables.user_runs[0].plan.locks')[d0]
