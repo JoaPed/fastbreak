@@ -6497,7 +6497,10 @@ function luOutOnClose(pend) {
 // ficava por baixo dele. Com o teclado aberto a folha ocupa só a parte visível; a procura do Mudar sobe para o topo.
 function sheetFit() {
   const vv = window.visualViewport, sh = $('sheet'); if (!vv || !sh) return;
-  const kb = !sh.hidden && vv.scale < 1.05 && window.innerHeight - vv.height > 80, was = sh.classList.contains('kb');
+  // (6 dez) só conta como teclado com uma caixa de texto com o foco: no Safari novo, a barra dele a crescer/encolher no scroll
+  // também muda a altura visível, e a folha ficava cortada a meio com a página por baixo (sem teclado nenhum)
+  const ae = document.activeElement, typing = !!(ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file|color)$/i.test(ae.type)) || ae.isContentEditable));
+  const kb = !sh.hidden && typing && vv.scale < 1.05 && window.innerHeight - vv.height > 80, was = sh.classList.contains('kb');
   sh.classList.toggle('kb', kb);
   if (kb) { sh.style.top = vv.offsetTop + 'px'; sh.style.height = vv.height + 'px'; sh.style.bottom = 'auto'; sh.style.setProperty('--vvh', vv.height + 'px'); }
   else if (was) { sh.style.top = sh.style.height = sh.style.bottom = ''; sh.style.removeProperty('--vvh'); }
@@ -6505,6 +6508,7 @@ function sheetFit() {
   if (kb && !was && a && a.id === 'luSearch') luSearchTop(a);
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', sheetFit); visualViewport.addEventListener('scroll', sheetFit); }
+document.addEventListener('focusout', () => setTimeout(sheetFit, 250)); // o teclado fechou: a folha volta ao tamanho normal
 function luSearchTop(inp) {
   const p = $('sheetPanel'); if (!p || !p.contains(inp)) return;
   const c = inp.closest('.card') || inp, bar = p.querySelector('.sheet-bar');
