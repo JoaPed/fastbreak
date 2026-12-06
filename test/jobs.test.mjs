@@ -198,6 +198,12 @@ ok('nomes com e sem acentos ligam ao catálogo', m.players['nikola-jokic'] && m.
   ok('dobradinha: nunca uma perna abaixo de 1,2', pickDouble([fav, alt], { lo: 1, hi: 3 }) === null && pickDouble([Object.assign({}, fav, { o: 1.2 }), alt], { lo: 1, hi: 3 }) !== null);
   const grant = { g: 'MIN-NYK', tm: ['MIN', 'NYK', 'POR'], k: 'pr', o: 1.5, p: 0.7, tip: '2026-11-20T00:00:00Z' }, por = { g: 'MIL-POR', tm: ['MIL', 'POR'], k: 'ml', o: 1.4, p: 0.72, tip: '2026-11-20T00:00:00Z' };
   ok('dobradinha: nem a mesma equipa (jogador posto noutro jogo)', pickDouble([grant, por]) === null);
+  // (6 dez) a hipótese vem das casas (mediana sem margem), não da «fair» da SportsGameOdds quando as duas não batem
+  const evS = { teams: { home: { names: { long: 'Oklahoma City Thunder' } }, away: { names: { long: 'Los Angeles Lakers' } } }, status: { startsAt: '2026-12-07T00:00:00Z' }, players: { BS: { name: 'Bennett Stirtz' } }, odds: {
+    'rebounds-BS-game-ou-over': { oddID: 'rebounds-BS-game-ou-over', statID: 'rebounds', statEntityID: 'BS', periodID: 'game', betTypeID: 'ou', sideID: 'over', fairOdds: '-155', bookOverUnder: '2.5', bookOdds: '+139', byBookmaker: { a: { odds: '+140', overUnder: '2.5' }, b: { odds: '+139', overUnder: '2.5' }, c: { odds: '+158', overUnder: '2.5' } } },
+    'rebounds-BS-game-ou-under': { oddID: 'rebounds-BS-game-ou-under', statID: 'rebounds', statEntityID: 'BS', periodID: 'game', betTypeID: 'ou', sideID: 'under', fairOdds: '+155', bookOverUnder: '2.5', bookOdds: '-185', byBookmaker: { a: { odds: '-185', overUnder: '2.5' }, b: { odds: '-185', overUnder: '2.5' }, c: { odds: '-200', overUnder: '2.5' } } } } };
+  const lS = sgoLegs(evS, (e, pid) => e.players[pid].name).find(l => l.k === 'pr');
+  ok('dobradinha: hipótese das casas (~39%), não a «fair» errada (60%)', lS && lS.p > 0.36 && lS.p < 0.42, lS);
   // (6 dez) o modelo (ML) como segunda opinião nas linhas de jogadores
   const { mlOver, mlAdjust } = await import('../scripts/dobra.mjs');
   ok('ML: Poisson (k=1) com média 1 passa 0,5 em 63%', Math.abs(mlOver(1, 1, 0.5) - (1 - Math.exp(-1))) < 1e-9);

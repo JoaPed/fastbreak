@@ -38,7 +38,17 @@ export function sgoLegs(ev, nameOf) {
     const ds = Object.values(o.byBookmaker || {}).filter(b => b && b.available !== false && (main == null || lineOf(b.overUnder ?? b.spread) == null || lineOf(b.overUnder ?? b.spread) === main)).map(b => toDec(b.odds)).filter(Boolean).sort((a, b) => a - b);
     if (ds.length < 2) continue;
     const d = ds[0];
-    let p = pOf(o.fairOdds); if (p == null) { const u = pair(o), a = pOf(o.bookOdds), b = u && pOf(u.bookOdds); p = a != null && b != null ? a / (a + b) : null; }
+    // hipótese sem margem: a mediana das casas (cada uma com o seu par mais/menos na mesma linha); a «fair» da
+    // SportsGameOdds só sem isso (6 dez: o Stirtz +2,5 ressaltos veio com 60% «fair» quando as casas davam ~39%)
+    const u = pair(o), fair = [];
+    for (const [bk, b] of Object.entries(o.byBookmaker || {})) {
+      const c = u && u.byBookmaker && u.byBookmaker[bk]; if (!b || !c || b.available === false || c.available === false) continue;
+      if (main != null && (lineOf(b.overUnder ?? b.spread) ?? main) !== main) continue;
+      const pa = pOf(b.odds), pb = pOf(c.odds); if (pa != null && pb != null) fair.push(pa / (pa + pb));
+    }
+    fair.sort((x, y) => x - y);
+    let p = fair.length >= 2 ? (fair.length % 2 ? fair[fair.length >> 1] : (fair[fair.length / 2 - 1] + fair[fair.length / 2]) / 2) : pOf(o.fairOdds);
+    if (p == null) { const a = pOf(o.bookOdds), b = u && pOf(u.bookOdds); p = a != null && b != null ? a / (a + b) : null; }
     if (p == null) continue;
     const base = { g, tm: tm.slice(), home, away, tip, o: Math.round(d * 100) / 100, p: Math.round(p * 1000) / 1000, nb: ds.length, lo: Math.round(ds[0] * 100) / 100 };
     if (o.betTypeID === 'ml' && o.statID === 'points' && (o.sideID === 'home' || o.sideID === 'away')) out.push(Object.assign(base, { k: 'ml', t: o.sideID === 'home' ? home : away }));
