@@ -26,7 +26,7 @@ from dados import carregar
 MEIA_VIDA = 45.0    # dias: um jogo de há 45 dias pesa metade de um de ontem
 JANELA = 400        # dias para trás que contam para a força
 LAMBDA = 8.0        # ridge: puxa as forças para 0 quando há poucos jogos
-DIAS = 3            # quantos dias à frente se prevê (a dobradinha só precisa de hoje e amanhã)
+DIAS = 3            # quantos dias à frente se prevê (a dobradinha só precisa de hoje e amanhã; 3 dá folga)
 
 
 def argumento(nome):
