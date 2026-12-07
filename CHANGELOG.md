@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-07
 
+- **João** — Menos dados gastos na Supabase (avisou que o grupo passou dos 5 GB/mês): a app só descarrega as odds e os resumos do grupo que mudaram; a tarefa do modelo guarda as odds de uma corrida para a outra; a das lesões só lê as médias de quem joga nesse dia. Nada muda no que se vê.
 - **João** — Historic: o desconto do colecionador arredonda para baixo, como no Top Shot (o Alonzo Mourning custa 70, com −5% fica 66; a app dizia 69).
 
 ## 2026-12-06

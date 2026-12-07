@@ -899,7 +899,7 @@ const runRows = runId => Promise.all([
   timed('your plan', q(sb.from('user_runs').select('*').eq('run_id', runId).eq('user_id', S.session.user.id).maybeSingle())),
 ]);
 async function loadRun(runId) {
-  S.runId = runId; S.days = []; S.odds = {}; S.dobra = {}; S.dobraPrev = null; S.x10 = {}; S.tv = {}; S.prevGames = {}; S.board = null; S.mine = { roster: {}, plan: {} }; S.mineLoaded = false; S.pendingUses = {}; S.lastSummary = '';
+  S.runId = runId; S.days = []; S.odds = {}; S.oddsSeen = {}; S.dobra = {}; S.dobraPrev = null; S.x10 = {}; S.tv = {}; S.prevGames = {}; S.board = null; S.mine = { roster: {}, plan: {} }; S.mineLoaded = false; S.pendingUses = {}; S.lastSummary = '';
   S.group = { profiles: [], summaries: [], members: [], chain: [] }; S.chainGames = [];
   try { localStorage.setItem('fb-run', runId || ''); localStorage.setItem('fb-run-act', (S.runs.find(r => r.active) || {}).id || ''); } catch (e) {}
   if (!runId) { schedule(); return; }
@@ -949,7 +949,12 @@ async function loadOdds() {
   // as odds da run e (uma vez) as dobradinhas de antes pedidas ao mesmo tempo
   const prevP = S.dobraPrev ? null : q(sb.from('odds_days').select('date,dobra:players->_dobra').gte('date', new Date(Date.parse(dates[0] + 'T12:00:00Z') - 60 * 864e5).toISOString().slice(0, 10)).lt('date', dates[0]));
   if (prevP) prevP.catch(() => {});
-  const rows = await q(sb.from('odds_days').select('*').gte('date', dates[0]).lte('date', dates[dates.length - 1]));
+  // (7 dez, a Supabase avisou que o grupo passou dos 5 GB/mês) primeiro só as datas e quando mudaram; depois só as
+  // que mudaram desde a última vez (antes vinham as odds da run toda de 10 em 10 minutos)
+  const stamps = await q(sb.from('odds_days').select('date,updated_at').gte('date', dates[0]).lte('date', dates[dates.length - 1]));
+  const want = (stamps || []).filter(o => { const cur = S.odds[o.date] || (S.oddsSeen || {})[o.date]; return !cur || cur.updated_at !== o.updated_at; }).map(o => o.date);
+  const rows = want.length ? await q(sb.from('odds_days').select('*').in('date', want)) : [];
+  (rows || []).forEach(o => { (S.oddsSeen = S.oddsSeen || {})[o.date] = { updated_at: o.updated_at }; });
   // dobradinhas dos 60 dias antes da run (só essa parte do registo): a escada vem do dia anterior
   if (prevP) try { const pv = await prevP; S.dobraPrev = {}; (pv || []).forEach(r => { const x = r.dobra || (r.players && r.players._dobra); if (x) S.dobraPrev[r.date] = x; }); } catch (e) { S.dobraPrev = {}; }
   S.oddsAt = Date.now();
@@ -979,16 +984,26 @@ function autoReadGo() {
   S.autoRead = false;
   setTimeout(() => { const x = document.createElement('button'); x.type = 'button'; x.hidden = true; x.dataset.action = 'ranks-go'; x.dataset.do = 'ranks,picks,lu,hist'; document.body.appendChild(x); x.click(); }, 1500);
 }
+// resumos do grupo de uma run: primeiro quem e quando mudou; depois só as linhas que mudaram (as outras ficam em memória)
+async function sumsFresh(runId) {
+  const C = S.sumCache && S.sumCache.run === runId ? S.sumCache : (S.sumCache = { run: runId, rows: {} });
+  const st = await q(sb.from('summaries').select('user_id,updated_at').eq('run_id', runId));
+  const want = (st || []).filter(r => !C.rows[r.user_id] || C.rows[r.user_id].updated_at !== r.updated_at).map(r => r.user_id);
+  if (want.length) (await q(sb.from('summaries').select('*').eq('run_id', runId).in('user_id', want)) || []).forEach(r => { C.rows[r.user_id] = r; });
+  const keep = new Set((st || []).map(r => r.user_id)); Object.keys(C.rows).forEach(u => { if (!keep.has(u)) delete C.rows[u]; });
+  return Object.values(C.rows);
+}
 async function loadGroup() {
   if (!S.runId) return;
   const run = S.runs.find(r => r.id === S.runId) || {};
   const [profiles, summaries, members, chain, older] = await Promise.all([
     q(sb.from('profiles').select('user_id,display_name,topshot_username,flow_address,smurfs,share_plan,updated_at,tl:collection->tl')).catch(() => q(sb.from('profiles').select('*'))), // sem as coleções dos outros (pesadas), só os escalões que marcaram
-    q(sb.from('summaries').select('*').eq('run_id', S.runId)),
+    sumsFresh(S.runId), // (7 dez) só os resumos que mudaram desde a última vez (eram todos, a cada abertura)
     q(sb.from('members').select('*')),
     run.chain_run_id ? q(sb.from('chain_results').select('*').eq('chain_run_id', run.chain_run_id)) : Promise.resolve([]),
     // as leituras do Pro (run e preços) partilhadas noutra run: quem leu com o site ainda na run anterior (30 nov)
-    q(sb.from('summaries').select('user_id,run_id,updated_at,prorun:share->prorun,pro:share->pro').neq('run_id', S.runId).order('updated_at', { ascending: false }).limit(40)).catch(() => []),
+    // uma vez por sessão (só muda com leituras do Pro feitas noutra run)
+    S.olderSums || (S.olderSums = q(sb.from('summaries').select('user_id,run_id,updated_at,prorun:share->prorun,pro:share->pro').neq('run_id', S.runId).order('updated_at', { ascending: false }).limit(40)).catch(() => { S.olderSums = null; return []; })),
   ]);
   groupTierLabels(profiles || []);
   await inflateHash();

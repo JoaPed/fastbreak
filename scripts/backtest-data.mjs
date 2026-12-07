@@ -40,8 +40,23 @@ function parse(json) {
 
 const sb = await supa();
 const now = new Date(), y = now.getUTCFullYear(), m = now.getUTCMonth() + 1, curYear = m >= 9 ? y + 1 : y;
-const cat = await must(sb.from('nba_players').select('id,name,team,avg'));
-const list = cat.filter(p => p.avg && p.avg.espn).map(p => ({ id: String(p.id), name: p.name, team: p.team || '', espn: String(p.avg.espn) }));
+// (7 dez) só o id da ESPN de dentro das médias (o resto do avg é pesado e não serve aqui): a Supabase avisou que o
+// grupo passou dos 5 GB/mês de dados enviados
+const cat = await must(sb.from('nba_players').select('id,name,team,espn:avg->espn'));
+const list = cat.filter(p => p.espn).map(p => ({ id: String(p.id), name: p.name, team: p.team || '', espn: String(p.espn) }));
+// memória entre corridas (a tarefa guarda-a na cache das Actions): odds de cada dia com a hora em que mudaram, e os
+// lineups jogados (que só se pedem uma vez por dia)
+const CACHE = DEST + '/cache-supa.json.gz';
+let MEM = { odds: {}, books: {}, played: null, playedAt: 0 };
+try { MEM = Object.assign(MEM, JSON.parse(zlib.gunzipSync(fs.readFileSync(CACHE)))); console.log('Memória da corrida anterior: odds de', Object.keys(MEM.odds).length, 'dias'); } catch (e) { console.log('Sem memória da corrida anterior: tudo de novo'); }
+// uma tabela de odds por data, só a pedir as datas que mudaram desde a última corrida
+async function oddsTable(tab, mem) {
+  const st = await must(sb.from(tab).select('date,updated_at')), want = st.filter(r => !mem[r.date] || mem[r.date].u !== r.updated_at).map(r => r.date);
+  for (let i = 0; i < want.length; i += 20) for (const r of await must(sb.from(tab).select('date,updated_at,players').in('date', want.slice(i, i + 20)))) mem[r.date] = { u: r.updated_at, p: r.players || {} };
+  const keep = new Set(st.map(r => r.date)); Object.keys(mem).forEach(d => { if (!keep.has(d)) delete mem[d]; });
+  console.log(tab + ':', st.length, 'dias,', want.length, 'pedidos de novo');
+  return Object.fromEntries(Object.entries(mem).map(([d, x]) => [d, x.p]));
+}
 console.log('Jogadores com ficha na ESPN:', list.length, 'de', cat.length);
 
 const rows = [], pIdx = new Map(list.map((p, i) => [p.id, i]));
@@ -69,23 +84,27 @@ console.log('Jogos nos próximos 16 dias:', sched.length);
 console.log('Exemplo dos campos de um jogo na ESPN:', sampleMeta ? Object.keys(sampleMeta).join(', ') : '(nenhum)');
 
 // odds guardadas (todas as datas) e os dias das runs a sério
-const odds = {};
-for (const r of await must(sb.from('odds_days').select('date,players'))) odds[r.date] = r.players || {};
+const odds = await oddsTable('odds_days', MEM.odds);
 // a linha de cada casa (desde 29 nov 2026; vazio se a tabela ainda não existir)
-const books = {};
-try { for (const r of await must(sb.from('odds_books').select('date,players'))) books[r.date] = r.players || {}; } catch (e) { console.log('Odds por casa: ainda não há (' + String(e.message || e).slice(0, 80) + ')'); }
+let books = {};
+try { books = await oddsTable('odds_books', MEM.books); } catch (e) { console.log('Odds por casa: ainda não há (' + String(e.message || e).slice(0, 80) + ')'); }
 const runs = (await must(sb.from('runs').select('id,name,mode,start_date,end_date,prizes').eq('fictitious', false)));
 const real = new Set(runs.map(r => r.id));
 const days = (await must(sb.from('run_days').select('run_id,date,objectives,games'))).filter(r => real.has(r.run_id)).map(r => ({ run: r.run_id, date: r.date, objectives: r.objectives || [], games: r.games || [] }));
 // lineups jogados (sem conta nem nome): data, jogadores e se ganhou
-const played = [];
-for (const r of await must(sb.from('user_runs').select('run_id,plan'))) {
+// os lineups jogados só mudam de manhã (dias fechados): pede-se uma vez em cada 20 h, nas outras usa-se a memória
+let played = [];
+const fresh = MEM.played && Date.now() - (MEM.playedAt || 0) < 20 * 3600e3;
+if (fresh) { played = MEM.played; console.log('Lineups jogados: da memória'); }
+else for (const r of await must(sb.from('user_runs').select('run_id,plan'))) {
   if (!real.has(r.run_id)) continue;
   const plans = [r.plan || {}].concat(Object.values(((r.plan || {}).smurfs) || {}));
   for (const pl of plans) for (const [date, e] of Object.entries((pl && pl.played) || {})) {
     if (e && e.done && (e.result === 'win' || e.result === 'loss') && (e.lineup || []).length >= 3) played.push({ run: r.run_id, date, lineup: e.lineup.map(String), win: e.result === 'win' ? 1 : 0 });
   }
 }
+if (!fresh) { MEM.played = played; MEM.playedAt = Date.now(); }
+try { fs.mkdirSync(DEST, { recursive: true }); fs.writeFileSync(CACHE, zlib.gzipSync(JSON.stringify(MEM))); } catch (e) { console.log('Memória: não guardei (' + e.message + ')'); }
 console.log('Dias com odds:', Object.keys(odds).length, '· com odds por casa:', Object.keys(books).length, '· dias de runs:', days.length, '· lineups jogados:', played.length);
 
 fs.mkdirSync(DEST, { recursive: true });

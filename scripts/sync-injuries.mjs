@@ -147,9 +147,14 @@ if (!days.length) { console.log('Hoje (' + today + ') não há dia de run.'); aw
 const uids = TG_TOKEN ? [...memberIds] : subs.map(s => s.user_id); // com o grupo do Telegram, os lineups de toda a gente
 const catalog = new Map();
 for (let from = 0; from < 20000; from += 1000) { // a API devolve no máximo 1000 linhas de cada vez
-  const page = await must(sb.from('nba_players').select(TG_TOKEN ? 'id,name,team,avg' : 'id,name,team').range(from, from + 999));
+  const page = await must(sb.from('nba_players').select('id,name,team').range(from, from + 999));
   page.forEach(p => catalog.set(String(p.id), p));
   if (page.length < 1000) break;
+}
+// (7 dez, limite de dados da Supabase) as médias (pesadas) só de quem joga hoje: servem para os especialistas do dia
+if (TG_TOKEN) {
+  const teams = [...new Set(days.flatMap(d => (d.games || []).filter(Array.isArray).flatMap(g => [g[0], g[1]])))].filter(Boolean);
+  if (teams.length) for (const r of await must(sb.from('nba_players').select('id,avg').in('team', teams))) { const p = catalog.get(String(r.id)); if (p) p.avg = r.avg; }
 }
 let profiles;
 try { profiles = await must(sb.from('profiles').select('user_id,display_name,smurfs,share_plan').in('user_id', uids)); }
