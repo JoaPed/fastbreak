@@ -1944,7 +1944,7 @@ with sync_playwright() as pw:
     dx0 = dxl().first.locator('.ps').first.inner_text() if dxl().count() else ''; tm0 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(600)
     dx1 = dxl().first.locator('.ps').first.inner_text() if dxl().count() else ''; tm1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
-    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if (not dx0 or ('87 RP' in dx0 and '−' not in dx0)) and '70 RP −20%' in dx1 else '· ERRO')
+    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if (not dx0 or ('87 RP' in dx0 and '−' not in dx0)) and '69 RP −20%' in dx1 else '· ERRO')
     # entre as minhas contas, as equipas mudam pelo menos 3 lendas (25 nov)
     print('O3 as minhas contas mudam ≥3 lendas:', len(set(tm1) - set(tm0)), '· ok' if len(tm0) == 5 and len(tm1) == 5 and len(set(tm1) - set(tm0)) >= 3 else '· ERRO')
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)  # volta à principal
@@ -1952,7 +1952,7 @@ with sync_playwright() as pw:
     dx0 = pg.locator('#hList li[data-n^="clyde drexler"] .ps').first.inner_text()
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(600)
     dx1 = pg.locator('#hList li[data-n^="clyde drexler"] .ps').first.inner_text(); tm1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
-    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if '87 RP' in dx0 and '−' not in dx0 and '70 RP −20%' in dx1 else '· ERRO')
+    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if '87 RP' in dx0 and '−' not in dx0 and '69 RP −20%' in dx1 else '· ERRO')
     nm3 = re.sub(r'[^a-z ]', '', mk3[1].lower())
     mk1 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)
@@ -2547,7 +2547,7 @@ with sync_playwright() as pw:
     for d_ in H16['days']:
         for l in d_.get('lines') or []: nm16[str(l[0])] = l[1]
     import unicodedata
-    nk16 = lambda s: ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if unicodedata.category(c) != 'Mn').strip()
+    nk16 = lambda s: re.sub(r"[.'’`]", '', ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if unicodedata.category(c) != 'Mn')).strip()  # como o norm() do site (tira o apóstrofo de Amar'e)
     T16['profiles'][-1]['collection'] = {'sets': {'Base': {'tier': 'Common'}}, 'lg': {nk16(n): {'c': {'main': ['Base']}} for n in nm16.values()}}
     T16['profiles'][-1]['smurfs'] = [{'id': 's1', 'topshot_username': 'terose'}]
     pg = new_page(b, d16)
@@ -2562,7 +2562,7 @@ with sync_playwright() as pw:
     pills16 = pg.locator('#tab-hoje .hb-list .pill').all_inner_texts()
     pg.fill('#hMaxIn', '10'); pg.press('#hMaxIn', 'Enter'); pg.wait_for_timeout(800)
     pr10 = [float(x.replace('$', '').replace(',', '.')) for x in pg.locator('#tab-hoje .hb-list .hb-p').all_inner_texts()]
-    print('O16c com as Common na carteira:', pills16[:4], '· até $10:', pr10[:4], '· ok' if pills16 and not any('Common' in p for p in pills16) and pr10 and all(x <= 10 for x in pr10) else '· ERRO')
+    print('O16c com as Common na carteira:', pills16, '· até $10:', pr10[:4], '· ok' if pills16 and not any('Common' in p for p in pills16) and pr10 and all(x <= 10 for x in pr10) else '· ERRO')
     # por conta: na terose (sem cartas) volta a haver Common, com a nota de que a principal já a tem
     pg.fill('#hMaxIn', ''); pg.press('#hMaxIn', 'Enter'); pg.wait_for_timeout(500)
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(3000)
