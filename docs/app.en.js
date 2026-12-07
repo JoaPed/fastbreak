@@ -2973,6 +2973,8 @@ async function loadHistArch() {
 // O Top Shot dá ao leitor os RP já com o desconto das cartas de quem lê (Mourning 70 → 66 depois de o João comprar a
 // carta, 27 nov) e o site descontava outra vez (63). Os RP de uma lenda não mudam dentro de uma run: fica o maior que se
 // viu nessa run; se a carta já era tua desde o 1.º dia lido, desfaz-se o desconto da melhor carta das tuas contas.
+// RP com o desconto do colecionador, como o Top Shot: arredondado para baixo (70 com −5% = 66)
+const rpAfter = (rp, pct) => Math.floor(rp * (100 - pct) / 100 + 1e-9);
 function histBaseRp(days) {
   const run = d => String(d.id || '').replace(/-d\d+$/, ''), mx = new Map(), key = (d, id) => run(d) + '|' + id;
   days.forEach(d => { (d.players || []).forEach(p => { const k = key(d, p[0]); mx.set(k, Math.max(mx.get(k) || 0, +p[3] || 0)); });
@@ -2983,7 +2985,10 @@ function histBaseRp(days) {
     if (!disc) { disc = {}; accounts().forEach(a => Object.entries(hWalletDisc(a.id)).forEach(([n, w]) => { disc[n] = Math.max(disc[n] || 0, +w.pct || 0); })); }
     // sem a carteira lida depois da compra (carta acabada de comprar), conta como Common (−5%), a carta mais comum
     const pc = disc[norm(p[1] || '')] || 5, c = +p[3];
-    for (let b = c; b <= c + 30; b++) if (b - Math.round(b * pc / 100) === c) return b;
+    // o Top Shot arredonda para baixo (70 × 0,95 = 66,5 → 66; 7 dez: o Alonzo dava 69). Às vezes duas dão o mesmo
+    // (80 e 81 → 76): fica a maior, para a equipa nunca passar o limite de RP por engano
+    let best = null; for (let b = c; b <= c + 30; b++) if (rpAfter(b, pc) === c) best = b;
+    return best;
     return null; };
   const fix = new Map(); days.forEach(d => (d.players || []).forEach(p => { const b = undo(d, p); if (b) fix.set(key(d, p[0]), b); }));
   const base = (d, id, v) => Math.max(+v || 0, mx.get(key(d, id)) || 0, fix.get(key(d, id)) || 0);
@@ -3028,7 +3033,7 @@ function histCalc(H, dayId) {
   const hc = S.histCache || (S.histCache = {}); if (hc[key]) return hc[key];
   if (Object.keys(hc).length > 40) S.histCache = {};
   const M0 = FB.histModel(histData(H), dayId, {}); if (!M0) return null;
-  const Ms = discs.map(d => Object.assign({}, M0, { rows: M0.rows.map(x => Object.assign({}, x, { cost: x.rp * (1 - (+d[x.id] || 0) / 100) })) }));
+  const Ms = discs.map(d => Object.assign({}, M0, { rows: M0.rows.map(x => Object.assign({}, x, { cost: rpAfter(x.rp, +d[x.id] || 0) })) }));
   const cost = Ms.map(M => new Map(M.rows.map(x => [x.id, x.cost])));
   const costIn = (ids, k) => ids.reduce((t, id) => t + (cost[k].get(id) || 0), 0), fits = (e, k) => costIn(e.ids, k) <= M0.budget + 1e-9;
   const kk = t => t.ids.slice().sort().join(), seen = new Map(), done = new Set();
@@ -3118,7 +3123,7 @@ function histPastHtml(H, day) {
   const sugCard = sIds ? '<div class="card"><div class="list-head"><h2>The app\'s suggestion</h2><span class="small muted"><b class="num">' + f1(sTot) + ' pts</b> · ' + (sRank ? 'would have finished ' + sRank + '.º' : 'outside the top 40') + '</span></div><ul class="list">' + sIds.slice().sort((a, b) => ((pts.get(b) || {}).v || 0) - ((pts.get(a) || {}).v || 0)).map(id => line(id, lu && lu.includes(id) ? ' <span class="pill ok">entered</span>' : '')).join('') + '</ul></div>' : '';
   // a melhor equipa possível (com os pontos que saíram e os Roster Points do dia, com as tuas cartas)
   const dsc = hDiscs(acc.id, [...pts.values()]);
-  const rows = [...pts.values()].filter(x => rp.has(x.id)).map(x => ({ id: x.id, mu: x.v, cost: rp.get(x.id) * (1 - (+dsc[x.id] || 0) / 100) })).sort((a, b) => b.mu - a.mu);
+  const rows = [...pts.values()].filter(x => rp.has(x.id)).map(x => ({ id: x.id, mu: x.v, cost: rpAfter(rp.get(x.id), +dsc[x.id] || 0) })).sort((a, b) => b.mu - a.mu);
   const ideal = rows.length >= 5 ? (FB.histBest({ rows, budget: +((H.budget || {}).limit) || 350 }, 1) || [])[0] : null;
   const idealCard = ideal ? '<div class="card"><div class="list-head"><h2>The best possible team</h2><span class="small muted"><b class="num">' + f1(ideal.ev) + ' pts</b> · ' + f0(ideal.cost) + ' RP</span></div><ul class="list">' + ideal.ids.map(id => line(id)).join('') + '</ul></div>' : '';
   const best = [...pts.values()].sort((a, b) => b.v - a.v).slice(0, 10);
@@ -3144,7 +3149,7 @@ function histBuyCalc(H0, acc = 'main') {
   let nDays = 0, nMine = 0, nIn = 0, near = null;
   days.forEach(d => {
     const me0 = (d.mine || {})[ak] || (S.role === 'admin' && acc === 'main' ? (d.mine || {})._me : null), mine = !!(me0 && me0.score != null);
-    const rows = d.rp.map(r => ({ id: String(r[0]), rp: +r[1], mu: mu(String(r[0])) })).filter(x => x.mu != null).map(x => Object.assign(x, { cost: x.rp * (1 - (+dsc[x.id] || 0) / 100) })).sort((a, b) => b.mu - a.mu);
+    const rows = d.rp.map(r => ({ id: String(r[0]), rp: +r[1], mu: mu(String(r[0])) })).filter(x => x.mu != null).map(x => Object.assign(x, { cost: rpAfter(x.rp, +dsc[x.id] || 0) })).sort((a, b) => b.mu - a.mu);
     if (rows.length < 5) return;
     const top1 = rs => (FB.histBest({ rows: rs, budget }, 1) || [])[0] || null, best = rs => (top1(rs) || {}).ev || 0, b0 = top1(rows), base = b0 ? b0.ev : 0, paid = hLastPaid(d);
     // sem a tua pontuação: o que a equipa sugerida fez mesmo nesse dia
@@ -3159,7 +3164,7 @@ function histBuyCalc(H0, acc = 'main') {
     rows.filter(x => x.rp >= 45).forEach(x => {
       for (let k = H_TIER_DISC.length - 1; k >= 0; k--) { // da que dá mais desconto para a que dá menos: sem ganho com mais, não há com menos
         const pc = H_TIER_DISC[k][1]; if (pc <= (+dsc[x.id] || 0)) break;
-        const g = best(rows.map(y => y.id === x.id ? Object.assign({}, y, { cost: y.rp * (1 - pc / 100) }) : y)) - base; if (g < 0.05) break;
+        const g = best(rows.map(y => y.id === x.id ? Object.assign({}, y, { cost: rpAfter(y.rp, pc) }) : y)) - base; if (g < 0.05) break;
         gDay = Math.max(gDay, g);
         const r1 = rankOf(me.score + g), key = x.id + '|' + k, a = res.get(key) || { id: x.id, k, g: 0, n: 0, top: 0, prize: 0 };
         a.g += g; a.n++; if ((!r0 || r0 > paid) && r1 && r1 <= paid) a.top++; a.prize += Math.max(0, hPrize(d, r1) - p0); res.set(key, a);

@@ -2984,8 +2984,10 @@ function histBaseRp(days) {
     if (!disc) { disc = {}; accounts().forEach(a => Object.entries(hWalletDisc(a.id)).forEach(([n, w]) => { disc[n] = Math.max(disc[n] || 0, +w.pct || 0); })); }
     // sem a carteira lida depois da compra (carta acabada de comprar), conta como Common (−5%), a carta mais comum
     const pc = disc[norm(p[1] || '')] || 5, c = +p[3];
-    // o Top Shot arredonda para baixo (70 × 0,95 = 66,5 → 66): a carta base é a mais pequena que dá esse valor (7 dez: o Alonzo dava 69)
-    for (let b = c; b <= c + 30; b++) if (rpAfter(b, pc) === c) return b;
+    // o Top Shot arredonda para baixo (70 × 0,95 = 66,5 → 66; 7 dez: o Alonzo dava 69). Às vezes duas dão o mesmo
+    // (80 e 81 → 76): fica a maior, para a equipa nunca passar o limite de RP por engano
+    let best = null; for (let b = c; b <= c + 30; b++) if (rpAfter(b, pc) === c) best = b;
+    return best;
     return null; };
   const fix = new Map(); days.forEach(d => (d.players || []).forEach(p => { const b = undo(d, p); if (b) fix.set(key(d, p[0]), b); }));
   const base = (d, id, v) => Math.max(+v || 0, mx.get(key(d, id)) || 0, fix.get(key(d, id)) || 0);
