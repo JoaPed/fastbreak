@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-07
+
+- **João** — Historic: o desconto do colecionador arredonda para baixo, como no Top Shot (o Alonzo Mourning custa 70, com −5% fica 66; a app dizia 69).
+
 ## 2026-12-06
 
 - **João** — A conta principal passa a aparecer com o nome do Top Shot (em vez de «Main»/«Principal»); no A fazer, cada grupo de envios tem um botão para copiar o nome da conta que recebe.
