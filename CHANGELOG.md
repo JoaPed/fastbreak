@@ -5,6 +5,8 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-09
 
+- **João** — Vender → Repetidas: para quem só tem uma conta, a Common ao lado de um Rare do mesmo jogador (que o plano não usa) já conta como carta a mais (encontrado pelo Diogo).
+- **João** — Coleção: menus «Ordenar» e «Mostrar» (como no resto da app), com «Duplicados» e «À venda»; os Moments à venda mostram o preço pedido (depois de ler a carteira outra vez).
 - **João** — Classificação: prémios do dia que não são créditos (ex.: um pack) passam a aparecer na casa do dia, com o nome do prémio.
 
 ## 2026-12-07

@@ -6840,8 +6840,9 @@ function sellPlayers() {
     } else if (!use) cards.slice(0, N).forEach(c => { c.keep = true; });
     const tc = {}; cards.forEach(c => { tc[c.t] = (tc[c.t] || 0) + 1; });
     // repetida = carta que o plano não usa e de que tens outra da mesma raridade (a que fica, ou a primeira dessa
-    // raridade); um Rare e um Common não são repetidas (pedido do João)
-    cards.forEach((c, i) => { c.dup = !c.keep && !c.lk && cards.some((y, j) => j !== i && y.t === c.t && (y.keep || (!y.dup && j < i))); });
+    // raridade); com smurfs um Rare e um Common não são repetidas (pedido do João: a Common pode ir para outra conta).
+    // Só com uma conta (9 dez, o Diogo): os usos são os da melhor carta, por isso a que o plano não usa está a mais
+    cards.forEach((c, i) => { c.dup = !c.keep && !c.lk && cards.some((y, j) => j !== i && (N === 1 ? y.keep : y.t === c.t && (y.keep || (!y.dup && j < i)))); });
     const extra = cards.filter(c => c.dup);
     return { id, cards, tc, N, use, days: S.result ? planDaysOf(id) : null, value: cards.reduce((t, c) => t + (c.ask || 0), 0), extra: extra.reduce((t, c) => t + (c.ask || 0), 0), nExtra: extra.length, offer: cards.reduce((t, c) => t + (c.offer || 0), 0), offerX: extra.reduce((t, c) => t + (c.offer || 0), 0), xRank: extra.reduce((m, c) => Math.max(m, tierRankOf(c.t)), 0), team: pTeam(id) || '' };
   });

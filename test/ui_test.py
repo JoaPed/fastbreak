@@ -2782,7 +2782,8 @@ with sync_playwright() as pw:
     pg.close()
 
     # O12: Vender → Repetidas por raridade e só as que o plano não usa: Rare + 2 Commons → 1 Common a mais; 2 Rares + Common
-    # → 1 Rare a mais (e vem primeiro: as mais raras primeiro); um Rare e um Common nunca são repetidas
+    # → 1 Rare a mais (e vem primeiro: as mais raras primeiro). Só com uma conta (9 dez): os usos são os da melhor carta,
+    # por isso a Common ao lado do Rare também está a mais (2 cartas a mais cada); com smurfs um Rare e um Common não
     d12 = seeded(); T12 = d12['tables']; T12['runs'][0]['fictitious'] = False
     T12['members'].append({'user_id': 'u-eu', 'role': 'member'})
     col12 = {'sets': {}, 'items': {'f1': {'p': pA, 's': 'Throwdowns', 'a': 'main', 'n': 529, 'm': 99}, 'f2': {'p': pA, 's': 'Base Set', 'a': 'main', 'n': 61, 'm': 9999}, 'f3': {'p': pA, 's': 'Base Set', 'a': 'main', 'n': 62, 'm': 9999},
@@ -2804,7 +2805,7 @@ with sync_playwright() as pw:
     sh12 = ''; tg12 = []
     if len(r12) > 1: pg.locator('#sellList .sell-row').nth(1).click(); pg.wait_for_timeout(400); sh12 = ' '.join(pg.locator('#sheetPanel').inner_text().split()); tg12 = pg.locator('#sheetPanel .sell-card .badge').all_inner_texts()
     nA12, nB12 = roster['players'][pA]['name'], roster['players'][pB]['name']
-    ok12 = 'oferta já $2' in r12[1] and len(r12) == 2 and nB12 in r12[0] and nA12 in r12[1] and all('1 carta a mais' in x for x in r12) and tg12 == ['fica', 'a mais']
+    ok12 = 'oferta já $4' in r12[1] and len(r12) == 2 and nB12 in r12[0] and nA12 in r12[1] and all('2 cartas a mais' in x for x in r12) and sorted(tg12) == ['a mais', 'a mais', 'fica']
     print('O12 repetidas por raridade:', r12, '|', tg12, '· ok' if ok12 else '· ERRO')
     pg.close()
     # O11: na Jornada, a ficha de um jogador do lineup tem "Cartas": as cartas que tens dele, em que noites cada conta o

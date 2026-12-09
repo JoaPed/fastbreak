@@ -3994,5 +3994,14 @@
  "2s": null,
  "Common · Starter (2 usos)": "Common · Starter (2 uses)",
  "\" aria-label=\"Copiar o nome ": "\" aria-label=\"Copy the name ",
- "\" title=\"Copiar o nome\">": "\" title=\"Copy the name\">"
+ "\" title=\"Copiar o nome\">": "\" title=\"Copy the name\">",
+ "colSortSel": null,
+ "name": null,
+ "colShowSel": null,
+ "dup": null,
+ "Duplicados": "Duplicates",
+ "sale": null,
+ "À venda": "For sale",
+ " <span class=\"tp-sale\">· à venda": " <span class=\"tp-sale\">· for sale",
+ "Preços à venda": null
 }
