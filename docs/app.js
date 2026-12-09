@@ -1138,6 +1138,8 @@ function rankDates(days) {
 // lugar de uma conta num dia (pela data do site)
 // prémios da run Classic (os mesmos em todas as runs até agora, lidos na Run 1): servem quando nenhuma leitura os guardou
 const RUN_BANDS = [[1, 1, 200000], [2, 2, 100000], [3, 3, 50000], [4, 4, 25000], [5, 5, 12500], [6, 10, 10000], [11, 30, 5000], [31, 70, 2500], [71, 120, 1000], [121, 150, 500], [151, 250, 200]];
+// (9 dez) prémio do dia que não é em créditos (só rótulo, ex. um pack): o Top Shot dá amount 0 e o nome no rótulo
+const dayPrizeLab = (d, dr) => { if (!dr || !dr.rank) return ''; const bands = d && d.bands && d.bands.length ? d.bands : DAY_BANDS, b = bands.find(z => dr.rank >= z[0] && dr.rank <= z[1]); return b && !b[2] && b[3] ? String(b[3]).slice(0, 14) : ''; };
 const DAY_BANDS = [[1, 1, 15000], [2, 2, 10000], [3, 3, 5000], [4, 4, 2000], [5, 10, 1000], [11, 25, 500], [26, 50, 300], [51, 100, 200]];
 function dayRankOf(addr, date) { const R = groupRanks(), d = R && (R.days || []).find(x => x.date === date); return d && addr ? Object.assign({ total: d.total, final: d.final }, (d.accs || {})[addrKey(addr)] || { rank: null }) : null; }
 // a conta não levou lineup num dia já fechado: perguntou-se por ela e o Top Shot não a tem na classificação do dia
@@ -5860,7 +5862,7 @@ function proClassifHtml() {
   const lastPaid = (R.bands || []).length ? Math.max(...R.bands.map(b => b[1])) : null, qual = R.qual, zone = r => (qual && r <= qual ? ' z-q' : lastPaid && r <= lastPaid ? ' z-p' : '');
   const cell = (x, d) => { const ak = x.addr ? addrKey(x.addr) : null, dr = ak ? (d.accs || {})[ak] : null, no = ak && (d.no || []).includes(ak), pz = dayPrize(d, dr);
     const cls = dr ? (dr.won ? 'w' : 'l') : 'n', tip = dShort(d.date) + (no ? ': sem lineup' : dr ? (dr.won ? ': ganhou' : ': perdeu') + (d.total ? ' · ' + dr.rank + ' de ' + d.total : '') : '');
-    return '<td class="c ' + cls + '" title="' + esc(tip) + '">' + (dr ? dr.rank.toLocaleString('pt-PT') + '.º' + (pz ? '<small class="dz">+' + money(pz) + '</small>' : '') : '—') + '</td>'; };
+    return '<td class="c ' + cls + '" title="' + esc(tip) + '">' + (dr ? dr.rank.toLocaleString('pt-PT') + '.º' + (pz ? '<small class="dz">+' + money(pz) + '</small>' : dayPrizeLab(d, dr) ? '<small class="dz">' + esc(dayPrizeLab(d, dr)) + '</small>' : '') : '—') + '</td>'; };
   const rows = people.map(x => { const r = rk(x), f = r && r.found ? r : null, pz = f ? prizeAt(f.rank) : '', won = days.reduce((t, d) => t + dayPrize(d, x.addr ? (d.accs || {})[addrKey(x.addr)] : null), 0);
     return '<tr' + (x.uid === S.session.user.id ? ' class="me"' : '') + '><td class="who2">' + avatar(x.uid, x.name) + '<span><b>' + esc(x.name) + '</b>' + (x.uid === S.session.user.id ? '<small>tu</small>' : '') + rrMini(f && f.rank, f ? f.wins : 0, pz, f ? zone(f.rank) : '') + '</span></td>' +
       '<td class="rr' + (f ? zone(f.rank) : '') + '">' + (f ? '<b>' + f.rank.toLocaleString('pt-PT') + '.º</b><small>' + plural(f.wins, 'vitória', 'vitórias') + (pz ? ' · ' + esc(pz) : '') + '</small>' : '<b class="muted">—</b><small>' + (!r ? 'por ler' : r.err ? 'não deu' : 'não joga') + '</small>') + '</td>' +
@@ -5956,7 +5958,7 @@ function pastClassicHtml(run, P) {
   const cell = (z, d) => {
     const D = rd(d.date), dr = (D.accs || {})[z.ak], no = !(dr && dr.rank) && D.final && (D.asked || []).includes(z.ak), pz = dayPrize(D, dr);
     const res = dr && dr.rank ? (dr.won ? 'w' : 'l') : 'n', tip = dShort(d.date) + (no ? ': sem lineup' : dr && dr.rank ? (dr.won ? ': ganhou' : ': perdeu') + (D.total ? ' · ' + dr.rank + ' de ' + D.total : '') : '');
-    return '<td class="c ' + res + '" title="' + esc(tip) + '">' + (dr && dr.rank ? dr.rank.toLocaleString('pt-PT') + '.º' + (pz ? '<small class="dz">+' + money(pz) + '</small>' : '') : '—') + '</td>';
+    return '<td class="c ' + res + '" title="' + esc(tip) + '">' + (dr && dr.rank ? dr.rank.toLocaleString('pt-PT') + '.º' + (pz ? '<small class="dz">+' + money(pz) + '</small>' : dayPrizeLab(D, dr) ? '<small class="dz">' + esc(dayPrizeLab(D, dr)) + '</small>' : '') : '—') + '</td>';
   };
   const rows = ppl.map(z => '<tr' + (z.x.uid === S.session.user.id ? ' class="me"' : '') + '><td class="who2">' + avatar(z.x.acc === 'main' ? z.x.uid : z.x.uid + '|' + z.x.acc, z.x.name) +
     '<span><b>' + esc(z.x.name) + '</b>' + (z.x.acc !== 'main' ? '<small>smurf' + (z.x.owner ? ' de ' + esc(z.x.owner) : '') + '</small>' : z.x.uid === S.session.user.id ? '<small>tu</small>' : '') + rrMini(z.rk && z.rk.rank, z.wins, z.rp ? money(z.rp) : '', z.rk ? zone(z.rk.rank) : '') + '</span></td>' +
@@ -6022,7 +6024,7 @@ function renderGrupo() {
     const dr = dayRankOf(x.addr, d.date), no = !(dr && dr.rank) && tsNoEntry(x.addr, d.date); // no: não levou lineup
     const res = dr && dr.rank ? (dr.won ? 'win' : 'loss') : no ? null : x.daysRes[d.date], pz = dayPrize(rdays.find(z => z.date === d.date), dr);
     const cls = res === 'win' ? 'w' : res === 'loss' ? 'l' : 'n', tip = dShort(d.date) + (no ? ': sem lineup' : res ? (res === 'win' ? ': ganhou' : ': perdeu') : '') + (dr && dr.rank && dr.total ? ' · ' + dr.rank + ' de ' + dr.total : '');
-    return '<td class="c ' + cls + (nd && nd.date === d.date && !res ? ' now' : '') + '" title="' + esc(tip) + '">' + (dr && dr.rank ? dr.rank.toLocaleString('pt-PT') + '.º' + (pz ? '<small class="dz">+' + money(pz) + '</small>' : '') : res ? (res === 'win' ? '✓' : '✕') : '—') + '</td>';
+    return '<td class="c ' + cls + (nd && nd.date === d.date && !res ? ' now' : '') + '" title="' + esc(tip) + '">' + (dr && dr.rank ? dr.rank.toLocaleString('pt-PT') + '.º' + (pz ? '<small class="dz">+' + money(pz) + '</small>' : dayPrizeLab(rdays.find(z => z.date === d.date), dr) ? '<small class="dz">' + esc(dayPrizeLab(rdays.find(z => z.date === d.date), dr)) + '</small>' : '') : res ? (res === 'win' ? '✓' : '✕') : '—') + '</td>';
   };
   const rows = people.map(x => {
     const rk = x.rk && x.rk.found ? x.rk : null, pz = rk ? prizeAt(rk.rank) : '';
