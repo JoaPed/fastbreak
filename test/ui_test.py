@@ -128,6 +128,8 @@ def new_page(b, db):
         names = wallets.get(args[0]['value'], allnames[:3])
         if 'sets: [UInt32]' in code:
             return r.fulfill(status=200, content_type='application/json', headers=h, body=cad(editions([x['value'] for x in args[0]['value']])))
+        if 'getPrice' in code:  # preço pedido dos Moments à venda (o id 5 a $12.5)
+            return r.fulfill(status=200, content_type='application/json', headers=h, body=cad({'type': 'Dictionary', 'value': [{'key': {'type': 'UInt64', 'value': '5'}, 'value': {'type': 'UFix64', 'value': '12.50000000'}}]}))
         if 'TopShotMarketV3' in code:
             # um Moment à venda no mercado V3 (continua na coleção: id 5) e um no mercado antigo V1 (fora da coleção)
             return r.fulfill(status=200, content_type='application/json', headers=h, body=cad({'type': 'Array', 'value': [row(5, names), {'type': 'Array', 'value': [S('Jalen Brunson'), S('Rookie Debut'), S('2'), S('999999'), S('7'), S('3'), S(''), S('')]}]}))
@@ -303,6 +305,23 @@ with sync_playwright() as pw:
     print('B usos pelo escalão:', store(pg, 'Object.fromEntries(Object.entries(__FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players).slice(0, 4).map(([k, c]) => [k, [c.bySet, c.uses]]))'))
     pg.wait_for_timeout(300)
     print('B coleção (sem o cartão dos escalões por set):', pg.locator('#plSub select[data-tier-set]').count() == 0, '·', pg.locator('#plSub .col-sum').inner_text().replace('\n', ' | ')[:200])
+    # Coleção (9 dez): menus Ordenar/Mostrar; Duplicados (2+ Moments) e À venda (com o preço pedido)
+    print('B coleção menus:', pg.locator('#plSub #colSortSel').count() == 1 and pg.locator('#plSub #colShowSel').count() == 1 and pg.locator('#plSub button[data-action="col-sort"]').count() == 0 or 'ERRO')
+    pg.select_option('#colShowSel', 'sale'); pg.wait_for_timeout(300)
+    vt = ' | '.join(pg.locator('#colList li').all_inner_texts()).replace('\n', ' ')
+    print('B coleção à venda:', vt[:200], '· ok' if '$12.50' in vt and pg.locator('#colList li').count() == 2 else '· ERRO')
+    pg.select_option('#colShowSel', 'dup'); pg.wait_for_timeout(300)
+    dn = int(store(pg, 'Object.values(__FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players).filter(x => x.moments > 1).length'))
+    print('B coleção duplicados:', pg.locator('#colList li').count(), 'jogadores ·', 'ok' if dn > 0 and pg.locator('#colList li').count() == dn else 'ERRO (' + str(dn) + ')')
+    pg.select_option('#colSortSel', 'name'); pg.wait_for_timeout(300)
+    if os.environ.get('FB_SHOTS_COL'):
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            pg.locator('#plSub .col-tools').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            bb = pg.locator('#plSub .col-tools').bounding_box(); lb = pg.locator('#colList').bounding_box()
+            pg.screenshot(path=os.environ['FB_SHOTS_COL'] + '/col-' + th + '.png', clip={'x': 0, 'y': bb['y'] - 8, 'width': 390, 'height': min(560, lb['y'] + lb['height'] - bb['y'] + 16)})
+        pg.emulate_media(color_scheme='light')
+    pg.select_option('#colShowSel', ''); pg.select_option('#colSortSel', 'uses'); pg.wait_for_timeout(300)
     # escalão carta a carta: das cartas de um jogador, a melhor (Holo Icon, Legendary pela tiragem) passa a Common → usos 1
     name1 = [x['name'] for x in roster['players'].values()][1]; pid1 = list(roster['players'])[1]
     pg.click('#tab-plantel button[data-action="sub"][data-sub="plantel"]'); pg.wait_for_timeout(300)

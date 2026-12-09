@@ -4674,16 +4674,19 @@ function colToolbar() {
   const V = S.colView, col = (S.profile || {}).collection || {};
   const has = {}; Object.values(col.players || {}).forEach(c => Object.keys(tierCounts(col, c)).forEach(t => { has[t] = 1; }));
   return '<div class="col-tools"><input class="field" id="colSearch" type="search" placeholder="Procurar jogador ou equipa…" value="' + esc(V.q) + '" autocomplete="off" aria-label="Procurar na coleção">' +
-    '<div class="chips scroll" role="group" aria-label="Ordenar">' + [['uses', 'Mais usos'], ['pts', 'Mais pontos'], ['moments', 'Mais Moments']].map(([k, l]) => '<button type="button" data-action="col-sort" data-v="' + k + '" aria-pressed="' + (V.sort === k) + '">' + l + '</button>').join('') + '</div>' +
-    // Common, Rare e Legendary sempre (mesmo sem nenhum); os outros escalões só se houver
-    ('<div class="chips scroll" role="group" aria-label="Escalão"><button type="button" data-action="col-tier" data-v="" aria-pressed="' + !V.tier + '">Todos</button>' + TIERS.slice().reverse().filter(t => has[t] || ['Common', 'Rare', 'Legendary'].includes(t)).map(t => '<button type="button" data-action="col-tier" data-v="' + t + '" aria-pressed="' + (V.tier === t) + '">' + t + '</button>').join('') + '</div>') + '</div>';
+    // dois menus como no resto da app: ordem e o que mostrar (duplicados, à venda, um escalão)
+    '<div class="pl-tools2 col-tools2">' + plSel('colSortSel', 'Ordenar', [['uses', 'Mais usos'], ['pts', 'Mais pontos'], ['moments', 'Mais Moments'], ['name', 'Nome']], V.sort) +
+      plSel('colShowSel', 'Mostrar', [['', 'Todos'], ['dup', 'Duplicados'], ['sale', 'À venda']].concat(TIERS.slice().reverse().filter(t => has[t] || ['Common', 'Rare', 'Legendary'].includes(t)).map(t => [t, t])), V.tier) + '</div></div>';
 }
 function colRows() {
   const col = (S.profile || {}).collection; if (!col) return '';
   const V = S.colView, qn = norm(V.q), roster = (S.runId && S.mine && S.mine.roster) || null;
   let list = Object.entries(col.players || {}).map(([id, c]) => { const p = S.players.get(String(id)) || { name: c.name, team: '' }; return { id, c, p, tc: tierCounts(col, c), uses: tierUsesOf(col, c), pts: (p.avg && +p.avg.pts) || 0 }; });
   if (qn) list = list.filter(x => norm(x.p.name || x.c.name).includes(qn) || String(x.p.team || '').toLowerCase().includes(qn));
-  if (V.tier) list = list.filter(x => x.tc[V.tier]);
+  const itOf = x => (x.c.ids || []).map(f => (col.items || {})[f]).filter(Boolean);
+  if (V.tier === 'dup') list = list.filter(x => (x.c.moments || 0) > 1);
+  else if (V.tier === 'sale') list = list.filter(x => itOf(x).some(it => it.v));
+  else if (V.tier) list = list.filter(x => x.tc[V.tier]);
   const by = { uses: (a, b) => ((b.uses || 0) - (a.uses || 0)) || (b.pts - a.pts), pts: (a, b) => b.pts - a.pts, moments: (a, b) => (b.c.moments - a.c.moments) || (b.pts - a.pts), name: (a, b) => String(a.p.name || '').localeCompare(String(b.p.name || '')) };
   list.sort(by[V.sort] || by.uses);
   S.colN = list.length; const cnt = $('colCount'); if (cnt) cnt.textContent = list.length + ' jogadores';
@@ -4691,8 +4694,8 @@ function colRows() {
   return list.map(({ id, c, p, tc, uses }) => {
     const inR = roster && roster[id];
     // cartas: escalão e conta de cada uma (Rare · Main, Common ×2 · Terose)
-    const g = {}; (c.ids || []).forEach(f => { const it = (col.items || {})[f]; if (!it) return; const k = momentTier(col, f) + '|' + (groupMode() ? it.a || 'main' : ''); g[k] = (g[k] || 0) + 1; });
-    const cards = Object.keys(g).length ? Object.entries(g).sort((a, b) => TIERS.indexOf(b[0].split('|')[0]) - TIERS.indexOf(a[0].split('|')[0])).map(([k, n]) => { const [t, a] = k.split('|'); return '<span class="tpill t-' + TIER_CLS[t] + '">' + t + (n > 1 ? ' <b>×' + n + '</b>' : '') + (a ? ' <span class="tp-acc">· ' + esc(accLabel(a)) + '</span>' : '') + '</span>'; }).join('') : tierPills(tc);
+    const g = {}; (c.ids || []).forEach(f => { const it = (col.items || {})[f]; if (!it) return; const k = momentTier(col, f) + '|' + (groupMode() ? it.a || 'main' : '') + '|' + (it.v ? (it.$ != null ? it.$ : '?') : ''); g[k] = (g[k] || 0) + 1; });
+    const cards = Object.keys(g).length ? Object.entries(g).sort((a, b) => TIERS.indexOf(b[0].split('|')[0]) - TIERS.indexOf(a[0].split('|')[0])).map(([k, n]) => { const [t, a, v] = k.split('|'); return '<span class="tpill t-' + TIER_CLS[t] + '">' + t + (n > 1 ? ' <b>×' + n + '</b>' : '') + (a ? ' <span class="tp-acc">· ' + esc(accLabel(a)) + '</span>' : '') + (v ? ' <span class="tp-sale">· à venda' + (v !== '?' ? ' $' + (+v % 1 ? (+v).toFixed(2) : v) : '') + '</span>' : '') + '</span>'; }).join('') : tierPills(tc);
     return '<li><button class="row col-row" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + face(id, 'sm') +
       '<div style="min-width:0;flex:1"><div class="pn"><span class="nm">' + esc(p.name || c.name) + '</span>' + (inR ? '<span class="badge">no plantel</span>' : '') + '</div>' +
       '<div class="ps">' + teamTag(p.team) + (p.avg ? ' · ' + f1(+p.avg.pts || 0) + ' PTS' : '') + '</div>' +
@@ -7112,6 +7115,15 @@ access(all) fun main(addr: Address): [[String]] {
   }
   return out
 }`;
+// preço pedido de cada Moment à venda (mercado V3), em dólares
+const CAD_PRICES = `import TopShotMarketV3 from 0xc1e4f4f4c4257510
+access(all) fun main(addr: Address): {UInt64: UFix64} {
+  let out: {UInt64: UFix64} = {}
+  if let sale = getAccount(addr).capabilities.borrow<&TopShotMarketV3.SaleCollection>(/public/topshotSalev3Collection) {
+    for id in sale.getIDs() { if let p = sale.getPrice(tokenID: id) { out[id] = p } }
+  }
+  return out
+}`;
 function cadDecode(v) {
   if (v == null) return null;
   const { type, value } = v;
@@ -7367,10 +7379,12 @@ async function readWallet(addr, progress) {
   catch (e) { console.warn('Moments trancados', e); lk = null; }
   let listed = [];
   try { listed = await flowRun(CAD_LISTED, [A]) || []; } catch (e) { /* sem Moments à venda, ou mercado indisponível */ }
+  let prices = {};
+  if (listed.length) try { prices = await flowRun(CAD_PRICES, [A]) || {}; } catch (e) { console.warn('Preços à venda', e); }
   // No mercado atual (V3) os Moments à venda continuam na coleção: contam uma vez só. Os do mercado antigo (V1)
   // saíram da coleção e entram aqui à parte.
   const own = new Set(ids.map(String)), sale = new Set(listed.map(r => String(r[3])));
-  return { total: ids.length, rows, extra: listed.filter(r => !own.has(String(r[3]))), sale, listedAll: listed.length, lk };
+  return { total: ids.length, rows, extra: listed.filter(r => !own.has(String(r[3]))), sale, listedAll: listed.length, lk, prices };
 }
 // nome completo do Top Shot → jogador do catálogo (nome igual; ou primeiro + último nome; ou todas as palavras, se só houver um)
 function catalogIndex() {
@@ -7438,7 +7452,7 @@ async function walletSheet() {
       if (!p) { outside.set(norm(name), name); return; }
       const e = by.get(p.id) || { p, n: 0, sale: 0, owners: {}, sets: {}, bySet: {}, ids: [] };
       const fid = String(r[3]), sub = /\/\s*(\d+)/.exec(r[7] || ''), mint = sub ? +sub[1] : +(((editions[String(r[4])] || {})[String(r[5])]) || 0);
-      if (!items[fid]) { items[fid] = Object.assign({ p: p.id, s: setKey(r), a: a.id }, +r[8] ? { n: +r[8] } : {}, mint ? { m: mint } : {}, r[2] ? { se: +r[2] } : {}, r[4] != null && r[4] !== '' ? { si: +r[4], pi: +r[5] } : {}, /^\d{4}-\d{2}-\d{2}/.test(r[9] || '') ? { d: String(r[9]).slice(0, 10) } : {}, sale ? { v: 1 } : {}, lockOf(fid) ? { lk: lockOf(fid) } : {}); e.ids.push(fid); if (prevMt[fid]) mt[fid] = prevMt[fid]; }
+      if (!items[fid]) { items[fid] = Object.assign({ p: p.id, s: setKey(r), a: a.id }, +r[8] ? { n: +r[8] } : {}, mint ? { m: mint } : {}, r[2] ? { se: +r[2] } : {}, r[4] != null && r[4] !== '' ? { si: +r[4], pi: +r[5] } : {}, /^\d{4}-\d{2}-\d{2}/.test(r[9] || '') ? { d: String(r[9]).slice(0, 10) } : {}, sale ? Object.assign({ v: 1 }, w.prices && w.prices[fid] != null ? { $: Math.round(+w.prices[fid] * 100) / 100 } : {}) : {}, lockOf(fid) ? { lk: lockOf(fid) } : {}); e.ids.push(fid); if (prevMt[fid]) mt[fid] = prevMt[fid]; }
       e.n++; if (sale) e.sale++; e.owners[a.id] = (e.owners[a.id] || 0) + 1; e.sets[r[1] || '?'] = (e.sets[r[1] || '?'] || 0) + 1; e.bySet[setKey(r)] = (e.bySet[setKey(r)] || 0) + 1;
       by.set(p.id, e);
     };
@@ -8704,8 +8718,6 @@ document.addEventListener('click', async e => {
     case 'theme': applyTheme(b.dataset.v); renderAjustes(); break;
     case 'xmas': applyXmas(b.dataset.v); renderAjustes(); break;
     case 'lang': if (b.dataset.v !== LANG) setLang(b.dataset.v); break;
-    case 'col-sort': S.colView.sort = b.dataset.v; renderPlantel(); break;
-    case 'col-tier': S.colView.tier = b.dataset.v; renderPlantel(); break;
     case 'run-go': S.loading = true; render(); await loadRun(id); S.loading = false; compute(); render(); break;
     case 'spec-scope': S.spec.scope = b.dataset.v; renderPlantel(); break;
     case 'buy-run': b.disabled = true; await buyRun(null); if (b.isConnected) b.disabled = false; break;
@@ -8772,6 +8784,8 @@ document.addEventListener('change', async e => {
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
   if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return; }
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
+  if (t.id === 'colSortSel') { S.colView.sort = t.value; renderColList(); return; }
+  if (t.id === 'colShowSel') { S.colView.tier = t.value; renderColList(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }
   if (t.id === 'buyModeSel') { S.buy.mode = t.value; S.buy.results = null; renderPlantel(); return; }
   if (t.id === 'buyUsesSel') { S.buy.uses = parseInt(t.value, 10) || 0; S.buy.src = t.value === '2s' ? 'asp' : t.value === '2' && pxUses() ? 'tier' : null; BUY_SRC = S.buy.src; S.buy.results = null; renderPlantel(); return; }

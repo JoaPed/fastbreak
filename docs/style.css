@@ -919,6 +919,8 @@ p, .note { text-wrap: pretty; }
 .j-links .btn[aria-pressed="true"] { color: var(--ink); text-decoration: none; font-weight: 700; }
 .col-row .who { min-width: 0; flex: 1; align-items: center; }
 .tpill .tp-acc { font-weight: 600; opacity: .8; }
+.tpill .tp-sale { font-weight: 700; }
+.col-tools .pl-tools2 { padding: 0; }
 .buy-tags { display: flex; gap: 4px; align-items: center; margin: 3px 0 2px; }
 .buy-row .pn .nm { white-space: normal; }
 
