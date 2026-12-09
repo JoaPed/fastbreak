@@ -1,0 +1,10 @@
+name: teste-cad
+on: push
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=$(base64 -w0 s.cdc); A=$(printf '{"type":"Address","value":"0x0b2a3299cc857e29"}' | base64 -w0)
+          curl -s -X POST 'https://rest-mainnet.onflow.org/v1/scripts?block_height=sealed' -H 'content-type: application/json' -d "{\"script\":\"$B\",\"arguments\":[\"$A\"]}" | tee out.txt; echo; base64 -d <(tr -d '"' < out.txt) || true
