@@ -2861,7 +2861,8 @@
    "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false,
    "if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return": false,
    "S.plView = { mode: 'plano', sort: 'dia', filter: 'peso', day: '' };": false,
-   "if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', filter: 'peso', v2: 1 });": false
+   "if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', filter: 'peso', v2: 1 });": false,
+   "rows.push('<li class=\"row\"><span class=\"who\"><div style=\"min-width:0\"><div class=\"pn\"><span class=\"nm\">' + esc(a.nm) + '</span></div><div class=\"ps\">' + (tot ? ": "day"
   }
  },
  "jogo": {
@@ -4003,5 +4004,13 @@
  "sale": null,
  "À venda": "For sale",
  " <span class=\"tp-sale\">· à venda": " <span class=\"tp-sale\">· for sale",
- "Preços à venda": null
+ "Preços à venda": null,
+ " (smurf)": null,
+ "<span class=\"pill ok\">seguiu</span>": "<span class=\"pill ok\">followed</span>",
+ " de 5</span>": " of 5</span>",
+ "lineup por ler": "lineup not read",
+ "sem sugestão guardada": "no saved suggestion",
+ "nesta run: as 5 em ": "this run: all 5 on ",
+ "ainda sem dias para comparar": "no days to compare yet",
+ "<div class=\"card\"><div class=\"list-head\"><h2>Quem seguiu a sugestão</h2><span class=\"small muted\">as 5 lendas</span></div><ul class=\"list h-follow\">": "<div class=\"card\"><div class=\"list-head\"><h2>Who followed the suggestion</h2><span class=\"small muted\">all 5 legends</span></div><ul class=\"list h-follow\">"
 }

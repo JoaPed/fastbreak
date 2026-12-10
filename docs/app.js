@@ -1506,6 +1506,7 @@ function publishSummary() {
   };
   const share = shareDoc(), accs = accSummaries();
   const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
+  const hsg = hSugShare(); if (hsg) sh.hsug = hsg; // as sugestões do Historic (para ver quem as segue)
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
   if (key === S.lastSummary) return;
@@ -3106,9 +3107,40 @@ function hSugSave(dayId, c) {
   if (!c || !c.mine || !c.mine.length) return;
   const t = c.mine.map(x => x.ids), cur = S.hsug[dayId];
   if (cur && JSON.stringify(cur.t) === JSON.stringify(t)) return;
-  S.hsug[dayId] = { at: new Date().toISOString(), t, mean: Math.round(c.mine[0].mean) };
+  S.hsug[dayId] = { at: new Date().toISOString(), t, a: accounts().map(a => a.id), mean: Math.round(c.mine[0].mean) };
   const keys = Object.keys(S.hsug).sort(); while (keys.length > 60) delete S.hsug[keys.shift()];
   try { localStorage.setItem('fb-hsug', JSON.stringify(S.hsug)); } catch (e) {}
+  publishSummary(); // vai também para o grupo (10 dez: ver quem segue as sugestões)
+}
+// as sugestões dos últimos dias, para o resumo partilhado com o grupo: { dia: { conta: [ids] } }
+function hSugShare() {
+  const out = {}; Object.keys(S.hsug).sort().slice(-16).forEach(d => { const g = S.hsug[d]; if (!g || !g.t) return; const ac = g.a || ['main'];
+    const o = {}; g.t.forEach((ids, k) => { if (ac[k] && ids && ids.length) o[ac[k]] = ids.map(String); }); if (Object.keys(o).length) out[d] = o; });
+  return Object.keys(out).length ? out : null;
+}
+// quem seguiu a sugestão (as 5 lendas) num dia do Historic que acabou: cada conta do grupo com o lineup que o leitor
+// trouxe e a sugestão que a app lhe mostrou (guardada no resumo de cada um); e quantos dias seguiu nesta run
+function histFollowHtml(H, day) {
+  const me = S.session.user.id, G = S.group || {}, rows = [];
+  const sugOf = uid => uid === me ? hSugShare() : (((G.summaries || []).filter(x => x.user_id === uid && x.share && x.share.hsug).sort((p, q) => String(q.updated_at || '').localeCompare(String(p.updated_at || '')))[0] || {}).share || {}).hsug || null;
+  const profs = (G.profiles || []).filter(p => (G.members || []).some(m => m.user_id === p.user_id));
+  if (!profs.some(p => p.user_id === me) && S.profile) profs.push(Object.assign({ user_id: me }, S.profile));
+  profs.sort((p, q) => (q.user_id === me) - (p.user_id === me)); // as minhas contas primeiro
+  const runOf = id => String(id).replace(/-d\d+$/, ''), past = H.days.filter(d => d.lines && d.lines.length && runOf(d.id) === runOf(day.id));
+  const cmp = (d, ak, sg) => { const lu = (((d.mine || {})[ak] || {}).lu || []).map(String); if (!lu.length || !sg || !sg.length) return null; return sg.filter(id => lu.includes(String(id))).length; };
+  profs.forEach(p => {
+    const sg = sugOf(p.user_id), name = p.topshot_username || p.display_name || '?';
+    const accs = [{ id: 'main', ad: p.flow_address, nm: name }].concat((Array.isArray(p.smurfs) ? p.smurfs : []).filter(x => x && x.id).map(x => ({ id: x.id, ad: x.flow_address, nm: x.topshot_username || x.label || name + ' (smurf)' })));
+    accs.forEach(a => {
+      const ak = addrKey(a.ad); if (!ak) return;
+      const n = cmp(day, ak, ((sg || {})[day.id] || {})[a.id]);
+      let tot = 0, all5 = 0; past.forEach(d => { const k = cmp(d, ak, ((sg || {})[d.id] || {})[a.id]); if (k != null) { tot++; if (k === 5) all5++; } });
+      const lu = ((day.mine || {})[ak] || {}).lu;
+      const st = n === 5 ? '<span class="pill ok">seguiu</span>' : n != null ? '<span class="pill">' + n + ' de 5</span>' : '<span class="small muted">' + (!lu || !lu.length ? 'lineup por ler' : 'sem sugestão guardada') + '</span>';
+      rows.push('<li class="row"><span class="who"><div style="min-width:0"><div class="pn"><span class="nm">' + esc(a.nm) + '</span></div><div class="ps">' + (tot ? 'nesta run: as 5 em ' + all5 + ' de ' + plural(tot, 'dia', 'dias') : 'ainda sem dias para comparar') + '</div></div></span><div class="pv">' + st + '</div></li>');
+    });
+  });
+  return rows.length ? '<div class="card"><div class="list-head"><h2>Quem seguiu a sugestão</h2><span class="small muted">as 5 lendas</span></div><ul class="list h-follow">' + rows.join('') + '</ul></div>' : '';
 }
 // dia do Historic que já acabou: o lineup e o lugar de cada conta, a sugestão da app, a melhor equipa possível e as
 // lendas que mais fizeram
@@ -3144,7 +3176,7 @@ function histPastHtml(H, day) {
   const idealCard = ideal ? '<div class="card"><div class="list-head"><h2>A melhor equipa possível</h2><span class="small muted"><b class="num">' + f1(ideal.ev) + ' pts</b> · ' + f0(ideal.cost) + ' RP</span></div><ul class="list">' + ideal.ids.map(id => line(id)).join('') + '</ul></div>' : '';
   const best = [...pts.values()].sort((a, b) => b.v - a.v).slice(0, 10);
   const bestCard = '<div class="card"><div class="list-head"><h2>As lendas que mais fizeram</h2></div><ul class="list">' + best.map(x => line(x.id)).join('') + '</ul></div>';
-  return accBar + hero + sugCard + idealCard + bestCard;
+  return accBar + hero + sugCard + histFollowHtml(H, day) + idealCard + bestCard;
 }
 // Historic: vale a pena comprar a carta de uma lenda? Ter a carta dá desconto no custo da lenda (Common 5%, Rare 10%,
 // Legendary 15%, Ultimate 20%) em todos os dias em que joga. Pelos dias já jogados (conta principal): com as médias das

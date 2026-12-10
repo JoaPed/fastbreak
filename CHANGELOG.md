@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-10
+
+- **João** — Historic: nos dias que acabaram, «Quem seguiu a sugestão» mostra cada conta do grupo, se jogou as 5 lendas que a app lhe sugeriu e em quantos dias desta run o fez (as sugestões passam a ficar guardadas no grupo).
+
 ## 2026-12-09
 
 - **João** — Vender → Repetidas: para quem só tem uma conta, a Common ao lado de um Rare do mesmo jogador (que o plano não usa) já conta como carta a mais (encontrado pelo Diogo).
