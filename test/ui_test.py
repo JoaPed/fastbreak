@@ -2009,6 +2009,19 @@ with sync_playwright() as pw:
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     lgl = pg.locator('#plSub .tier-legend .tl-lg')
     print('O3b lendas no resumo da coleção:', lgl.inner_text() if lgl.count() else '', '· ok' if lgl.count() and 'Lendas Historic' in lgl.inner_text() else '· ERRO')
+    # (10 dez) as lendas também aparecem na lista: no filtro «Lendas do Historic» e ao procurar pelo nome
+    pg.select_option('#colShowSel', 'lg'); pg.wait_for_timeout(300)
+    lr3 = [' '.join(t.split()) for t in pg.locator('#colList li').all_inner_texts()]
+    pg.select_option('#colShowSel', ''); pg.fill('#colSearch', 'jordan'); pg.wait_for_timeout(500)
+    ls3 = [' '.join(t.split()) for t in pg.locator('#colList li').all_inner_texts()]
+    print('O3b lendas na lista:', lr3[:3], '| procurar:', ls3[:2], '· ok' if lr3 and all('Lenda do Historic' in t and 'desconto' in t for t in lr3) and len(ls3) == 1 and 'Michael Jordan' in ls3[0] and 'Lenda do Historic' in ls3[0] else '· ERRO')
+    if os.environ.get('FB_SHOTS_COL'):
+        pg.fill('#colSearch', ''); pg.select_option('#colShowSel', 'lg'); pg.wait_for_timeout(400)
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            c_ = pg.locator('#plSub .card:has(#colList)'); c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            c_.screenshot(path=os.environ['FB_SHOTS_COL'] + '/lendas-' + th + '.png')
+        pg.emulate_media(color_scheme='light')
     pg.close()
     # C2: compras contam com o dia de hoje (antes dos jogos o lineup de hoje guardado não prende quem se compra agora)
     dbc = seeded(); Tc = dbc['tables']; Tc['runs'][0]['fictitious'] = False

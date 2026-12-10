@@ -4675,7 +4675,7 @@ function collectionCard(compact) {
   const tot = Object.entries(col.accounts || {}).map(([k, t]) => (groupMode() ? esc(accLabel(k)) + ' ' : '') + t.moments + ' Moments').join(' · ');
   if (compact) return '<div class="card panel"><div class="list-head"><h2>A tua coleção</h2><span class="small muted">lida ' + esc(ago(col.read_at)) + '</span></div><div class="small muted">' + tot + ' · ' + n + ' jogadores na NBA</div><div class="btns"><button class="btn" type="button" data-action="wallet-sheet">Ler de novo</button><button class="btn" type="button" data-action="col-sheet">Ver coleção</button></div></div>';
   const rows = colRows();
-  return colSummary(col) + '<div class="card"><div class="list-head"><h2>Jogadores</h2><span class="small muted" id="colCount">' + S.colN + ' jogadores</span></div>' + colToolbar() + '<ul class="list" id="colList">' + rows + '</ul></div>';
+  return colSummary(col) + '<div class="card"><div class="list-head"><h2>Jogadores</h2><span class="small muted" id="colCount">' + plural(S.colN || 0, 'jogador', 'jogadores') + '</span></div>' + colToolbar() + '<ul class="list" id="colList">' + rows + '</ul></div>';
 }
 // ---- coleção: resumo (Moments, jogadores, usos por run e escalões) ----
 const TIER_CLS = { Common: 'c', Fandom: 'f', Rare: 'r', 'Rare+': 'r', 'All-Star': 'r', Legendary: 'l', Ultimate: 'u' };
@@ -4708,7 +4708,7 @@ function colToolbar() {
   return '<div class="col-tools"><input class="field" id="colSearch" type="search" placeholder="Procurar jogador ou equipa…" value="' + esc(V.q) + '" autocomplete="off" aria-label="Procurar na coleção">' +
     // dois menus como no resto da app: ordem e o que mostrar (duplicados, à venda, um escalão)
     '<div class="pl-tools2 col-tools2">' + plSel('colSortSel', 'Ordenar', [['uses', 'Mais usos'], ['pts', 'Mais pontos'], ['moments', 'Mais Moments'], ['name', 'Nome']], V.sort) +
-      plSel('colShowSel', 'Mostrar', [['', 'Todos'], ['dup', 'Duplicados'], ['sale', 'À venda']].concat(TIERS.slice().reverse().filter(t => has[t] || ['Common', 'Rare', 'Legendary'].includes(t)).map(t => [t, t])), V.tier) + '</div></div>';
+      plSel('colShowSel', 'Mostrar', [['', 'Todos'], ['dup', 'Duplicados'], ['sale', 'À venda']].concat(Object.keys(((S.profile || {}).collection || {}).lg || {}).length ? [['lg', 'Lendas']] : [], TIERS.slice().reverse().filter(t => has[t] || ['Common', 'Rare', 'Legendary'].includes(t)).map(t => [t, t])), V.tier) + '</div></div>';
 }
 function colRows() {
   const col = (S.profile || {}).collection; if (!col) return '';
@@ -4719,11 +4719,14 @@ function colRows() {
   if (V.tier === 'dup') list = list.filter(x => (x.c.moments || 0) > 1);
   else if (V.tier === 'sale') list = list.filter(x => itOf(x).some(it => it.v));
   else if (V.tier) list = list.filter(x => x.tc[V.tier]);
+  // lendas do Historic com carta (10 dez): no fim de «Todos», na pesquisa e no filtro delas; sem usos (só dão desconto)
+  const lgRows = colLegendRows(col, V, qn);
+  if (V.tier === 'lg') list = [];
   const by = { uses: (a, b) => ((b.uses || 0) - (a.uses || 0)) || (b.pts - a.pts), pts: (a, b) => b.pts - a.pts, moments: (a, b) => (b.c.moments - a.c.moments) || (b.pts - a.pts), name: (a, b) => String(a.p.name || '').localeCompare(String(b.p.name || '')) };
   list.sort(by[V.sort] || by.uses);
-  S.colN = list.length; const cnt = $('colCount'); if (cnt) cnt.textContent = list.length + ' jogadores';
-  if (!list.length) return '<li class="row small muted">Nenhum jogador com esse filtro.</li>';
-  return list.map(({ id, c, p, tc, uses }) => {
+  S.colN = list.length + lgRows.length; const cnt = $('colCount'); if (cnt) cnt.textContent = plural(S.colN, 'jogador', 'jogadores');
+  if (!S.colN) return '<li class="row small muted">Nenhum jogador com esse filtro.</li>';
+  return lgRows.length && V.tier === 'lg' ? lgRows.join('') : list.map(({ id, c, p, tc, uses }) => {
     const inR = roster && roster[id];
     // cartas: escalão e conta de cada uma (Rare · Main, Common ×2 · Terose)
     const g = {}; (c.ids || []).forEach(f => { const it = (col.items || {})[f]; if (!it) return; const k = momentTier(col, f) + '|' + (groupMode() ? it.a || 'main' : '') + '|' + (it.v ? (it.$ != null ? it.$ : '?') : ''); g[k] = (g[k] || 0) + 1; });
@@ -4733,7 +4736,26 @@ function colRows() {
       '<div class="ps">' + teamTag(p.team) + (p.avg ? ' · ' + f1(+p.avg.pts || 0) + ' PTS' : '') + '</div>' +
       (cards ? '<div class="tpills">' + cards + '</div>' : '') + '</div></span>' +
       '<div class="pv col-uses"><div class="v num">' + (uses != null ? usesN(uses) : '–') + '</div><div class="u">usos/run</div></div></button></li>';
-  }).join('');
+  }).join('') + lgRows.join('');
+}
+// as lendas do Historic da coleção: carta(s) de cada conta e o desconto que dão
+function colLegendRows(col, V, qn) {
+  if (V.tier && V.tier !== 'lg' && V.tier !== 'dup') return [];
+  const info = new Map(); ((groupHist() || {}).days || []).forEach(d => (d.players || d.lines || []).forEach(x => { const k = norm(x[1]); if (!info.has(k)) info.set(k, { id: x[0], name: x[1], team: x[2] }); }));
+  let L = Object.entries(col.lg || {}).filter(([k]) => !info.size || info.has(k)).map(([k, l]) => {
+    const g = {}, best = {}; Object.entries(l.c || {}).forEach(([a, ks]) => (ks || []).forEach(sk => { const t = setTier(col, sk), kk = t + '|' + (groupMode() ? a : ''); g[kk] = (g[kk] || 0) + 1; best[a] = Math.max(best[a] || 0, H_TIER_PCT[t] || 5); }));
+    const x = info.get(k) || { id: null, name: l.n || k, team: null };
+    return { x, g, n: Object.values(g).reduce((t, v) => t + v, 0), pc: Math.max(0, ...Object.values(best)) };
+  });
+  if (qn) L = L.filter(o => norm(o.x.name).includes(qn));
+  if (V.tier === 'dup') L = L.filter(o => o.n > 1);
+  L.sort((a, b) => (b.pc - a.pc) || String(a.x.name).localeCompare(String(b.x.name)));
+  return L.map(o => {
+    const cards = Object.entries(o.g).sort((a, b) => TIERS.indexOf(b[0].split('|')[0]) - TIERS.indexOf(a[0].split('|')[0])).map(([k, n]) => { const [t, a] = k.split('|'); return '<span class="tpill t-' + TIER_CLS[t] + '">' + t + (n > 1 ? ' <b>×' + n + '</b>' : '') + (a ? ' <span class="tp-acc">· ' + esc(accLabel(a)) + '</span>' : '') + '</span>'; }).join('');
+    return '<li class="row col-row col-lg"><span class="who">' + hFace(o.x, 'sm') + '<div style="min-width:0;flex:1"><div class="pn"><span class="nm">' + esc(o.x.name) + '</span><span class="badge">Historic</span></div>' +
+      '<div class="ps">Lenda do Historic' + (o.x.team ? ' · ' + esc(hTeam(o.x.team)) : '') + '</div>' + (cards ? '<div class="tpills">' + cards + '</div>' : '') + '</div></span>' +
+      '<div class="pv col-uses"><div class="v num">−' + o.pc + '%</div><div class="u">desconto</div></div></li>';
+  });
 }
 function renderColList() { const el = $('colList'); if (el) el.innerHTML = colRows(); }
 // campo de texto com o cursor lá dentro (não redesenhar por cima do que se está a escrever)

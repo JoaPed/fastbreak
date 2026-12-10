@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-10
 
+- **João** — Coleção: as lendas do Historic com carta aparecem na lista (no fim de «Todos», no filtro «Lendas» e ao procurar pelo nome), com a carta de cada conta e o desconto que dão.
 - **João** — Historic (só o admin): nos dias que acabaram, «Quem seguiu a sugestão» mostra cada conta do grupo, se jogou as 5 lendas que a app lhe sugeriu e em quantos dias desta run o fez (as sugestões passam a ficar guardadas no grupo).
 
 ## 2026-12-09

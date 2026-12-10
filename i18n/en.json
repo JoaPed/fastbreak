@@ -1484,7 +1484,9 @@
    "saveMine(); toast('Plantel da ' + runShort(prev) + ' copiado: ' + plural(ids.length, 'jogador', 'jogadores') + ', com os usos todos.');": "player",
    "return '<h2 class=\"sec-h\">O que já tens para o dia ' + (idx + 1) + '</h2><div class=\"card\"><div class=\"list-head\"><h2>' + esc(rule.name) + '</h2><span class=\"sm": "player",
    "return '<h2 class=\"sec-h\">O que já tens para o dia ' + (idx + 1) + '</h2><div class=\"card\"><div class=\"list-head\"><h2>' + esc(rule.name) + '</h2></div><div clas": "player",
-   "case 'lu-unban-all': { const n = (((curPlan().bans || {})[date]) || []).length; luBusy(); planPatch({ bans: { [date]: [] } }); toast(plural(n, 'jogador', 'jogad": true
+   "case 'lu-unban-all': { const n = (((curPlan().bans || {})[date]) || []).length; luBusy(); planPatch({ bans: { [date]: [] } }); toast(plural(n, 'jogador', 'jogad": true,
+   "return colSummary(col) + '<div class=\"card\"><div class=\"list-head\"><h2>Jogadores</h2><span class=\"small muted\" id=\"colCount\">' + plural(S.colN || 0, 'jogador', ": "player",
+   "S.colN = list.length + lgRows.length; const cnt = $('colCount'); if (cnt) cnt.textContent = plural(S.colN, 'jogador', 'jogadores');": "player"
   }
  },
  "jogadores": {
@@ -1498,7 +1500,9 @@
    "return '<h2 class=\"sec-h\">O que já tens para o dia ' + (idx + 1) + '</h2><div class=\"card\"><div class=\"list-head\"><h2>' + esc(rule.name) + '</h2><span class=\"sm": "players",
    "return '<h2 class=\"sec-h\">O que já tens para o dia ' + (idx + 1) + '</h2><div class=\"card\"><div class=\"list-head\"><h2>' + esc(rule.name) + '</h2></div><div clas": "players",
    "case 'lu-unban-all': { const n = (((curPlan().bans || {})[date]) || []).length; luBusy(); planPatch({ bans: { [date]: [] } }); toast(plural(n, 'jogador', 'jogad": true,
-   "timed('jogadores', loadCatalog()),": "players"
+   "timed('jogadores', loadCatalog()),": "players",
+   "return colSummary(col) + '<div class=\"card\"><div class=\"list-head\"><h2>Jogadores</h2><span class=\"small muted\" id=\"colCount\">' + plural(S.colN || 0, 'jogador', ": "players",
+   "S.colN = list.length + lgRows.length; const cnt = $('colCount'); if (cnt) cnt.textContent = plural(S.colN, 'jogador', 'jogadores');": "players"
   }
  },
  "\" style=\"margin:4px 16px 14px\">Ver todos (": "\" style=\"margin:4px 16px 14px\">See all (",
@@ -4012,5 +4016,8 @@
  "sem sugestão guardada": "no saved suggestion",
  "nesta run: as 5 em ": "this run: all 5 on ",
  "ainda sem dias para comparar": "no days to compare yet",
- "<div class=\"card\"><div class=\"list-head\"><h2>Quem seguiu a sugestão</h2><span class=\"small muted\">as 5 lendas</span></div><ul class=\"list h-follow\">": "<div class=\"card\"><div class=\"list-head\"><h2>Who followed the suggestion</h2><span class=\"small muted\">all 5 legends</span></div><ul class=\"list h-follow\">"
+ "<div class=\"card\"><div class=\"list-head\"><h2>Quem seguiu a sugestão</h2><span class=\"small muted\">as 5 lendas</span></div><ul class=\"list h-follow\">": "<div class=\"card\"><div class=\"list-head\"><h2>Who followed the suggestion</h2><span class=\"small muted\">all 5 legends</span></div><ul class=\"list h-follow\">",
+ "</span><span class=\"badge\">Historic</span></div>": null,
+ "<div class=\"ps\">Lenda do Historic": "<div class=\"ps\">Historic legend",
+ "%</div><div class=\"u\">desconto</div></div></li>": "%</div><div class=\"u\">discount</div></div></li>"
 }
