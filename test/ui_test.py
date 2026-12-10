@@ -312,7 +312,7 @@ with sync_playwright() as pw:
     print('B coleção à venda:', vt[:200], '· ok' if '$12.50' in vt and pg.locator('#colList li').count() == 2 else '· ERRO')
     pg.select_option('#colShowSel', 'dup'); pg.wait_for_timeout(300)
     dn = int(store(pg, 'Object.values(__FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players).filter(x => x.moments > 1).length'))
-    print('B coleção duplicados:', pg.locator('#colList li').count(), 'jogadores ·', 'ok' if dn > 0 and pg.locator('#colList li').count() == dn else 'ERRO (' + str(dn) + ')')
+    print('B coleção duplicados:', pg.locator('#colList li').count(), 'jogadores ·', 'ok' if dn > 0 and pg.locator('#colList li:not(.col-lg)').count() == dn else 'ERRO (' + str(dn) + ')')  # + as lendas com 2 cartas
     pg.select_option('#colSortSel', 'name'); pg.wait_for_timeout(300)
     if os.environ.get('FB_SHOTS_COL'):
         for th in ['light', 'dark']:
