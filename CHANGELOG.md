@@ -5,7 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-10
 
-- **João** — Historic: nos dias que acabaram, «Quem seguiu a sugestão» mostra cada conta do grupo, se jogou as 5 lendas que a app lhe sugeriu e em quantos dias desta run o fez (as sugestões passam a ficar guardadas no grupo).
+- **João** — Historic (só o admin): nos dias que acabaram, «Quem seguiu a sugestão» mostra cada conta do grupo, se jogou as 5 lendas que a app lhe sugeriu e em quantos dias desta run o fez (as sugestões passam a ficar guardadas no grupo).
 
 ## 2026-12-09
 

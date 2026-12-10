@@ -3177,7 +3177,7 @@ function histPastHtml(H, day) {
   const idealCard = ideal ? '<div class="card"><div class="list-head"><h2>The best possible team</h2><span class="small muted"><b class="num">' + f1(ideal.ev) + ' pts</b> · ' + f0(ideal.cost) + ' RP</span></div><ul class="list">' + ideal.ids.map(id => line(id)).join('') + '</ul></div>' : '';
   const best = [...pts.values()].sort((a, b) => b.v - a.v).slice(0, 10);
   const bestCard = '<div class="card"><div class="list-head"><h2>Top-scoring legends</h2></div><ul class="list">' + best.map(x => line(x.id)).join('') + '</ul></div>';
-  return accBar + hero + sugCard + histFollowHtml(H, day) + idealCard + bestCard;
+  return accBar + hero + sugCard + (S.role === 'admin' ? histFollowHtml(H, day) : '') + idealCard + bestCard; // só o admin (o João pergunta ao Claude)
 }
 // Historic: vale a pena comprar a carta de uma lenda? Ter a carta dá desconto no custo da lenda (Common 5%, Rare 10%,
 // Legendary 15%, Ultimate 20%) em todos os dias em que joga. Pelos dias já jogados (conta principal): com as médias das
