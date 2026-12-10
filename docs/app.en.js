@@ -1507,6 +1507,7 @@ function publishSummary() {
   };
   const share = shareDoc(), accs = accSummaries();
   const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
+  const hsg = hSugShare(); if (hsg) sh.hsug = hsg; // as sugestões do Historic (para ver quem as segue)
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
   if (key === S.lastSummary) return;
@@ -3107,9 +3108,40 @@ function hSugSave(dayId, c) {
   if (!c || !c.mine || !c.mine.length) return;
   const t = c.mine.map(x => x.ids), cur = S.hsug[dayId];
   if (cur && JSON.stringify(cur.t) === JSON.stringify(t)) return;
-  S.hsug[dayId] = { at: new Date().toISOString(), t, mean: Math.round(c.mine[0].mean) };
+  S.hsug[dayId] = { at: new Date().toISOString(), t, a: accounts().map(a => a.id), mean: Math.round(c.mine[0].mean) };
   const keys = Object.keys(S.hsug).sort(); while (keys.length > 60) delete S.hsug[keys.shift()];
   try { localStorage.setItem('fb-hsug', JSON.stringify(S.hsug)); } catch (e) {}
+  publishSummary(); // vai também para o grupo (10 dez: ver quem segue as sugestões)
+}
+// as sugestões dos últimos dias, para o resumo partilhado com o grupo: { dia: { conta: [ids] } }
+function hSugShare() {
+  const out = {}; Object.keys(S.hsug).sort().slice(-16).forEach(d => { const g = S.hsug[d]; if (!g || !g.t) return; const ac = g.a || ['main'];
+    const o = {}; g.t.forEach((ids, k) => { if (ac[k] && ids && ids.length) o[ac[k]] = ids.map(String); }); if (Object.keys(o).length) out[d] = o; });
+  return Object.keys(out).length ? out : null;
+}
+// quem seguiu a sugestão (as 5 lendas) num dia do Historic que acabou: cada conta do grupo com o lineup que o leitor
+// trouxe e a sugestão que a app lhe mostrou (guardada no resumo de cada um); e quantos dias seguiu nesta run
+function histFollowHtml(H, day) {
+  const me = S.session.user.id, G = S.group || {}, rows = [];
+  const sugOf = uid => uid === me ? hSugShare() : (((G.summaries || []).filter(x => x.user_id === uid && x.share && x.share.hsug).sort((p, q) => String(q.updated_at || '').localeCompare(String(p.updated_at || '')))[0] || {}).share || {}).hsug || null;
+  const profs = (G.profiles || []).filter(p => (G.members || []).some(m => m.user_id === p.user_id));
+  if (!profs.some(p => p.user_id === me) && S.profile) profs.push(Object.assign({ user_id: me }, S.profile));
+  profs.sort((p, q) => (q.user_id === me) - (p.user_id === me)); // as minhas contas primeiro
+  const runOf = id => String(id).replace(/-d\d+$/, ''), past = H.days.filter(d => d.lines && d.lines.length && runOf(d.id) === runOf(day.id));
+  const cmp = (d, ak, sg) => { const lu = (((d.mine || {})[ak] || {}).lu || []).map(String); if (!lu.length || !sg || !sg.length) return null; return sg.filter(id => lu.includes(String(id))).length; };
+  profs.forEach(p => {
+    const sg = sugOf(p.user_id), name = p.topshot_username || p.display_name || '?';
+    const accs = [{ id: 'main', ad: p.flow_address, nm: name }].concat((Array.isArray(p.smurfs) ? p.smurfs : []).filter(x => x && x.id).map(x => ({ id: x.id, ad: x.flow_address, nm: x.topshot_username || x.label || name + ' (smurf)' })));
+    accs.forEach(a => {
+      const ak = addrKey(a.ad); if (!ak) return;
+      const n = cmp(day, ak, ((sg || {})[day.id] || {})[a.id]);
+      let tot = 0, all5 = 0; past.forEach(d => { const k = cmp(d, ak, ((sg || {})[d.id] || {})[a.id]); if (k != null) { tot++; if (k === 5) all5++; } });
+      const lu = ((day.mine || {})[ak] || {}).lu;
+      const st = n === 5 ? '<span class="pill ok">followed</span>' : n != null ? '<span class="pill">' + n + ' of 5</span>' : '<span class="small muted">' + (!lu || !lu.length ? 'lineup not read' : 'no saved suggestion') + '</span>';
+      rows.push('<li class="row"><span class="who"><div style="min-width:0"><div class="pn"><span class="nm">' + esc(a.nm) + '</span></div><div class="ps">' + (tot ? 'this run: all 5 on ' + all5 + ' of ' + plural(tot, 'day', 'dias') : 'no days to compare yet') + '</div></div></span><div class="pv">' + st + '</div></li>');
+    });
+  });
+  return rows.length ? '<div class="card"><div class="list-head"><h2>Who followed the suggestion</h2><span class="small muted">all 5 legends</span></div><ul class="list h-follow">' + rows.join('') + '</ul></div>' : '';
 }
 // dia do Historic que já acabou: o lineup e o lugar de cada conta, a sugestão da app, a melhor equipa possível e as
 // lendas que mais fizeram
@@ -3145,7 +3177,7 @@ function histPastHtml(H, day) {
   const idealCard = ideal ? '<div class="card"><div class="list-head"><h2>The best possible team</h2><span class="small muted"><b class="num">' + f1(ideal.ev) + ' pts</b> · ' + f0(ideal.cost) + ' RP</span></div><ul class="list">' + ideal.ids.map(id => line(id)).join('') + '</ul></div>' : '';
   const best = [...pts.values()].sort((a, b) => b.v - a.v).slice(0, 10);
   const bestCard = '<div class="card"><div class="list-head"><h2>Top-scoring legends</h2></div><ul class="list">' + best.map(x => line(x.id)).join('') + '</ul></div>';
-  return accBar + hero + sugCard + idealCard + bestCard;
+  return accBar + hero + sugCard + (S.role === 'admin' ? histFollowHtml(H, day) : '') + idealCard + bestCard; // só o admin (o João pergunta ao Claude)
 }
 // Historic: vale a pena comprar a carta de uma lenda? Ter a carta dá desconto no custo da lenda (Common 5%, Rare 10%,
 // Legendary 15%, Ultimate 20%) em todos os dias em que joga. Pelos dias já jogados (conta principal): com as médias das
@@ -4644,7 +4676,7 @@ function collectionCard(compact) {
   const tot = Object.entries(col.accounts || {}).map(([k, t]) => (groupMode() ? esc(accLabel(k)) + ' ' : '') + t.moments + ' Moments').join(' · ');
   if (compact) return '<div class="card panel"><div class="list-head"><h2>Your collection</h2><span class="small muted">read ' + esc(ago(col.read_at)) + '</span></div><div class="small muted">' + tot + ' · ' + n + ' NBA players</div><div class="btns"><button class="btn" type="button" data-action="wallet-sheet">Read again</button><button class="btn" type="button" data-action="col-sheet">See collection</button></div></div>';
   const rows = colRows();
-  return colSummary(col) + '<div class="card"><div class="list-head"><h2>Players</h2><span class="small muted" id="colCount">' + S.colN + ' players</span></div>' + colToolbar() + '<ul class="list" id="colList">' + rows + '</ul></div>';
+  return colSummary(col) + '<div class="card"><div class="list-head"><h2>Players</h2><span class="small muted" id="colCount">' + plural(S.colN || 0, 'player', 'players') + '</span></div>' + colToolbar() + '<ul class="list" id="colList">' + rows + '</ul></div>';
 }
 // ---- coleção: resumo (Moments, jogadores, usos por run e escalões) ----
 const TIER_CLS = { Common: 'c', Fandom: 'f', Rare: 'r', 'Rare+': 'r', 'All-Star': 'r', Legendary: 'l', Ultimate: 'u' };
@@ -4677,7 +4709,7 @@ function colToolbar() {
   return '<div class="col-tools"><input class="field" id="colSearch" type="search" placeholder="Search player or team…" value="' + esc(V.q) + '" autocomplete="off" aria-label="Search the collection">' +
     // dois menus como no resto da app: ordem e o que mostrar (duplicados, à venda, um escalão)
     '<div class="pl-tools2 col-tools2">' + plSel('colSortSel', 'Sort', [['uses', 'Most uses'], ['pts', 'Most points'], ['moments', 'Most Moments'], ['name', 'Name']], V.sort) +
-      plSel('colShowSel', 'Show', [['', 'All'], ['dup', 'Duplicates'], ['sale', 'For sale']].concat(TIERS.slice().reverse().filter(t => has[t] || ['Common', 'Rare', 'Legendary'].includes(t)).map(t => [t, t])), V.tier) + '</div></div>';
+      plSel('colShowSel', 'Show', [['', 'All'], ['dup', 'Duplicates'], ['sale', 'For sale']].concat(Object.keys(((S.profile || {}).collection || {}).lg || {}).length ? [['lg', 'Legends']] : [], TIERS.slice().reverse().filter(t => has[t] || ['Common', 'Rare', 'Legendary'].includes(t)).map(t => [t, t])), V.tier) + '</div></div>';
 }
 function colRows() {
   const col = (S.profile || {}).collection; if (!col) return '';
@@ -4688,11 +4720,14 @@ function colRows() {
   if (V.tier === 'dup') list = list.filter(x => (x.c.moments || 0) > 1);
   else if (V.tier === 'sale') list = list.filter(x => itOf(x).some(it => it.v));
   else if (V.tier) list = list.filter(x => x.tc[V.tier]);
+  // lendas do Historic com carta (10 dez): no fim de «Todos», na pesquisa e no filtro delas; sem usos (só dão desconto)
+  const lgRows = colLegendRows(col, V, qn);
+  if (V.tier === 'lg') list = [];
   const by = { uses: (a, b) => ((b.uses || 0) - (a.uses || 0)) || (b.pts - a.pts), pts: (a, b) => b.pts - a.pts, moments: (a, b) => (b.c.moments - a.c.moments) || (b.pts - a.pts), name: (a, b) => String(a.p.name || '').localeCompare(String(b.p.name || '')) };
   list.sort(by[V.sort] || by.uses);
-  S.colN = list.length; const cnt = $('colCount'); if (cnt) cnt.textContent = list.length + ' players';
-  if (!list.length) return '<li class="row small muted">No player with that filter.</li>';
-  return list.map(({ id, c, p, tc, uses }) => {
+  S.colN = list.length + lgRows.length; const cnt = $('colCount'); if (cnt) cnt.textContent = plural(S.colN, 'player', 'players');
+  if (!S.colN) return '<li class="row small muted">No player with that filter.</li>';
+  return lgRows.length && V.tier === 'lg' ? lgRows.join('') : list.map(({ id, c, p, tc, uses }) => {
     const inR = roster && roster[id];
     // cartas: escalão e conta de cada uma (Rare · Main, Common ×2 · Terose)
     const g = {}; (c.ids || []).forEach(f => { const it = (col.items || {})[f]; if (!it) return; const k = momentTier(col, f) + '|' + (groupMode() ? it.a || 'main' : '') + '|' + (it.v ? (it.$ != null ? it.$ : '?') : ''); g[k] = (g[k] || 0) + 1; });
@@ -4702,7 +4737,26 @@ function colRows() {
       '<div class="ps">' + teamTag(p.team) + (p.avg ? ' · ' + f1(+p.avg.pts || 0) + ' PTS' : '') + '</div>' +
       (cards ? '<div class="tpills">' + cards + '</div>' : '') + '</div></span>' +
       '<div class="pv col-uses"><div class="v num">' + (uses != null ? usesN(uses) : '–') + '</div><div class="u">uses/run</div></div></button></li>';
-  }).join('');
+  }).join('') + lgRows.join('');
+}
+// as lendas do Historic da coleção: carta(s) de cada conta e o desconto que dão
+function colLegendRows(col, V, qn) {
+  if (V.tier && V.tier !== 'lg' && V.tier !== 'dup') return [];
+  const info = new Map(); ((groupHist() || {}).days || []).forEach(d => (d.players || d.lines || []).forEach(x => { const k = norm(x[1]); if (!info.has(k)) info.set(k, { id: x[0], name: x[1], team: x[2] }); }));
+  let L = Object.entries(col.lg || {}).filter(([k]) => !info.size || info.has(k)).map(([k, l]) => {
+    const g = {}, best = {}; Object.entries(l.c || {}).forEach(([a, ks]) => (ks || []).forEach(sk => { const t = setTier(col, sk), kk = t + '|' + (groupMode() ? a : ''); g[kk] = (g[kk] || 0) + 1; best[a] = Math.max(best[a] || 0, H_TIER_PCT[t] || 5); }));
+    const x = info.get(k) || { id: null, name: l.n || k, team: null };
+    return { x, g, n: Object.values(g).reduce((t, v) => t + v, 0), pc: Math.max(0, ...Object.values(best)) };
+  });
+  if (qn) L = L.filter(o => norm(o.x.name).includes(qn));
+  if (V.tier === 'dup') L = L.filter(o => o.n > 1);
+  L.sort((a, b) => (b.pc - a.pc) || String(a.x.name).localeCompare(String(b.x.name)));
+  return L.map(o => {
+    const cards = Object.entries(o.g).sort((a, b) => TIERS.indexOf(b[0].split('|')[0]) - TIERS.indexOf(a[0].split('|')[0])).map(([k, n]) => { const [t, a] = k.split('|'); return '<span class="tpill t-' + TIER_CLS[t] + '">' + t + (n > 1 ? ' <b>×' + n + '</b>' : '') + (a ? ' <span class="tp-acc">· ' + esc(accLabel(a)) + '</span>' : '') + '</span>'; }).join('');
+    return '<li class="row col-row col-lg"><span class="who">' + hFace(o.x, 'sm') + '<div style="min-width:0;flex:1"><div class="pn"><span class="nm">' + esc(o.x.name) + '</span><span class="badge">Historic</span></div>' +
+      '<div class="ps">Historic legend' + (o.x.team ? ' · ' + esc(hTeam(o.x.team)) : '') + '</div>' + (cards ? '<div class="tpills">' + cards + '</div>' : '') + '</div></span>' +
+      '<div class="pv col-uses"><div class="v num">−' + o.pc + '%</div><div class="u">discount</div></div></li>';
+  });
 }
 function renderColList() { const el = $('colList'); if (el) el.innerHTML = colRows(); }
 // campo de texto com o cursor lá dentro (não redesenhar por cima do que se está a escrever)

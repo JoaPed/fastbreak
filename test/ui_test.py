@@ -312,7 +312,7 @@ with sync_playwright() as pw:
     print('B coleção à venda:', vt[:200], '· ok' if '$12.50' in vt and pg.locator('#colList li').count() == 2 else '· ERRO')
     pg.select_option('#colShowSel', 'dup'); pg.wait_for_timeout(300)
     dn = int(store(pg, 'Object.values(__FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players).filter(x => x.moments > 1).length'))
-    print('B coleção duplicados:', pg.locator('#colList li').count(), 'jogadores ·', 'ok' if dn > 0 and pg.locator('#colList li').count() == dn else 'ERRO (' + str(dn) + ')')
+    print('B coleção duplicados:', pg.locator('#colList li').count(), 'jogadores ·', 'ok' if dn > 0 and pg.locator('#colList li:not(.col-lg)').count() == dn else 'ERRO (' + str(dn) + ')')  # + as lendas com 2 cartas
     pg.select_option('#colSortSel', 'name'); pg.wait_for_timeout(300)
     if os.environ.get('FB_SHOTS_COL'):
         for th in ['light', 'dark']:
@@ -2009,6 +2009,19 @@ with sync_playwright() as pw:
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     lgl = pg.locator('#plSub .tier-legend .tl-lg')
     print('O3b lendas no resumo da coleção:', lgl.inner_text() if lgl.count() else '', '· ok' if lgl.count() and 'Lendas Historic' in lgl.inner_text() else '· ERRO')
+    # (10 dez) as lendas também aparecem na lista: no filtro «Lendas do Historic» e ao procurar pelo nome
+    pg.select_option('#colShowSel', 'lg'); pg.wait_for_timeout(300)
+    lr3 = [' '.join(t.split()) for t in pg.locator('#colList li').all_inner_texts()]
+    pg.select_option('#colShowSel', ''); pg.fill('#colSearch', 'jordan'); pg.wait_for_timeout(500)
+    ls3 = [' '.join(t.split()) for t in pg.locator('#colList li').all_inner_texts()]
+    print('O3b lendas na lista:', lr3[:3], '| procurar:', ls3[:2], '· ok' if lr3 and all('Lenda do Historic' in t and 'desconto' in t for t in lr3) and len(ls3) == 1 and 'Michael Jordan' in ls3[0] and 'Lenda do Historic' in ls3[0] else '· ERRO')
+    if os.environ.get('FB_SHOTS_COL'):
+        pg.fill('#colSearch', ''); pg.select_option('#colShowSel', 'lg'); pg.wait_for_timeout(400)
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            c_ = pg.locator('#plSub .card:has(#colList)'); c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            c_.screenshot(path=os.environ['FB_SHOTS_COL'] + '/lendas-' + th + '.png')
+        pg.emulate_media(color_scheme='light')
     pg.close()
     # C2: compras contam com o dia de hoje (antes dos jogos o lineup de hoje guardado não prende quem se compra agora)
     dbc = seeded(); Tc = dbc['tables']; Tc['runs'][0]['fictitious'] = False
@@ -2059,8 +2072,12 @@ with sync_playwright() as pw:
     [x.update({'flow_address': '0x' + AR}) for x in To2['profiles'] if x['user_id'] == 'u-amigo']
     To2['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
     To2['chain_results'] = []; To2['injuries'] = []
+    # (10 dez) quem seguiu a sugestão: o Rui jogou as 5 que a app lhe sugeriu, eu 4 de 5 (sugestões guardadas no resumo)
+    dq = [d_ for d_ in HO['days'] if d_.get('lines')][0]; lq = [str(l[0]) for l in dq['lines'][:6]]
+    To2['summaries'] = [s_ for s_ in To2['summaries'] if s_['user_id'] != 'u-amigo'] + [{'user_id': 'u-amigo', 'run_id': 'run-1', 'wins': 1, 'losses': 0, 'updated_at': '2026-10-29T10:00:00Z', 'share': {'hsug': {dq['id']: {'main': lq[:5][::-1]}}}}]
+    HSG = {dq['id']: {'at': '2026-10-21T10:00:00Z', 't': [lq[:4] + [lq[5]], lq[1:6]], 'a': ['main', 's1'], 'mean': 230}}
     pg = new_page(b, dbo2)
-    pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(HO)) + "); localStorage.setItem('fb-jmode', 'historic'); } catch (e) {}")
+    pg.add_init_script("try { localStorage.setItem('fb-hist', " + json.dumps(json.dumps(HO)) + "); localStorage.setItem('fb-jmode', 'historic'); localStorage.setItem('fb-hsug', " + json.dumps(json.dumps(HSG)) + "); } catch (e) {}")
     pg.clock.set_fixed_time('2026-10-29T14:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
@@ -2071,6 +2088,16 @@ with sync_playwright() as pw:
     print('O2 classificação do Historic:', hr, '· dia 1:', c1, '· ok' if hr == ['João', 'Rui'] and c1 == '3.º +$20' else '· ERRO')
     pg.click('#tab-grupo button[data-action="gc-mode"][data-v="classic"]'); pg.wait_for_timeout(500)
     print('O2 volta ao Classic:', pg.locator('#tab-grupo .card h2').first.inner_text().strip())
+    pg.click('#t-hoje'); pg.wait_for_timeout(800)
+    pg.click('#tab-hoje .day-strip button[data-action="h-day"][data-id="' + dq['id'] + '"]'); pg.wait_for_timeout(800)
+    fw = [' '.join(t.split()) for t in pg.locator('#tab-hoje .h-follow li').all_inner_texts()]
+    print('O2 quem seguiu:', fw, '· ok' if len(fw) == 3 and fw[0].startswith('gandapanasco') and fw[0].endswith('4 de 5') and 'lineup por ler' in fw[1] and fw[2].endswith('seguiu') and 'as 5 em 1 de 1 dia' in fw[2] else '· ERRO')
+    if os.environ.get('FB_SHOTS_COL'):
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            c_ = pg.locator('#tab-hoje .card:has(.h-follow)'); c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            c_.screenshot(path=os.environ['FB_SHOTS_COL'] + '/seguiu-' + th + '.png')
+        pg.emulate_media(color_scheme='light')
     pg.close()
     # O4: Classificação por runs: com a Run 2 a decorrer, o botão da Run 1 mostra o lugar final de cada conta e o
     # dinheiro ganho (prémio da run + prémios dos dias); no Historic, os dias da Run 1
