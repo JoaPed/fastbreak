@@ -8413,7 +8413,8 @@ function lineupFor(acc, date) {
   const c = ((S.group || {}).chain || []).find(x => x.user_id === uid && x.date === date && (x.account || 'main') === acc && (x.lineup || []).length);
   if (c) { const byName = new Map(Object.keys(roster).map(id => [norm(nameOf(id)), id])), ids = c.lineup.map(n => byName.get(norm(n))).filter(Boolean); if (ids.length === c.lineup.length) return ids; }
   // (11 dez) disseste que esta conta não joga nesse dia: o lineup que a app seguia (ao vivo ou a foto de antes) não conta
-  if (offOn(acc, date)) return null;
+  // (só lê: o planOf cria o plano da conta se não existir, e isso muda o plano guardado e obriga a refazer as contas)
+  { const P = S.mine.plan || {}, pa0 = acc === 'main' ? P : ((P.smurfs || {})[acc] || {}); if ((pa0.off || {})[date]) return null; }
   const pa = planOf(acc), lv = (pa.live || {})[date], sn = (pa.proj || {})[date];
   if (lv && (lv.lineup || []).length) return lv.lineup.slice();
   if (sn && (sn.lineup || []).length) return sn.lineup.slice();
