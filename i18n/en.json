@@ -4020,5 +4020,16 @@
  "</span><span class=\"badge\">Historic</span></div>": null,
  "<div class=\"ps\">Lenda do Historic": "<div class=\"ps\">Historic legend",
  "%</div><div class=\"u\">desconto</div></div></li>": "%</div><div class=\"u\">discount</div></div></li>",
- "<select id=\"gcHRunSel\" aria-label=\"Run do Historic\">": "<select id=\"gcHRunSel\" aria-label=\"Historic run\">"
+ "<select id=\"gcHRunSel\" aria-label=\"Run do Historic\">": "<select id=\"gcHRunSel\" aria-label=\"Historic run\">",
+ " Historic (": " Historic (",
+ "dia com lugares": "day with places",
+ "dias com lugares": "days with places",
+ " · nova": " · new",
+ "\">Ler a ": "\">Read ",
+ " no Top Shot</button></div>": " on Top Shot</button></div>",
+ "<div class=\"card\"><div class=\"list-head\"><h2>Classificação do Historic</h2></div><div class=\"pad small muted\">": "<div class=\"card\"><div class=\"list-head\"><h2>Historic standings</h2></div><div class=\"pad small muted\">",
+ "Ainda não há lugares do grupo na ": "No group places yet in ",
+ " Lê-os no Top Shot: o leitor vai a essa run e traz o lugar de cada conta em cada dia.": " Read them on Top Shot: the reader goes to that run and brings each account's place on each day.",
+ " O admin pode lê-los no Top Shot.": " The admin can read them on Top Shot.",
+ "Ainda não há lugares do Historic: aparecem depois de se ler o Historic no Top Shot.": null
 }
