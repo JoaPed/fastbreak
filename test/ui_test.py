@@ -1782,7 +1782,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 55 e o mesmo código:', '· ok' if '// @version      55' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 56 e o mesmo código:', '· ok' if '// @version      56' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
@@ -1891,6 +1891,30 @@ with sync_playwright() as pw:
     ob5 = [[o_.get('a'), o_.get('t')] for d_ in (rr5.get('days') or []) for o_ in d_.get('objs') or []]
     hr5 = ((rb5.get('hist') or {}).get('run') or {}).get('id')
     print('T5 run nova sem lista:', rr5.get('id'), len(rr5.get('days') or []), 'dias', ob5, '| Historic:', hr5, rb5.get('runErr') or '', rb5.get('histErr') or '', '· ok' if rr5.get('id') == 'run-nba-classic-2026-11-03' and len(rr5.get('days') or []) == 2 and ob5 == [['PTS', 120], ['PTS', 120]] and hr5 == 'run-fb-historic-2026-11-03' else '· ERRO')
+    # T6 (11 dez): ler uma run do Historic que já acabou (job.hOld): os dias dela e o lugar de cada conta, sem a run atual
+    t6 = []
+    def rapi6(r):
+        u = r.request.url; m = u.split('atlas.v1.')[1]; bd = json.loads(r.request.post_data or '{}'); H = {'access-control-allow-origin': '*'}
+        t6.append((m, bd.get('runId') or bd.get('contestId')))
+        if m == 'GameEngineService/SearchContests' and bd.get('runId') == 'run-fb-historic-2026-11-16-v2':
+            return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'contests': [{'id': 'run-fb-historic-2026-11-16-v2-d%d' % k, 'locksAt': '2026-11-1%dT02:00:00Z' % (6 + k), 'leaderboardId': 'lb-%d' % k} for k in (1, 2)]}))
+        if m == 'GameEngineService/GetContest': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'contest': {'id': bd.get('contestId')}}))
+        if m == 'LeaderboardService/GetSubjectRank': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'found': True, 'entry': {'rank': 40 + int(bd['leaderboardId'][-1]), 'score': 200, 'tiebreakerScore': 1}}))
+        if m in ('GameEngineService/GetGameBoxScores', 'GameEngineService/GetPlayerSlots', 'GameEngineService/GetContestStandings'): return r.fulfill(status=200, content_type='application/json', headers=H, body='{}')
+        return r.fulfill(status=404, headers=H, body='{}')
+    pg = b.new_page(); pg.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)))
+    pg.clock.set_fixed_time('2026-12-11T12:00:00Z')
+    pg.route('https://nbatopshot.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html><body>ts</body></html>'))
+    pg.route('https://site.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html>site</html>'))
+    pg.route('https://api.production.atlas.dapperlabs.com/**', rapi6)
+    rjob = {'do': ['hold'], 'back': 'https://site.test/', 'accs': [{'a': A_, 'uid': 'u-eu', 'acc': 'main'}], 'hOld': {'id': 'run-fb-historic-2026-11-16-v2', 'name': 'HISTORIC - RUN 3 - 2026-27 SEASON'}}
+    pg.goto('https://nbatopshot.com/fastbreak?league=nba#fbsync=' + base64.urlsafe_b64encode(json.dumps(rjob).encode()).decode().rstrip('='))
+    pg.evaluate((docs / 'fb-lugares.js').read_text())
+    pg.wait_for_url('https://site.test/**', timeout=30000)
+    rb6 = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))
+    pg.close()
+    ho6 = rb6.get('histOld') or {}; rk6 = [((d_.get('mine') or {}).get(A_) or {}).get('rank') for d_ in ho6.get('days') or []]
+    print('T6 run do Historic que acabou:', (ho6.get('run') or {}).get('name'), rk6, rb6.get('histErr') or '', '· ok' if (ho6.get('run') or {}).get('id') == 'run-fb-historic-2026-11-16-v2' and rk6 == [41, 42] and not rb6.get('hist') and not any(m_ == 'GameEngineService/ListActiveRuns' for m_, _ in t6) else '· ERRO')
     # O: Jornada → modo Historic (dados lidos no Top Shot): equipa sugerida, tirar, procurar, carta, outro dia
     HISTJ = (root / 'test' / 'fixtures' / 'historic.json').read_text()
     dbo = seeded(); To = dbo['tables']; To['runs'][0]['fictitious'] = False
@@ -2147,9 +2171,9 @@ with sync_playwright() as pw:
     HP = json.loads(json.dumps(HO)); HP['run'] = {'id': 'run-fb-historic-2026-10-06', 'name': 'HISTORIC - RUN 0 - 2026-27 SEASON'}; HP['at'] = '2026-10-19T09:00:00Z'
     for d_ in HP['days']:
         d_['id'] = d_['id'].replace('10-20', '10-06'); d_['locks'] = (_dt.datetime.fromisoformat(d_['locks'].replace('Z', '+00:00')) - _dt.timedelta(days=14)).isoformat().replace('+00:00', 'Z'); d_.pop('players', None); d_.pop('lines', None)
-    HN = json.loads(json.dumps(HO)); HN['run'] = {'id': 'run-fb-historic-2026-11-03', 'name': 'HISTORIC - RUN 2 - 2026-27 SEASON'}; HN['at'] = '2026-11-04T09:00:00Z'
+    HN = json.loads(json.dumps(HO)); HN['run'] = {'id': 'run-fb-historic-2026-11-02', 'name': 'HISTORIC - RUN 2 - 2026-27 SEASON'}; HN['at'] = '2026-11-04T09:00:00Z'
     for d_ in HN['days']:
-        d_['id'] = d_['id'].replace('10-20', '11-03'); d_['locks'] = (_dt.datetime.fromisoformat(d_['locks'].replace('Z', '+00:00')) + _dt.timedelta(days=14)).isoformat().replace('+00:00', 'Z')
+        d_['id'] = d_['id'].replace('10-20', '11-02'); d_['locks'] = (_dt.datetime.fromisoformat(d_['locks'].replace('Z', '+00:00')) + _dt.timedelta(days=14)).isoformat().replace('+00:00', 'Z')
         if d_.get('mine'): d_['mine'] = {AE: {'rank': 77, 'score': 200, 'lu': []}}
     Tq['summaries'] = [s_ for s_ in Tq['summaries'] if s_['run_id'] != 'run-1'] + [{'user_id': 'u-eu', 'run_id': 'run-1', 'wins': 11, 'losses': 2, 'share': {'ranks': rk1, 'hist': HN}},
         {'user_id': 'u-amigo', 'run_id': 'run-2', 'wins': 1, 'losses': 0, 'share': {'hist': HO, 'histPrev': HP}}]
@@ -2166,6 +2190,31 @@ with sync_playwright() as pw:
     c4c = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text().replace('\n', ' ') if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
     print('O4c runs do Historic:', hr4, cr4, '|', h4c, c4c, '· ok' if hr4 == ['Run 2 · atual', 'Run 1 · terminada', 'Run 0 · terminada'] and cr4.startswith('77.º') and h4c == ['João', 'Rui'] and c4c.startswith('3.º') else '· ERRO')
     pg.click('#tab-grupo button[data-action="gc-mode"][data-v="classic"]'); pg.wait_for_timeout(300)
+    pg.close()
+    # O4d (11 dez): a Run 3 do Historic (do arquivo) sem lugares do grupo: o admin tem «Ler a Run 3 no Top Shot»; o leitor
+    # traz os lugares dela (histOld) e a tabela aparece (e fica no resumo, em histRuns)
+    pg = new_page(b, dbq); pg.clock.set_fixed_time('2026-12-11T12:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#t-grupo'); pg.wait_for_timeout(800)
+    pg.click('#tab-grupo button[data-action="gc-mode"][data-v="historic"]'); pg.wait_for_timeout(1500)
+    hr4d = pg.locator('#gcHRunSel option').all_inner_texts()
+    pg.select_option('#gcHRunSel', 'run-fb-historic-2026-11-16-v2'); pg.wait_for_timeout(600)
+    bt4d = pg.locator('#tab-grupo button[data-action="ranks-go"][data-do="hold"]'); nb4d = bt4d.count(); bl4d = bt4d.first.inner_text() if nb4d else ''
+    A3 = json.load(open(docs / 'data' / 'historic' / 'run-fb-historic-2026-11-16-v2.json'))
+    HO3 = {'v': 1, 'at': '2026-12-11T11:00:00Z', 'run': A3['run'], 'days': [{'id': d_['id'], 'locks': d_['locks'], 'bands': d_.get('bands'), 'entries': d_.get('entries'), 'mine': {AE: {'rank': 41 + k, 'score': 200}}} for k, d_ in enumerate(A3['days'][:3])]}
+    back4d = {'v': 1, 'sv': 33, 'do': ['hold'], 'at': '2026-12-11T12:00:00Z', 'accs': [], 'histOld': HO3}
+    pg.goto('about:blank'); pg.goto('https://site.test/#fbranks=' + base64.urlsafe_b64encode(json.dumps(back4d).encode()).decode().rstrip('=')); pg.wait_for_timeout(800)
+    if pg.locator('#auEmail').is_visible(): pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit')
+    pg.wait_for_timeout(3500)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#t-grupo'); pg.wait_for_timeout(600)
+    if pg.locator('#tab-grupo button[data-action="gc-mode"][data-v="historic"]').count(): pg.click('#tab-grupo button[data-action="gc-mode"][data-v="historic"]'); pg.wait_for_timeout(1500)
+    pg.select_option('#gcHRunSel', 'run-fb-historic-2026-11-16-v2'); pg.wait_for_timeout(600)
+    c4d = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text().replace('\n', ' ') if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
+    pg.wait_for_timeout(2500); hs4d = store(pg, 'JSON.stringify(Object.keys((__FAKE_DB.tables.summaries.find(s => s.user_id === "u-eu" && s.run_id === "run-2") || {share: {}}).share.histRuns || {}))')
+    print('O4d ler a Run 3 do Historic:', hr4d, '|', bl4d, '|', c4d, hs4d, '· ok' if hr4d[:3] == ['Run 4 · nova', 'Run 3 · nova', 'Run 2 · atual'] and bl4d == 'Ler a Run 3 no Top Shot' and c4d.startswith('41.º') and 'run-fb-historic-2026-11-16-v2' in (hs4d or '') else '· ERRO')
     pg.close()
     # O4b: a run acabou e a leitura nova já não traz os prémios da run (o Top Shot deixa de os mostrar): ficam os da
     # leitura anterior (aqui, a de outro membro do grupo)

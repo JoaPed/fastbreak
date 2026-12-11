@@ -1063,6 +1063,8 @@ function takeRanksHash() {
     S.pickNote = !d || !Array.isArray(d.accs) || (Array.isArray(d.do) && !d.do.includes('picks')) ? null : d.picks && Array.isArray(d.picks.ev) ? ' Picks: ' + d.picks.ev.length + ' games.' : d.picksErr ? ' Picks: failed (' + d.picksErr + ').' : (+d.sv || 0) < 8 ? ' Picks: the Top Shot script is old — if you use the automatic one (Tampermonkey/Userscripts), reinstall it or turn it off and use the bookmark.' : ' Picks: none open.';
     if (d && d.picks && Array.isArray(d.picks.ev)) { S.picksMine = d.picks; try { localStorage.setItem('fb-picks', JSON.stringify(d.picks)); } catch (e) {} delete d.picks; }
     if (d && d.hist && Array.isArray(d.hist.days)) { histTake(d.hist); delete d.hist; }
+    if (d && d.histOld && Array.isArray(d.histOld.days)) { histOldTake(d.histOld); delete d.histOld; }
+    else if (d && Array.isArray(d.do) && d.do.includes('hold') && !d.histErr) S.pickNote = (S.pickNote || '') + ' Historic: the Top Shot reader is old (update it to version 56).';
     if (d && d.packs && Array.isArray(d.packs.list)) { S.packsMine = d.packs; S.packsShared = d.packs; try { localStorage.setItem('fb-packs', JSON.stringify(d.packs)); } catch (e) {} if (S.role === 'admin' && !d.packs.test) q(sb.from('packs_reads').upsert({ id: 'nba', doc: d.packs, updated_at: new Date().toISOString() })).catch(e => toast('The packs were not saved for the group: ' + errText(e))); S.pickNote = (S.pickNote || '') + ' Packs: ' + d.packs.list.length + '.'; delete d.packs; }
     else if (d && d.packsErr) S.pickNote = (S.pickNote || '') + ' Packs: failed (' + d.packsErr + ').';
     if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + plural(d.prorun.days.length, 'day', 'dias') + ' with the rules.'; S.lastSummary = ''; delete d.prorun; }
@@ -1163,7 +1165,7 @@ function rankJob(what) {
   });
   const R = groupRanks(), known = R ? (R.days || []).filter(d => d.final && (!want.includes('lu') || d.luv) && accs.every(x => (d.asked || []).includes(x.a))).map(d => d.id) : [];
   const H = groupHist();
-  return Object.assign({ accs, back: siteBase(), known, do: want, tsRun: R && R.run && R.run.id ? R.run.id : null, runStart: S.days.length ? S.days[0].date : null, hRun: H && H.run && H.run.id ? H.run.id : null }, want.includes('px') ? { pl: pxWanted().map(id => [id, nameOf(id)]) } : {}, want.includes('ed') ? { cs: S.groupCards || [] } : {}, want.includes('pro') ? { pro: proWanted().map(id => [id, nameOf(id)]), prd: proRulesWanted() } : {});
+  return Object.assign({ accs, back: siteBase(), known, do: want, tsRun: R && R.run && R.run.id ? R.run.id : null, runStart: S.days.length ? S.days[0].date : null, hRun: H && H.run && H.run.id ? H.run.id : null }, want.includes('hold') && S.hOldWant ? { hOld: S.hOldWant } : {}, want.includes('px') ? { pl: pxWanted().map(id => [id, nameOf(id)]) } : {}, want.includes('ed') ? { cs: S.groupCards || [] } : {}, want.includes('pro') ? { pro: proWanted().map(id => [id, nameOf(id)]), prd: proRulesWanted() } : {});
 }
 // as cartas de todo o grupo (a minha coleção e as dos outros): por jogador, os sets que é preciso ver no Top Shot
 async function loadGroupCards() {
@@ -1506,7 +1508,7 @@ function publishSummary() {
     days, next_p: v.days[0] ? Math.round(v.days[0].P * 1000) / 1000 : null,
   };
   const share = shareDoc(), accs = accSummaries();
-  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.histPrev && S.histPrev.at && Date.now() - Date.parse(S.histPrev.at) < 40 * 864e5 ? { histPrev: S.histPrev } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
+  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.histPrev && S.histPrev.at && Date.now() - Date.parse(S.histPrev.at) < 40 * 864e5 ? { histPrev: S.histPrev } : {}, Object.keys(S.histRunsMine || {}).length ? { histRuns: S.histRunsMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
   const hsg = hSugShare(); if (hsg) sh.hsug = hsg; // as sugestões do Historic (para ver quem as segue)
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
@@ -2934,6 +2936,16 @@ try { S.histMine = JSON.parse(localStorage.getItem('fb-hist') || 'null'); } catc
 try { S.histPrev = JSON.parse(localStorage.getItem('fb-hist-prev') || 'null'); } catch (e) { S.histPrev = null; }
 // só o que a Classificação precisa (sem as listas de lendas): fica no resumo para a run do Historic que acabou
 const histSlim = h => ({ at: h.at, run: h.run, days: (h.days || []).map(d => ({ id: d.id, locks: d.locks, bands: d.bands, entries: d.entries, mine: d.mine, no: d.no, n: (d.lines || []).length })).filter(d => d.n || Object.keys(d.mine || {}).length) });
+// (11 dez) runs do Historic que já acabaram, lidas no Top Shot a pedido (Classificação → Historic): { id: doc curto }
+try { S.histRunsMine = JSON.parse(localStorage.getItem('fb-hist-runs') || 'null') || {}; } catch (e) { S.histRunsMine = {}; }
+function histOldTake(h) {
+  if (!h || !h.run || !h.run.id) return;
+  S.histRunsMine[h.run.id] = histSlim(h);
+  const ks = Object.keys(S.histRunsMine).sort((a, b) => String(S.histRunsMine[b].at).localeCompare(String(S.histRunsMine[a].at))); ks.slice(4).forEach(k => delete S.histRunsMine[k]);
+  try { localStorage.setItem('fb-hist-runs', JSON.stringify(S.histRunsMine)); } catch (e) {}
+  S.pickNote = (S.pickNote || '') + ' Historic (' + hRunShort(h.run) + '): ' + plural((h.days || []).filter(d => d.mine && Object.keys(d.mine).length).length, 'day with places', 'days with places') + '.';
+  S.lastSummary = '';
+}
 function histTake(h) {
   const o = S.histMine;
   // (11 dez) mudou a run do Historic: a anterior fica guardada (e no resumo), para a Classificação dela não se perder
@@ -5941,34 +5953,43 @@ function proClassifHtml() {
 // o Historic atual e o anterior (histPrev) de cada um, e os dos resumos de runs do Classic que já acabaram (lidos à parte)
 function histDocsAll() {
   const out = [], add = (h, uid) => { if (h && h.at && h.run && Array.isArray(h.days)) out.push({ h, uid }); };
-  if (S.session) { add(S.histMine, S.session.user.id); add(S.histPrev, S.session.user.id); }
-  ((S.group || {}).summaries || []).forEach(x => { if (x.share) { add(x.share.hist, x.user_id); add(x.share.histPrev, x.user_id); } });
-  ((S.histOlder && S.histOlder.rows) || []).forEach(x => { const sh = x.share || {}; add(x.h || sh.hist, x.user_id); add(x.hp || sh.histPrev, x.user_id); });
+  if (S.session) { add(S.histMine, S.session.user.id); add(S.histPrev, S.session.user.id); Object.values(S.histRunsMine || {}).forEach(h => add(h, S.session.user.id)); }
+  ((S.group || {}).summaries || []).forEach(x => { if (x.share) { add(x.share.hist, x.user_id); add(x.share.histPrev, x.user_id); Object.values(x.share.histRuns || {}).forEach(h => add(h, x.user_id)); } });
+  ((S.histOlder && S.histOlder.rows) || []).forEach(x => { const sh = x.share || {}; add(x.h || sh.hist, x.user_id); add(x.hp || sh.histPrev, x.user_id); Object.values(x.hr || sh.histRuns || {}).forEach(h => add(h, x.user_id)); });
   return out;
 }
 async function loadHistOlder() {
   if (S.histOlder) return; S.histOlder = { rows: [], busy: true };
-  try { S.histOlder.rows = await q(sb.from('summaries').select('user_id,run_id,h:share->hist,hp:share->histPrev').neq('run_id', S.runId).order('updated_at', { ascending: false }).limit(60)) || []; } catch (e) { S.histOlder.err = true; }
+  try { S.histOlder.rows = await q(sb.from('summaries').select('user_id,run_id,h:share->hist,hp:share->histPrev,hr:share->histRuns').neq('run_id', S.runId).order('updated_at', { ascending: false }).limit(60)) || []; } catch (e) { S.histOlder.err = true; }
   S.histOlder.busy = false; if (S.tab === 'grupo') renderGrupo();
 }
 function histRuns() {
-  const m = new Map(); histDocsAll().forEach(({ h }) => { const id = h.run.id, at = String(((h.days || [])[0] || {}).locks || h.at); if (!m.has(id) || at < m.get(id).at) m.set(id, { id, run: h.run, at }); });
+  const m = new Map(), put = (h, arch) => { const id = h.run.id, at = String(((h.days || [])[0] || {}).locks || h.at), o = m.get(id);
+    if (!o) m.set(id, { id, run: h.run, at, arch, grp: !arch }); else { if (at < o.at) o.at = at; if (!(o.run || {}).name && h.run.name) o.run = h.run; if (arch) o.arch = arch; else o.grp = true; } };
+  histDocsAll().forEach(({ h }) => put(h));
+  ((S.histArch && S.histArch.runs) || []).forEach(h => { if (h && h.run && h.run.id && Array.isArray(h.days) && Date.parse(((h.days[0] || {}).locks) || 0) < Date.now()) put(h, h); }); // o arquivo: todas as runs, com o nome
   return [...m.values()].sort((a, b) => b.at.localeCompare(a.at));
 }
-const hRunSel = rl => S.gcHRun && rl.some(r => r.id === S.gcHRun) ? S.gcHRun : (rl[0] || {}).id;
+// a atual: a mais recente com lugares do grupo (o arquivo pode já ter uma run que ninguém leu)
+const hRunCur = rl => (rl.find(r => r.grp) || rl[0] || {}).id;
+const hRunSel = rl => S.gcHRun && rl.some(r => r.id === S.gcHRun) ? S.gcHRun : hRunCur(rl);
 function hRunSeg() {
   const rl = histRuns(), sel = hRunSel(rl);
   if (!S.histOlder) setTimeout(loadHistOlder, 0);
+  if (!S.histArch) setTimeout(() => loadHistArch().then(() => { if (S.tab === 'grupo') renderGrupo(); }), 0);
   if (rl.length < 2) return '';
-  const lab = r => esc(hRunShort(r.run)) + (r.id === rl[0].id ? ' · current' : ' · finished'); // a atual é a que começou por último
+  const cid = hRunCur(rl), cat = (rl.find(r => r.id === cid) || {}).at || '', lab = r => esc(hRunShort(r.run)) + (r.id === cid ? ' · current' : r.at > cat ? ' · new' : ' · finished');
   return '<label class="gc-runsel"><span class="vh">Run</span><span class="mode-pick">' + lab(rl.find(r => r.id === sel) || rl[0]) +
     '<svg class="caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
     '<select id="gcHRunSel" aria-label="Historic run">' + rl.map(r => '<option value="' + esc(r.id) + '"' + (r.id === sel ? ' selected' : '') + '>' + lab(r) + '</option>').join('') + '</select></span></label>';
 }
 function histClassifHtml(past, pdays) {
-  const cur = groupHist(), sel = hRunSel(histRuns());
+  const cur = groupHist(), rl = histRuns(), sel = hRunSel(rl), R0 = rl.find(r => r.id === sel);
   const G = sel && !(cur && cur.run && cur.run.id === sel) ? histGroupDays(null, null, histDocsAll().filter(z => z.h.run.id === sel)) : histGroupDays(past, pdays), money = c => usd(c / 100);
-  if (!G || !G.days.length) return '<div class="card"><div class="list-head"><h2>Historic standings</h2></div><div class="pad small muted">No Historic places yet: they show up after Historic is read on Top Shot.</div></div>';
+  // uma run que acabou sem lugares do grupo guardados: o admin lê-os no Top Shot (o leitor vai a essa run)
+  const readOld = R0 && R0.id !== hRunCur(rl) && S.role === 'admin' ? '<div class="foot" style="padding:0 16px 14px;border:0;grid-template-columns:1fr"><button class="btn primary" type="button" data-action="ranks-go" data-do="hold" data-hrun="' + esc(R0.id) + '" data-hname="' + esc((R0.run || {}).name || '') + '">Read ' + esc(hRunShort(R0.run)) + ' on Top Shot</button></div>' : '';
+  const noMine = !G || !G.days.length || !G.days.some(d => Object.keys(d.mine || {}).length);
+  if (noMine) return '<div class="card"><div class="list-head"><h2>Historic standings</h2></div><div class="pad small muted">' + (R0 && R0.arch && !(G && G.days.length) ? 'No group places yet in ' + esc(hRunShort(R0.run)) + '.' + (readOld ? ' Read them on Top Shot: the reader goes to that run and brings each account\'s place on each day.' : ' The admin can read them on Top Shot.') : 'Ainda não há lugares do Historic: aparecem depois de se ler o Historic no Top Shot.') + '</div>' + readOld + '</div>';
   const days = G.days;
   const people = groupEntries().map(x => {
     const cells = days.map(D => { const m = hMineOf(D, x), ak = x.addr ? addrKey(x.addr) : null; return { D, m, no: !m && ak && D.no.has(ak) }; });
@@ -8627,6 +8648,7 @@ document.addEventListener('click', async e => {
     case 'copy-site': { const u = siteBase(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Address copied: paste it in Safari.'), () => toast(u)); break; }
     case 'job-odds': await jobOdds(); break;
     case 'ranks-go': { const what = String(b.dataset.do || 'ranks,picks').split(',');
+      if (what.includes('hold')) S.hOldWant = b.dataset.hrun ? { id: b.dataset.hrun, name: b.dataset.hname || null } : null; // uma run do Historic que acabou
       // a ler o Top Shot é sempre a run atual: quem está a ver uma run que acabou (p. ex. a Run 1) passa para a atual
       // antes (ler a run antiga outra vez todos os dias só tornava o leitor mais lento)
       { const act = S.runs.find(x => x.active && !x.fictitious); if (act && act.id !== S.runId) { S.loading = true; render(); await loadRun(act.id); S.loading = false; compute(); render(); renderAjustes(); toast('Updating ' + runShort(act) + '.'); } }

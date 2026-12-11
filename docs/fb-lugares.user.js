@@ -5,7 +5,7 @@
 // @run-at       document-start
 // @inject-into  page
 // @grant        none
-// @version      55
+// @version      56
 // ==/UserScript==
 window.__fblUS = true;
 (()=>{
@@ -356,13 +356,17 @@ async function readPacks(test) {
   });
   return { v: 1, at: new Date().toISOString(), n: all.length, list, diag, test: !!test };
 }
-async function readHist(withPx) {
+async function readHist(withPx, oldRun) {
   say('A ler o Historic…');
-  let runs = [];
+  let runs = [], run = null;
+  // (11 dez) uma run do Historic que já acabou, pedida pelo site (job.hOld): os lugares do grupo em cada dia dela
+  if (oldRun) run = { id: oldRun.id, name: oldRun.name || null };
+  else {
   try { runs = (await call('GameEngineService/ListActiveRuns', { product: 'nba' })).runs || []; } catch (err) {}
   // a run do Historic mais recente (das ativas ou pelo id run-fb-historic-AAAA-MM-DD); se não houver nenhuma, a que o site já conhece
-  let run = await latestRun(runs, r => /historic/i.test(r.id + ' ' + (r.name || '')) || r.league === 'simulation', 'run-fb-historic-', 14);
+  run = await latestRun(runs, r => /historic/i.test(r.id + ' ' + (r.name || '')) || r.league === 'simulation', 'run-fb-historic-', 14);
   if (!run && job.hRun) run = { id: job.hRun, name: null };
+  }
   if (!run) throw new Error('não encontrei a run do Historic');
   let cs = [], page = null;
   for (let i = 0; i < 5; i++) { const x = await call('GameEngineService/SearchContests', Object.assign({ product: 'nba', runId: run.id }, page ? { pageToken: page } : {})); cs = cs.concat(x.contests || []); page = x.nextPageToken; if (!page) break; }
@@ -373,6 +377,7 @@ async function readHist(withPx) {
     say('A ler o Historic… dia ' + String(c.id).split('-').pop());
     let ce = null;
     try { const g = (await call('GameEngineService/GetContest', { contestId: c.id })).contest || {}; ce = g.callerEntry || null; d.games = (g.slateGames || []).map(x => [x.gameId, x.homeTeamId, x.awayTeamId, x.scheduledAt]); if (!out.rubric) { out.rubric = (g.scoringRubric || {}).entries || null; out.budget = g.rosterBudget || null; } d.bands = ((g.reward || {}).bands || []).map(b => [+b.rankLow, +b.rankHigh, +b.amount]); d.entries = +g.totalEntries || null; } catch (e) { d.err = String(e.message).slice(0, 60); }
+    if (d.open && oldRun) { out.days.push(d); continue; }
     if (d.open) { try { const sl = await call('GameEngineService/GetPlayerSlots', { contestId: c.id }); d.players = (sl.players || []).map(p => [p.playerId, p.playerName, p.teamId, +p.rosterPoints, (p.ownedMomentFlowIds || []).length, Math.round((+p.ownershipPct || 0) * 10) / 10]); } catch (e) { d.err = String(e.message).slice(0, 60); } }
     else {
       try { const bx = await call('GameEngineService/GetGameBoxScores', { contestId: c.id }); d.lines = []; (bx.games || []).forEach(G => (G.lines || []).forEach(l => { const st = l.stats || {}; if (Object.keys(st).length) d.lines.push([l.playerId, l.playerName, l.teamId].concat(H_KEYS.map(k => +st[k] || 0))); })); } catch (e) { d.err = String(e.message).slice(0, 60); }
@@ -425,7 +430,7 @@ async function go() {
   // Sem job.do (links antigos): tudo
   const want = new Set(Array.isArray(job.do) && job.do.length ? job.do : ['ranks', 'picks', 'px', 'ed']);
   try {
-    const out = { v: 1, sv: 32, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
+    const out = { v: 1, sv: 33, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
     // trocas entre contas (A fazer do site): só depois de tocares em "Enviar"; manda cada Moment para a conta indicada
     if (want.has('tr') && Array.isArray(job.tr) && job.tr.length) { out.tr = await sendMoments(job.tr); if (!out.tr) { started = false; return; } }
     // lu = os lineups que cada conta levou em cada dia (vai também pelos lugares, que dão o marcador de cada um)
@@ -442,6 +447,7 @@ async function go() {
     if (want.has('picks')) { try { say('A ler os picks…'); out.picks = await picks(job.accs[0] && job.accs[0].a); } catch (err) { out.picksErr = String(err.message || err).slice(0, 80); } }
     // Historic: lendas de hoje e resultados dos dias que passaram (para sugerir a equipa)
     if (want.has('hist') || want.has('hpx')) { try { out.hist = await readHist(want.has('hpx')); } catch (err) { out.histErr = String(err.message || err).slice(0, 80); } }
+    if (want.has('hold') && job.hOld && job.hOld.id) { try { out.histOld = await readHist(false, job.hOld); } catch (err) { out.histErr = String(err.message || err).slice(0, 80); } }
     // packs: os do Top Shot, o que falta sair e o valor esperado
     if (want.has('pk') || want.has('pkt')) { try { out.packs = await readPacks(!want.has('pk')); } catch (err) { out.packsErr = String(err.message || err).slice(0, 80); } }
     // raridade e ASP das cartas que o grupo tem (vai pelo set de cada carta)

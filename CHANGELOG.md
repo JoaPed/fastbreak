@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-11
 
+- **João** — Classificação do Historic: o menu tem todas as runs do Historic com o nome (Run 1, 2, 3…); numa run que acabou sem lugares guardados, o admin tem «Ler a Run N no Top Shot» e o leitor (versão 56) vai buscar o lugar de cada conta em cada dia dela.
 - **João** — Classificação do Historic: o menu escolhe a run do Historic (a atual e as que acabaram), em vez da run do Classic; a run do Historic que acaba fica guardada para não se perderem os lugares dela.
 - **João** — Lineups com smurfs: a conta que não joga nesse dia já não prende jogadores («joga na …») com o lineup que a app seguia para ela.
 
