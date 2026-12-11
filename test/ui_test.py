@@ -2143,22 +2143,28 @@ with sync_playwright() as pw:
     # O4c (3 dez, faltava a Run 3 do Historic): os resumos da Run 1 do Classic já trazem o Historic seguinte (publicados
     # depois de ele começar) e o da Run 1 está nos resumos da run atual: a Run 1 mostra o Historic que se jogou nesses dias
     dbq = json.loads(json.dumps(dbg)); Tq = dbq['tables']
+    # (11 dez) e a run do Historic antes dessa, guardada à parte no resumo (histPrev) quando o Historic mudou de run
+    HP = json.loads(json.dumps(HO)); HP['run'] = {'id': 'run-fb-historic-2026-10-06', 'name': 'HISTORIC - RUN 0 - 2026-27 SEASON'}; HP['at'] = '2026-10-19T09:00:00Z'
+    for d_ in HP['days']:
+        d_['id'] = d_['id'].replace('10-20', '10-06'); d_['locks'] = (_dt.datetime.fromisoformat(d_['locks'].replace('Z', '+00:00')) - _dt.timedelta(days=14)).isoformat().replace('+00:00', 'Z'); d_.pop('players', None); d_.pop('lines', None)
     HN = json.loads(json.dumps(HO)); HN['run'] = {'id': 'run-fb-historic-2026-11-03', 'name': 'HISTORIC - RUN 2 - 2026-27 SEASON'}; HN['at'] = '2026-11-04T09:00:00Z'
     for d_ in HN['days']:
         d_['id'] = d_['id'].replace('10-20', '11-03'); d_['locks'] = (_dt.datetime.fromisoformat(d_['locks'].replace('Z', '+00:00')) + _dt.timedelta(days=14)).isoformat().replace('+00:00', 'Z')
         if d_.get('mine'): d_['mine'] = {AE: {'rank': 77, 'score': 200, 'lu': []}}
     Tq['summaries'] = [s_ for s_ in Tq['summaries'] if s_['run_id'] != 'run-1'] + [{'user_id': 'u-eu', 'run_id': 'run-1', 'wins': 11, 'losses': 2, 'share': {'ranks': rk1, 'hist': HN}},
-        {'user_id': 'u-amigo', 'run_id': 'run-2', 'wins': 1, 'losses': 0, 'share': {'hist': HO}}]
+        {'user_id': 'u-amigo', 'run_id': 'run-2', 'wins': 1, 'losses': 0, 'share': {'hist': HO, 'histPrev': HP}}]
     pg = new_page(b, dbq); pg.clock.set_fixed_time('2026-11-04T14:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3000)
     if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.click('#t-grupo'); pg.wait_for_timeout(800)
-    pg.select_option('#gcRunSel', 'run-1'); pg.wait_for_timeout(600)
-    pg.click('#tab-grupo button[data-action="gc-mode"][data-v="historic"]'); pg.wait_for_timeout(800)
+    # (11 dez) no Historic escolhe-se a run do Historic (não a do Classic): a atual (Run 2) e a que acabou (Run 1)
+    pg.click('#tab-grupo button[data-action="gc-mode"][data-v="historic"]'); pg.wait_for_timeout(1200)
+    hr4 = pg.locator('#gcHRunSel option').all_inner_texts(); cr4 = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text().replace('\n', ' ') if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
+    pg.select_option('#gcHRunSel', HO['run']['id']); pg.wait_for_timeout(600)
     h4c = pg.locator('#tab-grupo .gc tbody tr:not(.tot) td.who2 b').all_inner_texts()
     c4c = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text().replace('\n', ' ') if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
-    print('O4c Historic da run que acabou (o dessas datas):', h4c, c4c, '· ok' if h4c == ['João', 'Rui'] and c4c.startswith('3.º') else '· ERRO')
+    print('O4c runs do Historic:', hr4, cr4, '|', h4c, c4c, '· ok' if hr4 == ['Run 2 · atual', 'Run 1 · terminada', 'Run 0 · terminada'] and cr4.startswith('77.º') and h4c == ['João', 'Rui'] and c4c.startswith('3.º') else '· ERRO')
     pg.click('#tab-grupo button[data-action="gc-mode"][data-v="classic"]'); pg.wait_for_timeout(300)
     pg.close()
     # O4b: a run acabou e a leitura nova já não traz os prémios da run (o Top Shot deixa de os mostrar): ficam os da
@@ -2659,6 +2665,19 @@ with sync_playwright() as pw:
     print('O17 histórico só desta conta:', hh17, '· ok' if hh17 and all('terose' not in x.lower() for x in hh17) else '· ERRO')
     ok17 = nX >= 1 and dis17 is False and who17 in (lk17.get(run['days'][0]['date']) or []) and who17 not in ts17 and len(ts17) >= 3 and 'terose joga com outro' in toast17 and ret17 not in inLu17
     print('O17 pôr quem joga na outra conta:', nX, who17, dis17, lk17, ts17, toast17[:160], '· retirado fora:', ret17 not in inLu17, '· ok' if ok17 else '· ERRO')
+    pg.close()
+    # O17c (11 dez): a principal não joga hoje (dia sem jogar) e tinha uma foto do lineup de antes: na terose ninguém
+    # aparece como «joga na gandapanasco» (o lineup que a app seguia para ela não conta)
+    d17c = json.loads(json.dumps(d17)); dd17 = run['days'][0]['date']
+    d17c['tables']['user_runs'][0]['plan'] = {'off': {dd17: True}, 'proj': {dd17: {'lineup': ids17[1:11:2], 'at': '2026-10-20T14:00:00Z'}}}
+    pg = new_page(b, d17c); pg.clock.set_fixed_time('2026-10-20T15:00:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(15000)
+    if pg.locator('#sheet').is_visible(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('#tab-hoje button[data-action="acc"][data-acc="s1"]'); pg.wait_for_timeout(3000)
+    pg.click('#tab-hoje button[data-action="lu-edit"]'); pg.wait_for_function(lu_idle17, timeout=90000); pg.wait_for_timeout(500)
+    nX17c = pg.locator('#luBody .lu-row').filter(has_text='⚠ joga na').count(); nR17c = pg.locator('#luBody .lu-row').count()
+    print('O17c conta sem jogar hoje não prende ninguém:', nX17c, 'de', nR17c, '· ok' if nX17c == 0 and nR17c > 5 else '· ERRO')
     pg.close()
     # O17b: sem usos na conta (já jogou 2 vezes) — variante do O17, pôr na principal quem a carta já põe a jogar na terose nessa noite: dá (aviso amarelo), a terose
     # larga-o e o plano põe-lhe outro; e quem não jogou esta época (sem lesão nem odds) fica fora do plano

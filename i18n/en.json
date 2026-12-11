@@ -4019,5 +4019,6 @@
  "<div class=\"card\"><div class=\"list-head\"><h2>Quem seguiu a sugestão</h2><span class=\"small muted\">as 5 lendas</span></div><ul class=\"list h-follow\">": "<div class=\"card\"><div class=\"list-head\"><h2>Who followed the suggestion</h2><span class=\"small muted\">all 5 legends</span></div><ul class=\"list h-follow\">",
  "</span><span class=\"badge\">Historic</span></div>": null,
  "<div class=\"ps\">Lenda do Historic": "<div class=\"ps\">Historic legend",
- "%</div><div class=\"u\">desconto</div></div></li>": "%</div><div class=\"u\">discount</div></div></li>"
+ "%</div><div class=\"u\">desconto</div></div></li>": "%</div><div class=\"u\">discount</div></div></li>",
+ "<select id=\"gcHRunSel\" aria-label=\"Run do Historic\">": "<select id=\"gcHRunSel\" aria-label=\"Historic run\">"
 }

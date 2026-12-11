@@ -3,6 +3,11 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-11
+
+- **João** — Classificação do Historic: o menu escolhe a run do Historic (a atual e as que acabaram), em vez da run do Classic; a run do Historic que acaba fica guardada para não se perderem os lugares dela.
+- **João** — Lineups com smurfs: a conta que não joga nesse dia já não prende jogadores («joga na …») com o lineup que a app seguia para ela.
+
 ## 2026-12-10
 
 - **João** — Coleção: as lendas do Historic com carta aparecem na lista (no fim de «Todos», no filtro «Lendas» e ao procurar pelo nome), com a carta de cada conta e o desconto que dão.
