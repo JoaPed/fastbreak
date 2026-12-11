@@ -5977,7 +5977,7 @@ function hRunSeg() {
   if (!S.histOlder) setTimeout(loadHistOlder, 0);
   if (!S.histArch) setTimeout(() => loadHistArch().then(() => { if (S.tab === 'grupo') renderGrupo(); }), 0);
   if (rl.length < 2) return '';
-  const cid = hRunCur(rl), cat = (rl.find(r => r.id === cid) || {}).at || '', lab = r => esc(hRunShort(r.run)) + (r.id === cid ? ' · atual' : r.at > cat ? ' · nova' : ' · terminada');
+  const cid = hRunCur(rl), cat = (rl.find(r => r.id === cid) || {}).at || '', lab = r => esc(hRunShort(r.run)) + (r.id === cid ? ' · atual' : r.at > cat ? ' · nova' : ''); // como no Classic: as que acabaram só com o nome
   return '<label class="gc-runsel"><span class="vh">Run</span><span class="mode-pick">' + lab(rl.find(r => r.id === sel) || rl[0]) +
     '<svg class="caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
     '<select id="gcHRunSel" aria-label="Run do Historic">' + rl.map(r => '<option value="' + esc(r.id) + '"' + (r.id === sel ? ' selected' : '') + '>' + lab(r) + '</option>').join('') + '</select></span></label>';

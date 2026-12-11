@@ -2188,7 +2188,7 @@ with sync_playwright() as pw:
     pg.select_option('#gcHRunSel', HO['run']['id']); pg.wait_for_timeout(600)
     h4c = pg.locator('#tab-grupo .gc tbody tr:not(.tot) td.who2 b').all_inner_texts()
     c4c = pg.locator('#tab-grupo .gc tbody tr.me td.c').first.inner_text().replace('\n', ' ') if pg.locator('#tab-grupo .gc tbody tr.me td.c').count() else ''
-    print('O4c runs do Historic:', hr4, cr4, '|', h4c, c4c, '· ok' if hr4 == ['Run 2 · atual', 'Run 1 · terminada', 'Run 0 · terminada'] and cr4.startswith('77.º') and h4c == ['João', 'Rui'] and c4c.startswith('3.º') else '· ERRO')
+    print('O4c runs do Historic:', hr4, cr4, '|', h4c, c4c, '· ok' if hr4 == ['Run 2 · atual', 'Run 1', 'Run 0'] and cr4.startswith('77.º') and h4c == ['João', 'Rui'] and c4c.startswith('3.º') else '· ERRO')
     pg.click('#tab-grupo button[data-action="gc-mode"][data-v="classic"]'); pg.wait_for_timeout(300)
     pg.close()
     # O4d (11 dez): a Run 3 do Historic (do arquivo) sem lugares do grupo: o admin tem «Ler a Run 3 no Top Shot»; o leitor
