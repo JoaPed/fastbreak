@@ -1506,7 +1506,7 @@ function publishSummary() {
     days, next_p: v.days[0] ? Math.round(v.days[0].P * 1000) / 1000 : null,
   };
   const share = shareDoc(), accs = accSummaries();
-  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
+  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.histPrev && S.histPrev.at && Date.now() - Date.parse(S.histPrev.at) < 40 * 864e5 ? { histPrev: S.histPrev } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
   const hsg = hSugShare(); if (hsg) sh.hsug = hsg; // as sugestões do Historic (para ver quem as segue)
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
@@ -2931,8 +2931,13 @@ function histMeta() {
 }
 // o que o leitor do Top Shot trouxe do Historic (fica no meu resumo; o grupo usa o mais recente)
 try { S.histMine = JSON.parse(localStorage.getItem('fb-hist') || 'null'); } catch (e) { S.histMine = null; }
+try { S.histPrev = JSON.parse(localStorage.getItem('fb-hist-prev') || 'null'); } catch (e) { S.histPrev = null; }
+// só o que a Classificação precisa (sem as listas de lendas): fica no resumo para a run do Historic que acabou
+const histSlim = h => ({ at: h.at, run: h.run, days: (h.days || []).map(d => ({ id: d.id, locks: d.locks, bands: d.bands, entries: d.entries, mine: d.mine, no: d.no, n: (d.lines || []).length })).filter(d => d.n || Object.keys(d.mine || {}).length) });
 function histTake(h) {
   const o = S.histMine;
+  // (11 dez) mudou a run do Historic: a anterior fica guardada (e no resumo), para a Classificação dela não se perder
+  if (o && o.run && h.run && o.run.id !== h.run.id && Array.isArray(o.days)) { S.histPrev = histSlim(o); try { localStorage.setItem('fb-hist-prev', JSON.stringify(S.histPrev)); } catch (e) {} }
   if (!h.px && o && o.px && o.run && h.run && o.run.id === h.run.id) { h.px = o.px; h.pxAt = o.pxAt; }
   S.histMine = h; S.histMemo = null; S.histCache = {};
   try { localStorage.setItem('fb-hist', JSON.stringify(h)); } catch (e) {}
@@ -5880,14 +5885,14 @@ function emprestimosHtml() {
 // ---- Classificação do Historic: o lugar de cada conta do grupo em cada dia (lido no Top Shot com o Historic) ----
 // dias do documento mais recente; os lugares juntam as leituras de todos (a mais recente primeiro). "_me" é o lineup de
 // quem leu (sem endereço): fica pela conta principal dessa pessoa
-function histGroupDays(past, pdays) {
+function histGroupDays(past, pdays, only) {
   const toDocs = L => (L || []).map(x => x.share && x.share.hist ? { h: x.share.hist, uid: x.user_id } : null);
-  let docs = (past ? [] : [S.histMine && S.session ? { h: S.histMine, uid: S.session.user.id } : null]).concat(toDocs(past || (S.group || {}).summaries))
+  let docs = only ? only.slice().sort((p, q) => String(q.h.at).localeCompare(String(p.h.at))) : (past ? [] : [S.histMine && S.session ? { h: S.histMine, uid: S.session.user.id } : null]).concat(toDocs(past || (S.group || {}).summaries))
     .filter(z => z && z.h.at && Array.isArray(z.h.days)).sort((p, q) => String(q.h.at).localeCompare(String(p.h.at)));
   // (3 dez) run do Classic que acabou: o Historic que se jogou nesses dias. Os resumos dessa run podem já trazer o Historic
   // seguinte (publicados depois de ele começar) e o anterior pode estar nos resumos da run atual: junta os dois e escolhe a
   // run do Historic com mais dias dentro das datas da run do Classic (faltava a Run 3 do Historic)
-  if (past && pdays && pdays.length) {
+  if (!only && past && pdays && pdays.length) {
     const from = pdays[0].date, to = pdays[pdays.length - 1].date, all = docs.concat(toDocs((S.group || {}).summaries).filter(z => z && z.h.at && Array.isArray(z.h.days)));
     const score = {}; all.forEach(({ h }) => { const id = (h.run || {}).id || '?'; const n = h.days.filter(d => { const t = d.locks ? etDateOf(d.locks) : null; return t && t >= from && t <= to; }).length; score[id] = Math.max(score[id] || 0, n); });
     const best = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
@@ -5932,8 +5937,37 @@ function proClassifHtml() {
     '<div class="gc-wrap"><table class="gc gc-run"><thead>' + head + '</thead><tbody>' + (rows || '<tr><td class="muted small">No members yet.</td></tr>') + totRow + '</tbody></table></div></div>' +
     '<div class="foot" style="padding:0;border:0;grid-template-columns:1fr"><button class="btn" type="button" data-action="group-refresh">Refresh</button></div>';
 }
+// ---- runs do Historic (11 dez): a Classificação do Historic escolhe a run do Historic (não a do Classic). Vêm dos resumos:
+// o Historic atual e o anterior (histPrev) de cada um, e os dos resumos de runs do Classic que já acabaram (lidos à parte)
+function histDocsAll() {
+  const out = [], add = (h, uid) => { if (h && h.at && h.run && Array.isArray(h.days)) out.push({ h, uid }); };
+  if (S.session) { add(S.histMine, S.session.user.id); add(S.histPrev, S.session.user.id); }
+  ((S.group || {}).summaries || []).forEach(x => { if (x.share) { add(x.share.hist, x.user_id); add(x.share.histPrev, x.user_id); } });
+  ((S.histOlder && S.histOlder.rows) || []).forEach(x => { const sh = x.share || {}; add(x.h || sh.hist, x.user_id); add(x.hp || sh.histPrev, x.user_id); });
+  return out;
+}
+async function loadHistOlder() {
+  if (S.histOlder) return; S.histOlder = { rows: [], busy: true };
+  try { S.histOlder.rows = await q(sb.from('summaries').select('user_id,run_id,h:share->hist,hp:share->histPrev').neq('run_id', S.runId).order('updated_at', { ascending: false }).limit(60)) || []; } catch (e) { S.histOlder.err = true; }
+  S.histOlder.busy = false; if (S.tab === 'grupo') renderGrupo();
+}
+function histRuns() {
+  const m = new Map(); histDocsAll().forEach(({ h }) => { const id = h.run.id, at = String(((h.days || [])[0] || {}).locks || h.at); if (!m.has(id) || at < m.get(id).at) m.set(id, { id, run: h.run, at }); });
+  return [...m.values()].sort((a, b) => b.at.localeCompare(a.at));
+}
+const hRunSel = rl => S.gcHRun && rl.some(r => r.id === S.gcHRun) ? S.gcHRun : (rl[0] || {}).id;
+function hRunSeg() {
+  const rl = histRuns(), sel = hRunSel(rl);
+  if (!S.histOlder) setTimeout(loadHistOlder, 0);
+  if (rl.length < 2) return '';
+  const lab = r => esc(hRunShort(r.run)) + (r.id === rl[0].id ? ' · current' : ' · finished'); // a atual é a que começou por último
+  return '<label class="gc-runsel"><span class="vh">Run</span><span class="mode-pick">' + lab(rl.find(r => r.id === sel) || rl[0]) +
+    '<svg class="caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    '<select id="gcHRunSel" aria-label="Historic run">' + rl.map(r => '<option value="' + esc(r.id) + '"' + (r.id === sel ? ' selected' : '') + '>' + lab(r) + '</option>').join('') + '</select></span></label>';
+}
 function histClassifHtml(past, pdays) {
-  const G = histGroupDays(past, pdays), money = c => usd(c / 100);
+  const cur = groupHist(), sel = hRunSel(histRuns());
+  const G = sel && !(cur && cur.run && cur.run.id === sel) ? histGroupDays(null, null, histDocsAll().filter(z => z.h.run.id === sel)) : histGroupDays(past, pdays), money = c => usd(c / 100);
   if (!G || !G.days.length) return '<div class="card"><div class="list-head"><h2>Historic standings</h2></div><div class="pad small muted">No Historic places yet: they show up after Historic is read on Top Shot.</div></div>';
   const days = G.days;
   const people = groupEntries().map(x => {
@@ -6055,6 +6089,7 @@ function renderGrupo() {
   if (gsub === 'emprestimos') { el.innerHTML = subBar('grupo') + '<div class="stack">' + emprestimosHtml() + '</div>'; return; }
   // uma run que já acabou (botões da run): só a tabela dela, com os lugares e o que se ganhou
   const gr = gcRunId(), bar = gcSeg() + gcRunSeg();
+  if (gcMode() === 'historic') { el.innerHTML = subBar('grupo') + gcSeg() + hRunSeg() + histClassifHtml(); return; } // (11 dez) as runs do Historic
   if (gr !== S.runId) {
     const P = S.pastSums && S.pastSums[gr], prun = S.runs.find(r => r.id === gr);
     if (!P) loadPastSums(gr);
@@ -8377,6 +8412,9 @@ function lineupFor(acc, date) {
 
   const c = ((S.group || {}).chain || []).find(x => x.user_id === uid && x.date === date && (x.account || 'main') === acc && (x.lineup || []).length);
   if (c) { const byName = new Map(Object.keys(roster).map(id => [norm(nameOf(id)), id])), ids = c.lineup.map(n => byName.get(norm(n))).filter(Boolean); if (ids.length === c.lineup.length) return ids; }
+  // (11 dez) disseste que esta conta não joga nesse dia: o lineup que a app seguia (ao vivo ou a foto de antes) não conta
+  // (só lê: o planOf cria o plano da conta se não existir, e isso muda o plano guardado e obriga a refazer as contas)
+  { const P = S.mine.plan || {}, pa0 = acc === 'main' ? P : ((P.smurfs || {})[acc] || {}); if ((pa0.off || {})[date]) return null; }
   const pa = planOf(acc), lv = (pa.live || {})[date], sn = (pa.proj || {})[date];
   if (lv && (lv.lineup || []).length) return lv.lineup.slice();
   if (sn && (sn.lineup || []).length) return sn.lineup.slice();
@@ -8837,6 +8875,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'jmode') { S.jmode = t.value; try { localStorage.setItem('fb-jmode', t.value); } catch (e2) {} t.blur(); S.hdCenter = true; renderHeader(); renderHoje(); return; }
   if (t.id === 'hMaxIn') { S.hmax = Math.max(0, +t.value || 0); try { localStorage.setItem('fb-hmax', String(S.hmax)); } catch (e2) {} t.blur(); S.hForce = true; renderHoje(); return; }
   if (t.id === 'gcRunSel') { S.gcRun = t.value; renderGrupo(); return; }
+  if (t.id === 'gcHRunSel') { S.gcHRun = t.value; renderGrupo(); return; }
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
   if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return; }
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }

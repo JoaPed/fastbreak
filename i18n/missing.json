@@ -1,1 +1,7 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "<select id=\"gcHRunSel\" aria-label=\"Run do Historic\">",
+  "line": "'<select id=\"gcHRunSel\" aria-label=\"Run do Historic\">' + rl.map(r => '<option value=\"' + esc(r.id) + '\"' + (r.id === sel ? ' selected' : '') + '>' + lab(r) + '<"
+ }
+]
