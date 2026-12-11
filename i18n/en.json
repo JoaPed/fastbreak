@@ -4031,5 +4031,6 @@
  "Ainda não há lugares do grupo na ": "No group places yet in ",
  " Lê-os no Top Shot: o leitor vai a essa run e traz o lugar de cada conta em cada dia.": " Read them on Top Shot: the reader goes to that run and brings each account's place on each day.",
  " O admin pode lê-los no Top Shot.": " The admin can read them on Top Shot.",
- "Ainda não há lugares do Historic: aparecem depois de se ler o Historic no Top Shot.": null
+ "Ainda não há lugares do Historic: aparecem depois de se ler o Historic no Top Shot.": null,
+ " Historic: o leitor do Top Shot é antigo (atualiza-o para a versão 56).": " Historic: the Top Shot reader is old (update it to version 56)."
 }

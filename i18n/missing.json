@@ -1,1 +1,7 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": " Historic: o leitor do Top Shot é antigo (atualiza-o para a versão 56).",
+  "line": "else if (d && Array.isArray(d.do) && d.do.includes('hold') && !d.histErr) S.pickNote = (S.pickNote || '') + ' Historic: o leitor do Top Shot é antigo (atualiza-"
+ }
+]
