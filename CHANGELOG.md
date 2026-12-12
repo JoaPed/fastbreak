@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-12
+
+- **João** — Ao vivo: começa em cada conta que joga hoje, mesmo que a conta que estás a ver tenha o dia marcado sem jogar.
+
 ## 2026-12-11
 
 - **João** — Classificação do Historic: as runs que acabaram aparecem só com o nome (Run 3), como no Classic.

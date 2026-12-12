@@ -3604,13 +3604,15 @@ function liveBench(k, date, lineup) {
 }
 function ensureLive() {
   // todas as contas ao mesmo tempo (não só a que estás a ver): cada uma com o lineup que tinha quando o 1.º jogo começou
-  const nd = S.result ? nextDay() : null; if (!nd) return false;
-  const tip = firstTipOf(nd); if (tip == null || Date.now() < tip) return false;
+  // (12 dez) o dia de hoje de cada conta (não o da que estás a ver): se essa não joga hoje, o dela já é amanhã e o
+  // ao vivo das outras não começava
   let started = false;
   (S.multi ? accounts().map(a => a.id) : ['main']).forEach(k => {
+    const R = S.multi ? S.multi.byKey[k] : S.result, nd = R && R.model && R.model.days.length ? R.model.days[0].day : null; if (!nd) return;
+    const tip = firstTipOf(nd); if (tip == null || Date.now() < tip) return;
     const pa = planOf(k), cur = (pa.live || {})[nd.date];
     if (cur && cur.active) return;
-    const R = S.multi ? S.multi.byKey[k] : S.result, d0 = R && R.normal.days[0];
+    const d0 = R && R.normal.days[0];
     if (!d0 || d0.date !== nd.date) return;
     // o que levaste: o lido na blockchain; senão o lineup que estava fixo antes do 1.º jogo (plan.hold); só sem nenhum
     // dos dois o do plano agora (antes ia logo para o do plano agora, que podia já ser outro: o lineup «mudava» a meio)
