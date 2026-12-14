@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-14
+
+- **João** — Historic: o desconto do colecionador é arredondado como no Top Shot (o Rondo, 66 com −5%, custa 63 e não 62; o Alonzo, 70, continua 66).
+
 ## 2026-12-12
 
 - **João** — Ao vivo: começa em cada conta que joga hoje, mesmo que a conta que estás a ver tenha o dia marcado sem jogar.

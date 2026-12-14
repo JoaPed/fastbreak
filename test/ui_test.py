@@ -1987,7 +1987,7 @@ with sync_playwright() as pw:
     dx0 = dxl().first.locator('.ps').first.inner_text() if dxl().count() else ''; tm0 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(600)
     dx1 = dxl().first.locator('.ps').first.inner_text() if dxl().count() else ''; tm1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
-    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if (not dx0 or ('87 RP' in dx0 and '−' not in dx0)) and '69 RP −20%' in dx1 else '· ERRO')
+    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if (not dx0 or ('87 RP' in dx0 and '−' not in dx0)) and '70 RP −20%' in dx1 else '· ERRO')
     # entre as minhas contas, as equipas mudam pelo menos 3 lendas (25 nov)
     print('O3 as minhas contas mudam ≥3 lendas:', len(set(tm1) - set(tm0)), '· ok' if len(tm0) == 5 and len(tm1) == 5 and len(set(tm1) - set(tm0)) >= 3 else '· ERRO')
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)  # volta à principal
@@ -1995,7 +1995,7 @@ with sync_playwright() as pw:
     dx0 = pg.locator('#hList li[data-n^="clyde drexler"] .ps').first.inner_text()
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=1'); pg.wait_for_timeout(600)
     dx1 = pg.locator('#hList li[data-n^="clyde drexler"] .ps').first.inner_text(); tm1 = pg.locator('#tab-hoje .h-hero .nm').all_inner_texts()
-    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if '87 RP' in dx0 and '−' not in dx0 and '69 RP −20%' in dx1 else '· ERRO')
+    print('O3 desconto por conta:', dx0, '|', dx1, '|', tm1, '· ok' if '87 RP' in dx0 and '−' not in dx0 and '70 RP −20%' in dx1 else '· ERRO')
     nm3 = re.sub(r'[^a-z ]', '', mk3[1].lower())
     mk1 = pg.locator('#hList li[data-n^="' + nm3 + '"] .ps').first.inner_text() if pg.locator('#hList li[data-n^="' + nm3 + '"]').count() else '?'
     pg.click('#tab-hoje button[data-action="h-acc"] >> nth=0'); pg.wait_for_timeout(600)

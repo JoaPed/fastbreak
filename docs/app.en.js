@@ -3008,8 +3008,8 @@ async function loadHistArch() {
 // O Top Shot dá ao leitor os RP já com o desconto das cartas de quem lê (Mourning 70 → 66 depois de o João comprar a
 // carta, 27 nov) e o site descontava outra vez (63). Os RP de uma lenda não mudam dentro de uma run: fica o maior que se
 // viu nessa run; se a carta já era tua desde o 1.º dia lido, desfaz-se o desconto da melhor carta das tuas contas.
-// RP com o desconto do colecionador, como o Top Shot: arredondado para baixo (70 com −5% = 66)
-const rpAfter = (rp, pct) => Math.floor(rp * (100 - pct) / 100 + 1e-9);
+// (14 dez) o Top Shot arredonda o desconto (não o preço): 70 com −5% → 70 − 4 (3,5) = 66; 66 com −5% → 66 − 3 (3,3) = 63
+const rpAfter = (rp, pct) => rp - Math.round(rp * pct / 100 + 1e-9);
 function histBaseRp(days) {
   const run = d => String(d.id || '').replace(/-d\d+$/, ''), mx = new Map(), key = (d, id) => run(d) + '|' + id;
   days.forEach(d => { (d.players || []).forEach(p => { const k = key(d, p[0]); mx.set(k, Math.max(mx.get(k) || 0, +p[3] || 0)); });
@@ -3020,7 +3020,7 @@ function histBaseRp(days) {
     if (!disc) { disc = {}; accounts().forEach(a => Object.entries(hWalletDisc(a.id)).forEach(([n, w]) => { disc[n] = Math.max(disc[n] || 0, +w.pct || 0); })); }
     // sem a carteira lida depois da compra (carta acabada de comprar), conta como Common (−5%), a carta mais comum
     const pc = disc[norm(p[1] || '')] || 5, c = +p[3];
-    // o Top Shot arredonda para baixo (70 × 0,95 = 66,5 → 66; 7 dez: o Alonzo dava 69). Às vezes duas dão o mesmo
+    // o Top Shot arredonda o desconto (70 → 66; 7 dez: o Alonzo dava 69; 14 dez: o Rondo, 66 → 63). Às vezes duas dão o mesmo
     // (80 e 81 → 76): fica a maior, para a equipa nunca passar o limite de RP por engano
     let best = null; for (let b = c; b <= c + 30; b++) if (rpAfter(b, pc) === c) best = b;
     return best;
