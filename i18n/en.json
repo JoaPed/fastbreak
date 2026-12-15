@@ -1561,7 +1561,14 @@
  "Feito. Desmarcar": "Done. Unmark",
  "Marcar como feito": "Mark as done",
  "Esconder": "Hide",
- "feito": "done item",
+ "feito": {
+  "en": "done item",
+  "at": {
+   "const doneRow = done.length ? '<li class=\"row small muted todo-more\" style=\"display:block\"><button class=\"btn link small\" type=\"button\" data-action=\"todo-show\" ": true,
+   "case 'pl-view': setPlView({ mode: b.dataset.v === 'valor' && S.plView.res ? 'feito' : b.dataset.v }); break;": false,
+   "case 'pl-res': { const on = S.plView.mode !== 'feito'; setPlView(on ? { res: true, mode: 'feito', hidePast: false } : { res: false, mode: 'valor' }); break; } /": false
+  }
+ },
  "feitos": "done items",
  "<div class=\"card todo all-done\"><div class=\"list-head\"><h2>A fazer</h2><span class=\"small muted\">tudo feito ✓</span></div><ul class=\"list\">": "<div class=\"card todo all-done\"><div class=\"list-head\"><h2>To do</h2><span class=\"small muted\">all done ✓</span></div><ul class=\"list\">",
  "A comparar os ": "Comparing the ",
