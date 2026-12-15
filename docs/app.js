@@ -4975,8 +4975,11 @@ function plHeatHtml(ctx) {
   const mdOf = new Map(r.model.days.map(m => [m.day.date, m]));
   const size = ((r.model.days[0] || {}).size) || 5, par = 1 / size;
   const cols = 'minmax(80px,96px) repeat(' + days.length + ', 25px)';
-  const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Jogador' + plHideBtn() + '</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
-    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
+  // (15 dez, ideia do Diogo) o número do dia: verde/vermelho nos dias ganhos/perdidos; nos que faltam, a cor da hipótese de ganhar
+  const dCls = d => { const p = played[d.date]; if (p && p.done && (p.result === 'win' || p.result === 'loss')) return ' hd-' + p.result;
+    const { md, d: dv } = dayInfo(d.date); return md && dv && !dv.noObjective && dv.lineup.length ? ' hd-p c-' + dTone(dv.P) : ''; };
+  const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Jogador' + plHideBtn() + '</span>' + days.map(d => { const os = (d.objectives || []).filter(o => o && o.stat), i = S.days.indexOf(d);
+    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '"><b class="hd-n' + dCls(d) + '">' + (i + 1) + '</b>' + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
   const body = rows.map(({ p, f }) => {
     const set = planned[p.id] || new Set();
     const cells = days.map(day => {
@@ -4990,10 +4993,10 @@ function plHeatHtml(ctx) {
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
       return '<span class="cell hm' + nx + '"><b class="hv h' + lv + (set.has(day.date) ? ' inp' : '') + '">' + Math.round(sh * 100) + '</b></span>';
     }).join('');
-    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num">' + f.uses + 'u</small></span>' + cells + '</button>';
+    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num" title="usado ' + f.usedN + ' · no plano ' + f.plan + '">' + f.usedN + '/' + f.plan + '</small></span>' + cells + '</button>';
   }).join('');
   return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">Nenhum jogador encontrado.</div>') + '</div></div>' +
-    (ctx.noLegend ? '' : '<div class="legend"><span>% do alvo do dia que faz sozinho (' + Math.round(par * 100) + '% = a parte de um)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> no plano</span><span><b class="hv hp3" style="width:auto;padding:0 4px">25</b> dias que passaram: o que fez mesmo (contorno = usado)</span><span>Nu = usos restantes</span></div>');
+    (ctx.noLegend ? '' : '<div class="legend"><span>% do alvo do dia que faz sozinho (' + Math.round(par * 100) + '% = a parte de um)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> no plano</span><span><b class="hv hp3" style="width:auto;padding:0 4px">25</b> dias que passaram: o que fez mesmo (contorno = usado)</span><span>1/2 = usado 1 vez · no plano mais 2</span><span>dia: verde ganho · vermelho perdido · nos que faltam, a cor da hipótese de ganhar</span></div>');
 }
 // (15 dez) dias que já passaram, na tabela: quanto do alvo o jogador fez mesmo (média dos objetivos, 0–1);
 // null = não jogou ou ainda não se sabe (sugestão do chnelo: o mesmo esquema dos dias que faltam, noutra cor)
