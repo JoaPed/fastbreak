@@ -4827,8 +4827,12 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
   if (!S.result) { body.innerHTML = '<div class="note info">A calcular o plano…</div>'; return; }
   // (15 dez) a conta e a vista em menus (como o dia e o filtro): Lista, Tabela, ou Tabela com o que fizeram nos dias jogados
   const tab3 = S.plView.mode === 'valor' || S.plView.mode === 'feito', allOn = !!(S.plAll && S.multi);
-  const seg = '<div class="pl-tools2 pl-top">' + (groupMode() ? plSel('plAccSel', 'Conta', accounts().map(a => [a.id, a.label]).concat(S.multi ? [['all', 'Todas']] : []), allOn ? 'all' : S.acc) : '') +
-    plSel('plViewSel', 'Vista', [['plano', 'Lista'], ['valor', 'Tabela'], ['feito', 'Tabela + resultados']], ['plano', 'valor', 'feito'].includes(S.plView.mode) ? S.plView.mode : 'plano') + '</div>';
+  // (15 dez) contas em botões com a cor de cada uma (+ «Todas»); Lista/Tabela; interruptor «Resultados» na tabela
+  const mode = ['plano', 'valor', 'feito'].includes(S.plView.mode) ? S.plView.mode : 'plano';
+  const seg = '<div class="pl-top">' + (groupMode() ? '<div class="chips scroll pl-accs" id="plAcc" role="group" aria-label="Conta">' + accounts().map(a => '<button type="button" data-action="pl-acc" data-v="' + esc(a.id) + '" aria-pressed="' + (!allOn && S.acc === a.id) + '"><span class="acc-dot" style="background:' + esc(a.color) + '"></span>' + esc(a.label) + '</button>').join('') +
+      (S.multi ? '<button type="button" data-action="pl-acc" data-v="all" aria-pressed="' + allOn + '">Todas</button>' : '') + '</div>' : '') +
+    '<div class="pl-vrow"><div class="seg" id="plView" role="group" aria-label="Vista"><button type="button" data-action="pl-view" data-v="plano" aria-pressed="' + (mode === 'plano') + '">Lista</button><button type="button" data-action="pl-view" data-v="valor" aria-pressed="' + (mode !== 'plano') + '">Tabela</button></div>' +
+    (mode !== 'plano' ? '<button type="button" class="pl-res" id="plRes" data-action="pl-res" role="switch" aria-checked="' + (mode === 'feito') + '">Resultados <i></i></button>' : '') + '</div></div>';
   if (allOn) { body.innerHTML = '<div class="card">' + seg + (tab3 ? plHeatAllHtml() : plListAllHtml()) + '</div>'; return; } // (15 dez) uma tabela/lista só
   if (S.plAll && S.multi) {
     // todas as contas: cada uma com o seu plano (o menu do dia e o filtro valem para todas; só aparecem na primeira)
@@ -8943,8 +8947,10 @@ document.addEventListener('click', async e => {
     case 'wallet-apply': b.disabled = true; await walletApply(); break;
     case 'col-to-roster': collectionToRoster(); break;
     case 'col-sheet': closeSheet(); setSub('plantel', 'colecao'); setTab('plantel'); break;
-    case 'pl-view': setPlView({ mode: b.dataset.v }); break;
     case 'pl-hidepast': setPlView({ hidePast: !S.plView.hidePast }); break;
+    case 'pl-view': setPlView({ mode: b.dataset.v === 'valor' && S.plView.res ? 'feito' : b.dataset.v }); break;
+    case 'pl-res': { const on = S.plView.mode !== 'feito'; setPlView({ res: on, mode: on ? 'feito' : 'valor' }); break; }
+    case 'pl-acc': { const v = b.dataset.v; if (v === 'all') S.plAll = true; else { S.acc = v; S.accPicked = true; S.plAll = false; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; } render(); break; }
     case 'pl-sort': setPlView({ sort: b.dataset.v }); break;
     case 'pl-filter': setPlView({ filter: b.dataset.v }); break;
     case 'cmp-obj':
@@ -9067,8 +9073,6 @@ document.addEventListener('change', async e => {
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
   if (t.id && t.id.startsWith('apC_') && /^#[0-9a-fA-F]{6}$/.test(t.value)) { try { await saveAccPrefs({ [t.id.slice(4)]: { color: t.value } }); } catch (err) { toast(errText(err)); } render(); return; }
   if (t.id === 'formaDaySel') { S.forma.day = t.value; renderPlantel(); return; }
-  if (t.id === 'plViewSel') { setPlView({ mode: t.value }); return; }
-  if (t.id === 'plAccSel') { if (t.value === 'all') S.plAll = true; else { S.acc = t.value; S.accPicked = true; S.plAll = false; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; } render(); return; }
   if (t.id === 'colSortSel') { S.colView.sort = t.value; renderColList(); return; }
   if (t.id === 'colShowSel') { S.colView.tier = t.value; renderColList(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }
