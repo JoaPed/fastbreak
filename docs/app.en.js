@@ -4977,8 +4977,8 @@ function plHeatHtml(ctx) {
     const cells = days.map(day => {
       const nx = nd && nd.date === day.date ? ' nx' : '', pl = played[day.date];
       if (pl && pl.done) { const used = (pl.lineup || []).includes(p.id), ps = pastShare(day, p.id);
-        // usado sem números (não jogou, ou ainda sem estatísticas): o quadrado com contorno e um traço
-        return '<span class="cell hm' + nx + '">' + (ps != null ? pastCell(ps, par, used ? ' data-used="1"' : '') : used ? '<b class="hv hp0" data-used="1">–</b>' : '') + '</span>'; }
+        // quem foi usado tem sempre números nesse dia (se não jogou, fez 0)
+        return '<span class="cell hm' + nx + '">' + (ps != null || used ? pastCell(ps || 0, par, used ? ' data-used="1"' : '') : '') + '</span>'; }
       const sh = shareOf(mdOf.get(day.date), f.pi);
       if (sh == null) return '<span class="cell hm' + nx + '"></span>';
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
@@ -5045,7 +5045,7 @@ function plHeatAllHtml() {
     const cells = days.map(day => {
       const nx = sd && sd.date === day.date ? ' nx' : '', { used, done: allDone, on } = dayOf(o, day.date);
       if (allDone || used.length) { const ps = pastShare(day, o.p.id);
-        return '<span class="cell hm' + nx + '">' + (ps != null ? pastCell(ps, par, used.length ? ' title="used: ' + names(used) + '"' + ring(used) : '') : used.length ? '<b class="hv hp0" title="used: ' + names(used) + '"' + ring(used) + '>–</b>' : '') + '</span>'; }
+        return '<span class="cell hm' + nx + '">' + (ps != null || used.length ? pastCell(ps || 0, par, used.length ? ' title="used: ' + names(used) + '"' + ring(used) : '') : '') + '</span>'; }
       const sh = shOf(o, day.date);
       if (sh == null) return '<span class="cell hm' + nx + '"></span>';
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
