@@ -513,7 +513,7 @@ with sync_playwright() as pw:
     pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     pg.click('#plBody button[data-action="acc-all"]'); pg.wait_for_timeout(600)
     # (15 dez) uma lista só: cada jogador uma vez, com a letra da conta na faixa dos dias e os usos de cada conta
-    ids_ = pg.eval_on_selector_all('#plBody .pl-card', 'els => els.map(e => e.dataset.id)'); al_ = pg.eval_on_selector_all('#plBody .pl-days i[style*="box-shadow"]', 'els => els.map(e => e.style.boxShadow.split("rgb(").length - 1)')
+    ids_ = pg.eval_on_selector_all('#plBody .pl-card', 'els => els.map(e => e.dataset.id)'); al_ = pg.eval_on_selector_all('#plBody .pl-days i[data-rg]', 'els => els.map(e => +e.dataset.rg)')
     print('C plantel todas as contas:', len(ids_), sorted(set(al_)), 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(ids_) >= 3 and len(ids_) == len(set(ids_)) and pg.locator('#plBody .pl-acch').count() == 0 and 1 in al_ and 2 in al_ and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
     if os.environ.get('FB_SHOTS_COL'):
         pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(400)
@@ -525,7 +525,7 @@ with sync_playwright() as pw:
     # (15 dez) «Todas» na Tabela: uma tabela só, com a letra da conta que joga cada um em cada dia
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
     pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(600)
-    nt_ = pg.locator('#plBody .hm-grid').count(); acl_ = pg.eval_on_selector_all('#plBody .hm-grid [style*="box-shadow"]', 'els => els.map(e => e.style.boxShadow.split("rgb(").length - 1)'); us_ = pg.locator('#plBody .hm-grid .mx-name small').first.inner_text() if pg.locator('#plBody .hm-grid .mx-name small').count() else ''
+    nt_ = pg.locator('#plBody .hm-grid').count(); acl_ = pg.eval_on_selector_all('#plBody .hm-grid [data-rg]', 'els => els.map(e => +e.dataset.rg)'); us_ = pg.locator('#plBody .hm-grid .mx-name small').first.inner_text() if pg.locator('#plBody .hm-grid .mx-name small').count() else ''
     print('C tabela de todas:', nt_, sorted(set(acl_)), us_, '· ok' if nt_ == 1 and 1 in acl_ and 2 in acl_ and '·' in us_ else '· ERRO')
     if os.environ.get('FB_SHOTS_COL'):
         for th in ['light', 'dark']:

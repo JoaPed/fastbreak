@@ -547,6 +547,11 @@ table.cmp { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 .cell.hm2 .acl { font-style: normal; font-size: 8.5px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: .02em; }
 .acc-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .pl-days .pc.pc3 { height: 26px; }
+/* o anel das contas: por cima do quadrado, sem mexer na cor dele */
+[data-rg] { position: relative; overflow: visible !important; }
+[data-rg]::before { content: ''; position: absolute; inset: -3.5px; border-radius: 8px; padding: 2.5px; background: var(--rg); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.dot[data-rg]::before { border-radius: 50%; }
 .pl-days .pc.pc2 { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 32px; gap: 2px; padding-top: 2px; }
 .pl-days .pc.pc2 > i { flex: none; }
 .pl-days .acl2 { font-size: 9px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: -.02em; }

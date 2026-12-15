@@ -5004,7 +5004,8 @@ function plAllData() {
   const dayOf = (o, date) => ({ used: o.acc.filter(x => { const pl = x.ctx.played[date]; return pl && pl.done && (pl.lineup || []).includes(o.p.id); }).map(x => x.a.id),
     done: o.acc.every(x => { const pl = x.ctx.played[date]; return pl && pl.done; }), on: o.acc.filter(x => (x.ctx.planned[o.p.id] || new Set()).has(date)).map(x => x.a.id) });
   // anéis com a cor de cada conta (um por conta: 2, 4, 6 px) e o nome delas para quem passa o dedo
-  const ring = ids => ' style="box-shadow:' + ids.map((id, k) => '0 0 0 ' + (2.5 * (k + 1)) + 'px ' + C[id]).join(',') + '"';
+  // (15 dez) um anel só, dividido em partes iguais, uma por conta (com 2 ou 3 contas fica da mesma grossura)
+  const ring = ids => { const n = ids.length; return ' data-rg="' + n + '" style="--rg:conic-gradient(' + ids.map((id, k) => C[id] + ' ' + (k * 100 / n).toFixed(2) + '% ' + ((k + 1) * 100 / n).toFixed(2) + '%').join(',') + ')"'; };
   const names = ids => esc(ids.map(id => (accs.find(a => a.id === id) || {}).label || id).join(' e '));
   const usesTxt = o => accs.map(a => { const x = o.acc.find(y => y.a.id === a.id); return x ? (x.f.uses >= UNL - 30 ? '∞' : x.f.uses) : '–'; }).join('·');
   const keyL = accs.map(a => '<span><i class="acc-sw" style="background:' + C[a.id] + '"></i>' + esc(a.label) + '</span>').join('');
