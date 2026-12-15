@@ -511,7 +511,7 @@ with sync_playwright() as pw:
         pg.click('#sheetPanel button[data-action="close-sheet"]')
     # «Todas» (3 dez): as duas contas uma por baixo da outra, com o menu e o filtro só uma vez; tocar numa conta volta a ela
     pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
-    pg.click('#plBody button[data-action="acc-all"]'); pg.wait_for_timeout(600)
+    pg.select_option('#plAccSel', 'all'); pg.wait_for_timeout(600)
     # (15 dez) uma lista só: cada jogador uma vez, com a letra da conta na faixa dos dias e os usos de cada conta
     ids_ = pg.eval_on_selector_all('#plBody .pl-card', 'els => els.map(e => e.dataset.id)'); al_ = pg.eval_on_selector_all('#plBody .pl-days i[data-rg]', 'els => els.map(e => +e.dataset.rg)')
     print('C plantel todas as contas:', len(ids_), sorted(set(al_)), 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(ids_) >= 3 and len(ids_) == len(set(ids_)) and pg.locator('#plBody .pl-acch').count() == 0 and 1 in al_ and 2 in al_ and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
@@ -524,17 +524,25 @@ with sync_playwright() as pw:
         pg.emulate_media(color_scheme='light'); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     # (15 dez) «Todas» na Tabela: uma tabela só, com a letra da conta que joga cada um em cada dia
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
-    pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(600)
+    pg.select_option('#plViewSel', 'valor'); pg.wait_for_timeout(600)
     nt_ = pg.locator('#plBody .hm-grid').count(); acl_ = pg.eval_on_selector_all('#plBody .hm-grid [data-rg]', 'els => els.map(e => +e.dataset.rg)'); us_ = pg.locator('#plBody .hm-grid .mx-name small').first.inner_text() if pg.locator('#plBody .hm-grid .mx-name small').count() else ''
     print('C tabela de todas:', nt_, sorted(set(acl_)), us_, '· ok' if nt_ == 1 and 1 in acl_ and 2 in acl_ and '·' in us_ else '· ERRO')
+    # (15 dez) menus da conta e da vista; «Tabela + resultados»; a seta esconde os dias que passaram
+    pg.select_option('#plViewSel', 'feito'); pg.wait_for_timeout(500)
+    nh0_ = pg.locator('#plBody .hm-head > span').count(); hb_ = pg.locator('#plBody .pl-hide').count()
+    if hb_: pg.click('#plBody .pl-hide'); pg.wait_for_timeout(400)
+    nh1_ = pg.locator('#plBody .hm-head > span').count()
+    if hb_: pg.click('#plBody .pl-hide'); pg.wait_for_timeout(400)
+    print('C vista e dias passados:', pg.locator('#plViewSel').input_value(), 'colunas', nh0_, '→', nh1_, '· ok' if pg.locator('#plAccSel').input_value() == 'all' and hb_ == 1 and nh1_ < nh0_ else '· ERRO')
+    pg.select_option('#plViewSel', 'valor'); pg.wait_for_timeout(400)
     if os.environ.get('FB_SHOTS_COL'):
         for th in ['light', 'dark']:
             pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
             c_ = pg.locator('#plBody .card').first; c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
             c_.screenshot(path=os.environ['FB_SHOTS_COL'] + '/todas-tab-' + th + '.png')
         pg.emulate_media(color_scheme='light')
-    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
-    pg.locator('#plBody button[data-action="acc"]').first.click(); pg.wait_for_timeout(500)
+    pg.select_option('#plViewSel', 'plano'); pg.wait_for_timeout(400); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
+    pg.select_option('#plAccSel', 'main'); pg.wait_for_timeout(500)
     print('C plantel volta a uma conta:', pg.locator('#plBody .pl-acch').count(), '· ok' if pg.locator('#plBody .pl-acch').count() == 0 and pg.locator('#plBody .pl-card').count() else '· ERRO')
     # (15 dez) «Valem a pena na run»: no plano, ou com usos e um dia em que faz ≥ 10% do alvo (metade da parte de um)
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300); nall_ = pg.locator('#plBody .pl-card').count()
@@ -548,11 +556,11 @@ with sync_playwright() as pw:
     pg.fill('#apA_s1', 'Smurfinho'); pg.click('#apForm button[type="submit"]'); pg.wait_for_timeout(600)
     ap_ = store(pg, 'JSON.stringify(__FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").acc_prefs || null)')
     pg.click('#t-plantel'); pg.wait_for_timeout(500)
-    sw_ = pg.locator('#plBody .acc-seg button[data-acc="s1"]'); swt_ = sw_.inner_text() if sw_.count() else ''
+    sw_ = pg.locator('#plAccSel option[value="s1"]'); swt_ = sw_.inner_text() if sw_.count() else ''
     # (15 dez) por agora a cor só aparece no «Todas»: no seletor só a alcunha
-    pg.click('#plBody button[data-action="acc-all"]'); pg.wait_for_timeout(500); lg_ = pg.locator('#plBody .legend .acc-sw').evaluate_all('els => els.map(e => e.style.background)')
-    print('C cor e alcunha das contas:', ap_, swt_, lg_, '· ok' if 'Smurfinho' in (ap_ or '') and '#7C4DFF' in (ap_ or '') and swt_.strip() == 'Smurfinho' and sw_.locator('.acc-sw').count() == 0 and any('124, 77, 255' in x for x in lg_) else '· ERRO')
-    pg.locator('#plBody button[data-action="acc"]').first.click(); pg.wait_for_timeout(400)
+    pg.select_option('#plAccSel', 'all'); pg.wait_for_timeout(500); lg_ = pg.locator('#plBody .legend .acc-sw').evaluate_all('els => els.map(e => e.style.background)')
+    print('C cor e alcunha das contas:', ap_, swt_, lg_, '· ok' if 'Smurfinho' in (ap_ or '') and '#7C4DFF' in (ap_ or '') and swt_.strip() == 'Smurfinho' and any('124, 77, 255' in x for x in lg_) else '· ERRO')
+    pg.select_option('#plAccSel', 'main'); pg.wait_for_timeout(400)
     go_aj(pg); pg.wait_for_timeout(300); pg.fill('#apA_s1', ''); pg.click('#apForm button[type="submit"]'); pg.wait_for_timeout(500)
     pg.click('#t-plantel'); pg.wait_for_timeout(500)
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
@@ -3286,12 +3294,12 @@ with sync_playwright() as pw:
         pg.select_option('#plFilt', 'todos'); pg.select_option('#plDay', pg.locator('#plDay option').first.get_attribute('value')); pg.wait_for_timeout(300)
     else: print('I dia escolhido: sem dias · ERRO')
     # «Tabela» (2 dez, pedido do Pedro): todos os nomes e a % do alvo de cada dia; a escolha fica guardada
-    pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(400)
+    pg.select_option('#plViewSel', 'valor'); pg.wait_for_timeout(400)
     nt, nv = pg.locator('#plBody .hm-grid .mx-row:not(.head)').count(), pg.locator('#plBody .hm-grid .hv').count()
     pg.screenshot(path=str(shots / 'plantel-tabela.png'), full_page=True)
     sv = store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).mode')
     print('I tabela:', nt, 'jogadores ·', nv, 'percentagens · guardado:', sv, '· ok' if nt >= 10 and nv > nt and sv == '"valor"' else '· ERRO')
-    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400)
+    pg.select_option('#plViewSel', 'plano'); pg.wait_for_timeout(400)
     print('I volta à lista:', pg.locator('#plBody .pl-card').count(), '· ok' if pg.locator('#plBody .pl-card').count() and not pg.locator('#plBody .hm-grid').count() else '· ERRO')
     # bolinhas do plano pela força no dia (30 nov): mais escuro = pesa mais; sem os números de usos no topo
     nums = pg.evaluate("() => [...document.querySelectorAll('#plBody .pl-days i.s-on, #plBody .pl-days i.s-g')].filter(i => /^\\d+$/.test(i.textContent)).length")

@@ -1679,3 +1679,7 @@ body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
 .forma-tools { padding: 10px 0 4px; }
 .forma-hits { margin-top: 4px; }
 .forma-hits .frow { padding-left: 0; padding-right: 0; }
+/* (15 dez) Plantel: menus da conta e da vista; seta para esconder os dias que passaram */
+.pl-top { padding-bottom: 0; }
+.hm-pl { display: flex; align-items: center; gap: 6px; }
+.pl-hide { border: 1px solid var(--line); background: var(--surface2, transparent); color: var(--ink); border-radius: 6px; width: 22px; height: 22px; line-height: 18px; font-size: 15px; font-weight: 800; padding: 0; cursor: pointer; }
