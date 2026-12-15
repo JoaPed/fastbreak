@@ -4981,7 +4981,7 @@ function plAllData() {
   // a letra de cada conta (duas se duas começarem pela mesma)
   const L = {}; accs.forEach(a => { const n = String(a.label || a.id).replace(/^[^A-Za-z0-9]+/, ''); let k = n.slice(0, 1).toUpperCase(); if (accs.some(b => b !== a && String(b.label || b.id).replace(/^[^A-Za-z0-9]+/, '').slice(0, 1).toUpperCase() === k)) k = n.slice(0, 2).replace(/^./, c => c.toUpperCase()); L[a.id] = k; });
   // (15 dez) uma cor por conta (pela ordem das contas): à volta dos quadrados em vez das letras
-  const PAL = ['#F2994A', '#2DD4BF', '#FF6B8B', '#F2C94C', '#C77DFF', '#4F8BFF'] /* o azul por último: confunde-se com o quadrado do plano */, C = {}; accs.forEach((a, i) => { C[a.id] = PAL[i % PAL.length]; });
+  const PAL = ['#FF8A00', '#E5007E', '#00B3FF', '#FFD000', '#7C4DFF', '#00C853'] /* bem diferentes entre si e do verde dos pesos */, C = {}; accs.forEach((a, i) => { C[a.id] = PAL[i % PAL.length]; });
   let tools = '', days = S.days, nd = null;
   try {
     accs.forEach((a, i) => {
@@ -5004,7 +5004,7 @@ function plAllData() {
   const dayOf = (o, date) => ({ used: o.acc.filter(x => { const pl = x.ctx.played[date]; return pl && pl.done && (pl.lineup || []).includes(o.p.id); }).map(x => x.a.id),
     done: o.acc.every(x => { const pl = x.ctx.played[date]; return pl && pl.done; }), on: o.acc.filter(x => (x.ctx.planned[o.p.id] || new Set()).has(date)).map(x => x.a.id) });
   // anéis com a cor de cada conta (um por conta: 2, 4, 6 px) e o nome delas para quem passa o dedo
-  const ring = ids => ' style="box-shadow:' + ids.map((id, k) => '0 0 0 ' + (2 * (k + 1)) + 'px ' + C[id]).join(',') + '"';
+  const ring = ids => ' style="box-shadow:' + ids.map((id, k) => '0 0 0 ' + (2.5 * (k + 1)) + 'px ' + C[id]).join(',') + '"';
   const names = ids => esc(ids.map(id => (accs.find(a => a.id === id) || {}).label || id).join(' e '));
   const usesTxt = o => accs.map(a => { const x = o.acc.find(y => y.a.id === a.id); return x ? (x.f.uses >= UNL - 30 ? '∞' : x.f.uses) : '–'; }).join('·');
   const keyL = accs.map(a => '<span><i class="acc-sw" style="background:' + C[a.id] + '"></i>' + esc(a.label) + '</span>').join('');
