@@ -3953,7 +3953,8 @@
   "en": "Dia",
   "at": {
    "return '<div class=\"pl-tools2 pl-tools3\">' + (dOpts.length ? sel('plDay', 'Dia', dOpts, dCur) : '') + sel('plSort', 'Ordenar', PL_SORTS.map(([k, l]) => [k, l]),": "Day",
-   "return '<div class=\"pl-tools2\">' + (dOpts.length ? sel('plDay', 'Dia', dOpts, dCur) : '') +": "Day"
+   "return '<div class=\"pl-tools2\">' + (dOpts.length ? sel('plDay', 'Dia', dOpts, dCur) : '') +": "Day",
+   "'<div class=\"pl-tools2 forma-tools\">' + plSel('formaDaySel', 'Dia', mds.map(x => [x.day.date, 'Dia ' + dayNo(x.day.date) + ' · ' + x.objs.map(o => statShort(o.s": "Day"
   }
  },
  "<span class=\"pill ok pl-inlu\">no lineup</span>": "<span class=\"pill ok pl-inlu\">in lineup</span>",
@@ -4067,5 +4068,15 @@
  "Contas guardadas.": "Accounts saved.",
  "#E53935": null,
  "<div class=\"card panel\"><h2>As tuas contas</h2><div class=\"small muted\">Cor e alcunha de cada conta: só tu as vês. Por agora a cor aparece no Plantel, em «Todas».</div><form id=\"apForm\" class=\"stack\">": "<div class=\"card panel\"><h2>Your accounts</h2><div class=\"small muted\">Colour and nickname for each account: only you see them. For now the colour shows in the Roster, under «All».</div><form id=\"apForm\" class=\"stack\">",
- "Valem a pena na run": "Worth it this run"
+ "Valem a pena na run": "Worth it this run",
+ "vs época": "vs season",
+ "<span class=\"ps\">não joga neste dia</span>": "<span class=\"ps\">not playing this day</span>",
+ "<span class=\"ps\">o modelo prevê <b class=\"num\">": "<span class=\"ps\">model expects <b class=\"num\">",
+ "vs modelo": "vs model",
+ "formaDaySel": null,
+ "<input class=\"field\" id=\"formaSearch\" type=\"search\" autocomplete=\"off\" placeholder=\"Procurar jogador…\" aria-label=\"Procurar a forma de um jogador\" value=\"": "<input class=\"field\" id=\"formaSearch\" type=\"search\" autocomplete=\"off\" placeholder=\"Search player…\" aria-label=\"Search a player's form\" value=\"",
+ "os que contam neste dia": "the ones that count this day",
+ "Nenhum dos que contam neste dia está acima da época nestas estatísticas.": "None of the ones that count this day is above season in these stats.",
+ "Nenhum dos que contam neste dia mudou de minutos (±3).": "None of the ones that count this day changed minutes (±3).",
+ "<div class=\"small muted\" style=\"padding:6px 0\">Nenhum jogador do plantel com esse nome.</div>": "<div class=\"small muted\" style=\"padding:6px 0\">No roster player with that name.</div>"
 }

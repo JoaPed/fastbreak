@@ -1050,7 +1050,12 @@ with sync_playwright() as pw:
     pg.click('#tab-plantel button[data-action="sub"][data-sub="forma"]'); pg.wait_for_timeout(300); 
     print('E forma (meus):', pg.locator('#plSub').inner_text().replace('\n', ' | ')[:500])
     pg.screenshot(path=str(shots / 'jogadores-forma.png'), full_page=True)
-    pg.locator('#plSub button[data-action="forma-day"]').nth(1).click(); pg.wait_for_timeout(300)
+    print('E forma dias no menu:', pg.locator('#formaDaySel option').count())
+    pg.fill('#formaSearch', 'max'); pg.wait_for_timeout(300)
+    print('E forma procurar:', pg.locator('#formaRes').inner_text().replace('\n', ' | ')[:300])
+    pg.screenshot(path=str(shots / 'jogadores-forma-procurar.png'), full_page=True)
+    pg.fill('#formaSearch', ''); pg.wait_for_timeout(200)
+    pg.select_option('#formaDaySel', index=1); pg.wait_for_timeout(300)
     print('E forma (dia 2):', pg.locator('#plSub .frow').count(), 'linhas ·', (pg.locator('#plSub .frow').first.inner_text().replace('\n', ' | ') if pg.locator('#plSub .frow').count() else ''))
     if pg.locator('#plSub .frow').count():
         pg.locator('#plSub .frow').last.click(); pg.wait_for_timeout(300)

@@ -1667,3 +1667,8 @@ body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
 .ap-pick { position: relative; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
 .ap-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; }
 
+
+/* (15 dez) Forma: dia num menu e procurar um jogador */
+.forma-tools { padding: 10px 0 4px; }
+.forma-hits { margin-top: 4px; }
+.forma-hits .frow { padding-left: 0; padding-right: 0; }

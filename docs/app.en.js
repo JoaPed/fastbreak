@@ -5130,19 +5130,21 @@ function fxHtml(id, day, stats) {
 function formaHtml() {
   const r = S.result, v = view();
   if (!r || !v || !r.model.days.length) return '<div class="note info">Form shows up once the run is calculated.</div>';
-  const mds = r.model.days.filter(md => md.objs.length).slice(0, 6);
+  const mds = r.model.days.filter(md => md.objs.length); // (15 dez) todos os dias que faltam (num menu)
   if (!mds.length) return '<div class="note info">No goals for the next days yet.</div>';
   const md = mds.find(x => x.day.date === S.forma.day) || mds[0], day = md.day, dn = dayNo(day.date);
   if (!S.gOdds[day.date]) loadGameOdds(day.date);
   const stats = [...new Set(md.objs.map(o => o.stat))], lu = new Set(((v.days.find(x => x.date === day.date)) || {}).lineup || []);
-  const ids = md.elig.map(pi => r.model.players[pi].id).filter(id => (S.mine.roster || {})[id]);
+  // (15 dez) só os que contam para este dia: os do plano e os que têm peso nele (≥ 80% da parte de um, como no Plantel)
+  const par = 1 / (md.size || 5);
+  const ids = md.elig.filter(pi => { const id = r.model.players[pi].id, sh = shareOf(md, pi); return (S.mine.roster || {})[id] && (lu.has(id) || (sh != null && sh / par >= 0.8)); }).map(pi => r.model.players[pi].id);
   const st0 = stats[0], u = esc(statShort(st0));
-  const rowOf = (id, extra) => {
-    const p = playerObj(id), f = formPct(id, st0), fd = formDay(id, stats), pc = fd == null ? null : Math.round(fd * 100);
+  const rowOf = (id, extra, dl) => { // dl: {pc, lab} para trocar o «vs época» (na procura: vs modelo)
+    const p = playerObj(id), f = formPct(id, st0), fd = formDay(id, stats), pc = dl ? dl.pc : fd == null ? null : Math.round(fd * 100);
     return '<li><button class="frow" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + face(id, 'sm') + '<span style="min-width:0"><span class="pn"><span class="nm">' + esc(p.name) + '</span>' + (lu.has(id) ? '<span class="pill prov">in the plan</span>' : '') + '</span>' +
       '<span class="ps">' + teamTag(p.team) + ' ' + esc(opp(p.team, day)) + '</span>' + (f ? '<span class="ps">last 5: <b class="num">' + f1(f.l5) + '</b> ' + u + ' <span style="white-space:nowrap">(season ' + f1(f.season) + ')</span></span>' : '') + (extra || '') + '</span></span>' +
       sparkSvg(((p.avg || {}).form || {}).games, st0, p.avg, f ? f.season : null) +
-      '<span class="delta ' + (pc >= 8 ? 'up' : pc <= -8 ? 'down' : '') + ' num">' + (pc == null ? '—' : (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + '%') + '<small>vs season</small></span></button></li>';
+      '<span class="delta ' + (pc >= 8 ? 'up' : pc <= -8 ? 'down' : '') + ' num">' + (pc == null ? '—' : (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + '%') + '<small>' + (dl ? dl.lab : 'vs season') + '</small></span></button></li>';
   };
   const withF = ids.map(id => ({ id, fd: formDay(id, stats) })).filter(x => x.fd != null);
   const hot = withF.filter(x => x.fd >= 0.08).sort((a, b) => b.fd - a.fd), cold = withF.filter(x => x.fd <= -0.08 && lu.has(x.id)).sort((a, b) => a.fd - b.fd);
@@ -5153,13 +5155,30 @@ function formaHtml() {
       sparkSvg(((p.avg || {}).form || {}).games, 'min', p.avg, m.season) + '<span class="delta ' + (m.d > 0 ? 'up' : 'down') + ' num">' + (m.d > 0 ? '+' : '−') + f0(Math.abs(m.d)) + '<small>min</small></span></button></li>'; };
   const boRow = x => { const p = playerObj(x.id);
     return '<li><button class="row" type="button" data-action="pform" data-id="' + esc(x.id) + '"><span class="who">' + face(x.id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (lu.has(x.id) ? '<span class="pill prov">in the plan</span>' : '') + '</div><div class="ps">' + teamTag(p.team) + ' ' + esc(opp(p.team, day)) + '</div><div class="risk-sub">⚠ ' + boTxt(x.b) + '</div></div></span></button></li>'; };
+  // procurar a forma de um jogador (qualquer um do plantel), para as estatísticas deste dia
+  // e o que o modelo prevê para ele neste dia (se joga), face ao que fez nos últimos 5
+  S.formaRow = id => {
+    const pi = r.model.players.findIndex(p => String(p.id) === String(id)), x = pi >= 0 && md.info && md.info[pi] ? md.info[pi][0] : null;
+    const m = x && x.muIf > 0 ? x.muIf : null, f = formPct(id, st0);
+    if (m == null) return rowOf(id, '<span class="ps">not playing this day</span>');
+    const d = f ? Math.round((f.l5 - m) / Math.max(1, m) * 100) : null;
+    return rowOf(id, '<span class="ps">model expects <b class="num">' + f1(m) + '</b> ' + u + ' on day ' + dn + '</span>', { pc: d, lab: 'vs model' });
+  };
+  S.formaAll = Object.keys(S.mine.roster || {});
   const card = (title, note, list, empty) => '<div class="card"><div class="list-head"><h2>' + title + '</h2><span class="small muted">' + note + '</span></div>' + (list ? '<ul class="list">' + list + '</ul>' : '<div class="row small muted">' + empty + '</div>') + '</div>';
   return '<div class="card panel filters"><h2>Run form ' + helpBtn('forma') + '</h2><div class="small muted">For the next days: which of your players are hot or cold in what the day asks for, who is gaining or losing minutes and who might play less.</div>' +
-    '<div class="chips scroll" role="group" aria-label="Day">' + mds.map(x => '<button type="button" data-action="forma-day" data-v="' + x.day.date + '" aria-pressed="' + (x === md) + '">Day ' + dayNo(x.day.date) + ' · ' + esc(x.objs.map(o => statShort(o.stat)).join(' + ')) + '</button>').join('') + '</div></div>' +
-    card('Hot for day ' + dn, 'yours who play', hot.map(x => rowOf(x.id)).join(''), 'None of yours is above his season in these stats.') +
+    '<div class="pl-tools2 forma-tools">' + plSel('formaDaySel', 'Day', mds.map(x => [x.day.date, 'Day ' + dayNo(x.day.date) + ' · ' + x.objs.map(o => statShort(o.stat)).join(' + ')]), md.day.date) +
+    '<input class="field" id="formaSearch" type="search" autocomplete="off" placeholder="Search player…" aria-label="Search a player\'s form" value="' + esc(S.forma.q || '') + '"></div>' +
+    '<div id="formaRes">' + formaSearchHtml() + '</div></div>' +
+    card('Hot for day ' + dn, 'the ones that count this day', hot.map(x => rowOf(x.id)).join(''), 'None of the ones that count this day is above season in these stats.') +
     card('Cold in the plan for day ' + dn, 'consider swapping', cold.map(x => rowOf(x.id)).join(''), 'No one in this day’s plan is below his season.') +
-    card('Minutes changing', 'last 5 vs season', mins.map(minRow).join(''), 'None of yours playing this day changed minutes (±3).') +
+    card('Minutes changing', 'last 5 vs season', mins.map(minRow).join(''), 'None of the ones that count this day changed minutes (±3).') +
     (bos.length ? card('Might play less', 'lopsided games', bos.map(boRow).join(''), '') : '');
+}
+function formaSearchHtml() {
+  const q = norm(S.forma.q || ''); if (!q || !S.formaRow) return '';
+  const hits = (S.formaAll || []).filter(id => norm(nameOf(id)).includes(q)).slice(0, 6);
+  return hits.length ? '<ul class="list forma-hits">' + hits.map(id => S.formaRow(id)).join('') + '</ul>' : '<div class="small muted" style="padding:6px 0">No roster player with that name.</div>';
 }
 // ---- Lesões: o teu plantel primeiro, depois os jogadores importantes do resto da NBA ----
 const INJ_ORDER = { ofs: 0, out: 1, doubtful: 2, questionable: 3, dtd: 4, probable: 5 };
@@ -9023,6 +9042,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return; }
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
   if (t.id && t.id.startsWith('apC_') && /^#[0-9a-fA-F]{6}$/.test(t.value)) { try { await saveAccPrefs({ [t.id.slice(4)]: { color: t.value } }); } catch (err) { toast(errText(err)); } render(); return; }
+  if (t.id === 'formaDaySel') { S.forma.day = t.value; renderPlantel(); return; }
   if (t.id === 'colSortSel') { S.colView.sort = t.value; renderColList(); return; }
   if (t.id === 'colShowSel') { S.colView.tier = t.value; renderColList(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }
@@ -9053,6 +9073,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'apSearch') renderSearch(e.target.value);
   if (e.target.id === 'buySearch') renderBuySearch(e.target.value);
   if (e.target.id === 'colSearch') { S.colView.q = e.target.value; renderColList(); }
+  if (e.target.id === 'formaSearch') { S.forma.q = e.target.value; const el = $('formaRes'); if (el) el.innerHTML = formaSearchHtml(); }
   if (e.target.id === 'sellSearch') { S.sellQ = e.target.value; sellFilter(); }
   if (e.target.id === 'hSearch') { S.hq = e.target.value; hFilter(); }
   if (e.target.id === 'benchSearch') benchFilter(false);
