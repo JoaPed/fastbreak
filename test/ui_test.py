@@ -3302,7 +3302,9 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(shots / 'plantel-tabela.png'), full_page=True)
     sv = store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).mode')
     print('I tabela:', nt, 'jogadores ·', nv, 'percentagens · guardado:', sv, '· ok' if nt >= 10 and nv > nt and sv == '"valor"' else '· ERRO')
+    pg.click('#plBody .pl-hide'); pg.wait_for_timeout(300)  # dias passados escondidos: ligar «Resultados» volta a mostrá-los
     plview(pg, 'feito'); pg.wait_for_timeout(300)  # (15 dez) com «Resultados» ligado tem de dar para voltar à lista
+    print('I resultados mostra os dias passados:', store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).hidePast'), '· ok' if store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).hidePast') == 'false' else '· ERRO')
     pg.click('#plView button[data-v="plano"]'); pg.wait_for_timeout(400)
     print('I volta à lista:', pg.locator('#plBody .pl-card').count(), '· ok' if pg.locator('#plBody .pl-card').count() and not pg.locator('#plBody .hm-grid').count() else '· ERRO')
     # bolinhas do plano pela força no dia (30 nov): mais escuro = pesa mais; sem os números de usos no topo
