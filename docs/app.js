@@ -4825,8 +4825,15 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
     return;
   }
   if (!S.result) { body.innerHTML = '<div class="note info">A calcular o plano…</div>'; return; }
-  const tab3 = S.plView.mode === 'valor', seg = '<div class="seg pl-seg" role="group" aria-label="Como ver o plantel">' + [['plano', 'Lista'], ['valor', 'Tabela']].map(([k, l]) => '<button type="button" data-action="pl-view" data-v="' + k + '" aria-pressed="' + (tab3 === (k === 'valor')) + '">' + l + '</button>').join('') + '</div>';
-  if (S.plAll && S.multi) { body.innerHTML = accSwitch(true) + '<div class="card">' + seg + (tab3 ? plHeatAllHtml() : plListAllHtml()) + '</div>'; return; } // (15 dez) uma tabela/lista só
+  // (15 dez) a conta e a vista em menus (como o dia e o filtro): Lista, Tabela, ou Tabela com o que fizeram nos dias jogados
+  const tab3 = S.plView.mode === 'valor' || S.plView.mode === 'feito', allOn = !!(S.plAll && S.multi);
+  // (15 dez) contas em botões com a cor de cada uma (+ «Todas»); Lista/Tabela; interruptor «Resultados» na tabela
+  const mode = ['plano', 'valor', 'feito'].includes(S.plView.mode) ? S.plView.mode : 'plano';
+  const seg = '<div class="pl-top">' + (groupMode() ? '<div class="chips scroll pl-accs" id="plAcc" role="group" aria-label="Conta">' + accounts().map(a => '<button type="button" data-action="pl-acc" data-v="' + esc(a.id) + '" aria-pressed="' + (!allOn && S.acc === a.id) + '"><span class="acc-dot" style="background:' + esc(a.color) + '"></span>' + esc(a.label) + '</button>').join('') +
+      (S.multi ? '<button type="button" data-action="pl-acc" data-v="all" aria-pressed="' + allOn + '">Todas</button>' : '') + '</div>' : '') +
+    '<div class="pl-vrow"><div class="seg" id="plView" role="group" aria-label="Vista"><button type="button" data-action="pl-view" data-v="plano" aria-pressed="' + (mode === 'plano') + '">Lista</button><button type="button" data-action="pl-view" data-v="valor" aria-pressed="' + (mode !== 'plano') + '">Tabela</button></div>' +
+    (mode !== 'plano' ? '<button type="button" class="pl-res" id="plRes" data-action="pl-res" role="switch" aria-checked="' + (mode === 'feito') + '">Resultados <i></i></button>' : '') + '</div></div>';
+  if (allOn) { body.innerHTML = '<div class="card">' + seg + (tab3 ? plHeatAllHtml() : plListAllHtml()) + '</div>'; return; } // (15 dez) uma tabela/lista só
   if (S.plAll && S.multi) {
     // todas as contas: cada uma com o seu plano (o menu do dia e o filtro valem para todas; só aparecem na primeira)
     const acc0 = S.acc, r0 = S.result, accs = accounts().filter(a => S.multi.byKey[a.id]);
@@ -4835,11 +4842,11 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
     finally { S.acc = acc0; S.result = r0; }
     body.innerHTML = accSwitch(true) + html; return;
   }
-  body.innerHTML = accSwitch(true) + '<div class="card">' + seg + plAccHtml({}) + '</div>';
+  body.innerHTML = '<div class="card">' + seg + plAccHtml({}) + '</div>';
 }
 // o plantel de uma conta (a de S.acc / S.result), na Lista ou na Tabela
 function plAccHtml(o) {
-  const r = S.result, v = view(), days = S.days, nd = nextDay(), tab3 = S.plView.mode === 'valor';
+  const r = S.result, v = view(), days = S.days, nd = nextDay(), tab3 = S.plView.mode === 'valor' || S.plView.mode === 'feito';
   const planned = {};
   v.days.forEach(d => d.lineup.forEach(id => { (planned[id] = planned[id] || new Set()).add(d.date); }));
   const played = curPlan().played || {};
@@ -4944,7 +4951,10 @@ function plDays(ctx, p) {
     return '<span class="pc"' + (t ? ' title="Dia ' + (day.idx + 1) + ': ' + esc(t) + (sh != null ? ' · ' + Math.round(sh * 100) + '% do alvo' : '') + '"' : '') + '><i class="s-' + k + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
   }).join('') + '</span>';
 }
-const plDayHead = ctx => '<div class="pl-dhead" aria-hidden="true"><span class="pl-days" style="--nd:' + ctx.days.length + '">' + ctx.days.map((d, i) => '<span class="pc' + (ctx.nd && ctx.nd.date === d.date ? ' nx' : '') + '">' + (i + 1) + '</span>').join('') + '</span></div>';
+// (15 dez, ideia do Diogo) o número do dia: verde/vermelho nos dias ganhos/perdidos; nos que faltam, a cor da hipótese de ganhar
+function plDayCls(d, played) { const p = played[d.date]; if (p && p.done && (p.result === 'win' || p.result === 'loss')) return ' hd-' + p.result;
+  const { md, d: dv } = dayInfo(d.date); return md && dv && !dv.noObjective && dv.lineup.length ? ' hd-p c-' + dTone(dv.P) : ''; }
+const plDayHead = ctx => '<div class="pl-dhead" aria-hidden="true"><span class="pl-days" style="--nd:' + ctx.days.length + '">' + ctx.days.map(d => '<span class="pc' + ((ctx.sd || ctx.nd) && (ctx.sd || ctx.nd).date === d.date ? ' nx' : '') + '"><b class="hd-n' + plDayCls(d, ctx.played) + '">' + (S.days.indexOf(d) + 1) + '</b></span>').join('') + '</span></div>';
 function plListHtml(ctx) {
   const { rows, counts, fk } = plFilter(ctx), nd = ctx.sd || ctx.nd, stats = runStats(ctx.days, nd && nd.date).slice(0, 4);
   const nxt = nd ? 'Dia ' + (S.days.findIndex(d => d.date === nd.date) + 1) : '';
@@ -4964,28 +4974,44 @@ function plListHtml(ctx) {
     (ctx.noLegend ? '' : '<div class="legend"><span><i class="ls s-on w3"></i>no plano (mais escuro = pesa mais)</span><span><i class="ls s-u"></i>usado</span>' + (S.multi ? '<span><i class="ls s-ot"></i>outra conta</span>' : '') + '</div>');
 }
 // valor por dia: quanto do alvo de cada dia o jogador faz sozinho (mapa de calor); contorno = no plano
+// (15 dez) a seta ao lado de «Jogador» esconde/mostra os dias que já passaram; «Tabela + resultados» mostra neles o que fez
+const plDaysShown = days => { const nd = nextDay(); return S.plView.hidePast && nd ? days.filter(d => d.date >= nd.date) : days; };
+const plHideBtn = () => { const nd = nextDay(), any = nd && S.days.some(d => d.date < nd.date); return any ? '<button type="button" class="pl-hide" data-action="pl-hidepast" aria-pressed="' + !!S.plView.hidePast + '" title="' + (S.plView.hidePast ? 'Mostrar os dias que passaram' : 'Esconder os dias que passaram') + '">' + (S.plView.hidePast ? '›' : '‹') + '</button>' : ''; };
 function plHeatHtml(ctx) {
-  const { r, days, planned, played } = ctx, nd = ctx.sd || ctx.nd, { rows, counts, fk } = plFilter(ctx);
+  const { r, planned, played } = ctx, days = plDaysShown(ctx.days), nd = ctx.sd || ctx.nd, { rows, counts, fk } = plFilter(ctx), feito = S.plView.mode === 'feito';
   const mdOf = new Map(r.model.days.map(m => [m.day.date, m]));
   const size = ((r.model.days[0] || {}).size) || 5, par = 1 / size;
   const cols = 'minmax(80px,96px) repeat(' + days.length + ', 25px)';
-  const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left">Jogador</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
-    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
+  const dCls = d => plDayCls(d, played);
+  const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Jogador' + plHideBtn() + '</span>' + days.map(d => { const os = (d.objectives || []).filter(o => o && o.stat), i = S.days.indexOf(d);
+    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '"><b class="hd-n' + dCls(d) + '">' + (i + 1) + '</b>' + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
   const body = rows.map(({ p, f }) => {
     const set = planned[p.id] || new Set();
     const cells = days.map(day => {
       const nx = nd && nd.date === day.date ? ' nx' : '', pl = played[day.date];
-      if (pl && pl.done) return '<span class="cell hm' + nx + '">' + ((pl.lineup || []).includes(p.id) ? '<i class="dot used"></i>' : '') + '</span>';
+      if (pl && pl.done) { const used = (pl.lineup || []).includes(p.id);
+        if (!feito) return '<span class="cell hm' + nx + '">' + (used ? '<i class="dot used"></i>' : '') + '</span>';
+        // quem foi usado tem sempre números nesse dia (se não jogou, fez 0)
+        const ps = pastShare(day, p.id); return '<span class="cell hm' + nx + '">' + (ps != null || used ? pastCell(ps || 0, par, used ? ' data-used="1"' : '') : '') + '</span>'; }
       const sh = shareOf(mdOf.get(day.date), f.pi);
       if (sh == null) return '<span class="cell hm' + nx + '"></span>';
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
       return '<span class="cell hm' + nx + '"><b class="hv h' + lv + (set.has(day.date) ? ' inp' : '') + '">' + Math.round(sh * 100) + '</b></span>';
     }).join('');
-    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num">' + f.uses + 'u</small></span>' + cells + '</button>';
+    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num" title="usos">' + f.uses + '</small></span>' + cells + '</button>';
   }).join('');
   return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">Nenhum jogador encontrado.</div>') + '</div></div>' +
-    (ctx.noLegend ? '' : '<div class="legend"><span>% do alvo do dia que faz sozinho (' + Math.round(par * 100) + '% = a parte de um)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> no plano</span><span><i class="dot used"></i>já usado</span><span>Nu = usos restantes</span></div>');
+    (ctx.noLegend ? '' : '<div class="legend"><span>% do alvo do dia que faz sozinho (' + Math.round(par * 100) + '% = a parte de um)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> no plano</span><span><b class="hv hp3" style="width:auto;padding:0 4px">25</b> dias que passaram: o que fez mesmo (contorno = usado)</span><span>2 = usos que sobram</span><span>dia: verde ganho · vermelho perdido · nos que faltam, a cor da hipótese de ganhar</span></div>');
 }
+// (15 dez) dias que já passaram, na tabela: quanto do alvo o jogador fez mesmo (média dos objetivos, 0–1);
+// null = não jogou ou ainda não se sabe (sugestão do chnelo: o mesmo esquema dos dias que faltam, noutra cor)
+function pastShare(day, id) {
+  const objs = (day.objectives || []).filter(o => o && o.stat && +o.target > 0); if (!objs.length) return null;
+  let v; try { v = valsFor(S.acc, day.date, id, objs); } catch (e) { return null; }
+  if (!v || v.some(x => x == null || !isFinite(+x))) return null;
+  return objs.reduce((t, o, k) => t + Math.max(0, +v[k]) / +o.target, 0) / objs.length;
+}
+const pastCell = (sh, par, extra) => { const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0; return '<b class="hv hp' + lv + '"' + (extra || '') + '>' + Math.round(sh * 100) + '</b>'; };
 // (15 dez) «Todas» na Tabela: uma tabela só com os jogadores de todas as contas; em cada dia, a letra da conta que o
 // joga (no plano) ou que o usou. Os valores (% do alvo) são os mesmos em todas as contas
 function plAllData() {
@@ -5025,14 +5051,16 @@ function plAllData() {
 }
 function plHeatAllHtml() {
   const D = plAllData(); if (!D) return '';
-  const { days, sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size;
+  const { sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size, days = plDaysShown(D.days), feito = S.plView.mode === 'feito';
   const cols = 'minmax(84px,100px) repeat(' + days.length + ', 25px)';
-  const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left">Jogador</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
+  const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Jogador' + plHideBtn() + '</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
     return '<span class="' + (sd && sd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>';
   const body = list.map(o => {
     const cells = days.map(day => {
       const nx = sd && sd.date === day.date ? ' nx' : '', { used, done: allDone, on } = dayOf(o, day.date);
-      if (allDone || used.length) return '<span class="cell hm' + nx + '">' + (used.length ? '<i class="dot used" title="usado: ' + names(used) + '"' + ring(used) + '></i>' : '') + '</span>';
+      if ((allDone || used.length) && !feito) return '<span class="cell hm' + nx + '">' + (used.length ? '<i class="dot used" title="usado: ' + names(used) + '"' + ring(used) + '></i>' : '') + '</span>';
+      if (allDone || used.length) { const ps = pastShare(day, o.p.id);
+        return '<span class="cell hm' + nx + '">' + (ps != null || used.length ? pastCell(ps || 0, par, used.length ? ' title="usado: ' + names(used) + '"' + ring(used) : '') : '') + '</span>'; }
       const sh = shOf(o, day.date);
       if (sh == null) return '<span class="cell hm' + nx + '"></span>';
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
@@ -5042,7 +5070,7 @@ function plHeatAllHtml() {
     return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(o.p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(o.p.id)) + '</span><small class="num" title="usos em cada conta">' + uses + '</small></span>' + cells + '</button>';
   }).join('');
   return tools + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">Nenhum jogador encontrado.</div>') + '</div></div>' +
-    '<div class="legend">' + keyL + '<span>contorno = no plano dessa conta</span><span><i class="dot used"></i>já usado</span><span>2·2·1 = usos que sobram em cada conta</span><span>% do alvo do dia que faz sozinho</span></div>';
+    '<div class="legend">' + keyL + '<span>contorno = no plano (ou usado) por essa conta</span><span><b class="hv hp3" style="width:auto;padding:0 4px">25</b> dias que passaram: o que fez mesmo</span><span>2·2·1 = usos que sobram em cada conta</span><span>% do alvo do dia que faz sozinho</span></div>';
 }
 // (15 dez) «Todas» na Lista: cada jogador uma vez; na faixa dos dias, a letra da conta que o joga (no plano) ou o usou
 function plListAllHtml() {
@@ -8919,7 +8947,10 @@ document.addEventListener('click', async e => {
     case 'wallet-apply': b.disabled = true; await walletApply(); break;
     case 'col-to-roster': collectionToRoster(); break;
     case 'col-sheet': closeSheet(); setSub('plantel', 'colecao'); setTab('plantel'); break;
-    case 'pl-view': setPlView({ mode: b.dataset.v }); break;
+    case 'pl-hidepast': setPlView({ hidePast: !S.plView.hidePast }); break;
+    case 'pl-view': setPlView({ mode: b.dataset.v === 'valor' && S.plView.res ? 'feito' : b.dataset.v }); break;
+    case 'pl-res': { const on = S.plView.mode !== 'feito'; setPlView({ res: on, mode: on ? 'feito' : 'valor' }); break; }
+    case 'pl-acc': { const v = b.dataset.v; if (v === 'all') S.plAll = true; else { S.acc = v; S.accPicked = true; S.plAll = false; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; } render(); break; }
     case 'pl-sort': setPlView({ sort: b.dataset.v }); break;
     case 'pl-filter': setPlView({ filter: b.dataset.v }); break;
     case 'cmp-obj':
