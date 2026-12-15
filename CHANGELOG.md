@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-15
+- **João** — Forma: escolhes qualquer dia da run num menu; as listas só mostram quem conta nesse dia (no plano ou com peso); e há uma procura para ver a forma de um jogador e se nos últimos 5 está acima ou abaixo do que o modelo prevê.
 
 - **João** — Plantel: filtro «Valem a pena na run»: quem está no plano e quem tem usos e algum dia pela frente em que faz 10% ou mais do alvo.
 - **João** — As cores das contas ficam, por agora, só no Plantel → «Todas» (lista e tabela).
