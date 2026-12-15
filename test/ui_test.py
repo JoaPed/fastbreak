@@ -545,6 +545,7 @@ with sync_playwright() as pw:
     sw_ = pg.locator('#plBody .acc-seg button[data-acc="s1"]'); swt_ = sw_.inner_text() if sw_.count() else ''; swc_ = sw_.locator('.acc-sw').get_attribute('style') if sw_.count() else ''
     print('C cor e alcunha das contas:', ap_, swt_, swc_, '· ok' if 'Smurfinho' in (ap_ or '') and '#7C4DFF' in (ap_ or '') and swt_.strip() == 'Smurfinho' and '124, 77, 255' in (swc_ or '') + str(pg.evaluate('getComputedStyle(document.querySelector(\'#plBody .acc-seg button[data-acc="s1"] .acc-sw\')).backgroundColor')) else '· ERRO')
     go_aj(pg); pg.wait_for_timeout(300); pg.fill('#apA_s1', ''); pg.click('#apForm button[type="submit"]'); pg.wait_for_timeout(500)
+    pg.click('#t-plantel'); pg.wait_for_timeout(500)
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
     one = pg.evaluate('(() => { const col = __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players; return Object.keys(__FAKE_DB.tables.user_runs[0].roster).find(id => !col[id]); })()')
     if one:
