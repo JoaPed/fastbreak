@@ -1,7 +1,7 @@
 [
  {
   "file": "docs/app.js",
-  "text": " Historic: o leitor do Top Shot é antigo (atualiza-o para a versão 56).",
-  "line": "else if (d && Array.isArray(d.do) && d.do.includes('hold') && !d.histErr) S.pickNote = (S.pickNote || '') + ' Historic: o leitor do Top Shot é antigo (atualiza-"
+  "text": "#E53935",
+  "line": "const ACC_PAL = ['#FF8A00', '#E5007E', '#00B3FF', '#FFD000', '#7C4DFF', '#00C853', '#E53935']; // bem diferentes entre si e do verde dos pesos"
  }
 ]

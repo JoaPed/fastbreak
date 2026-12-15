@@ -542,6 +542,19 @@ table.cmp { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 .hv.h3 { background: color-mix(in srgb, var(--good) 48%, transparent); color: var(--ink); }
 .hv.h4 { background: var(--good); color: #fff; }
 .hv.inp { box-shadow: 0 0 0 2px var(--accent); }
+/* (15 dez) «Todas» numa tabela: a letra da conta por baixo do valor */
+.cell.hm.hm2 { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 40px; gap: 2px; }
+.cell.hm2 .acl { font-style: normal; font-size: 8.5px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: .02em; }
+.acc-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.pl-days .pc.pc3 { height: 26px; }
+/* o anel das contas: por cima do quadrado, sem mexer na cor dele */
+[data-rg] { position: relative; overflow: visible !important; }
+[data-rg]::before { content: ''; position: absolute; inset: -3.5px; border-radius: 8px; padding: 2.5px; background: var(--rg); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.dot[data-rg]::before { border-radius: 50%; }
+.pl-days .pc.pc2 { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 32px; gap: 2px; padding-top: 2px; }
+.pl-days .pc.pc2 > i { flex: none; }
+.pl-days .acl2 { font-size: 9px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: -.02em; }
 /* Grupo → Lineups: jogadores fixados */
 .lu-ps { white-space: normal; }
 .lu-lock { color: var(--ink); font-weight: 600; white-space: nowrap; }
@@ -1640,3 +1653,16 @@ body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
 /* (6 dez) A fazer: copiar o nome da conta que recebe */
 .todo-copy { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .todo-copy:active { background: var(--rule); }
+
+/* (15 dez) as tuas contas: cor e alcunha */
+.acc-seg .acc-sw { margin-right: 6px; }
+.pill .acc-sw { margin-right: 5px; width: 8px; height: 8px; }
+.todo-grp .acc-sw { width: 8px; height: 8px; margin: 0 4px 0 2px; }
+.ap-row { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ap-row:first-child { border-top: 0; }
+.ap-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ap-sws { display: flex; gap: 6px; align-items: center; }
+.ap-sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
+.ap-sw.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.ap-pick { position: relative; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+.ap-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; }

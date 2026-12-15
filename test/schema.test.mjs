@@ -93,6 +93,7 @@ r = await as('c', `select share from public.summaries`); expect('não-membro nã
 r = await as('a', `update public.summaries set share = null where user_id = '${U.b}'`); r = await as('b', `select share from public.summaries`); expect('A não apaga a partilha de B', !!r.rows?.[0]?.share, r);
 r = await as('b', `insert into public.profiles (display_name, topshot_username) values ('Bruno', 'bruno_ts')`); expect('B cria perfil', !r.error, r);
 r = await as('b', `select share_plan from public.profiles`); expect('partilha ligada por defeito', r.rows?.[0]?.share_plan === true, r);
+r = await as('b', `update public.profiles set acc_prefs = '{"main":{"color":"#FF8A00","alias":"Eu"}}'::jsonb`); expect('B guarda a cor e a alcunha das contas', !r.error, r);
 r = await as('b', `update public.profiles set share_plan = false`); r = await as('a', `select share_plan from public.profiles`); expect('B desliga a partilha e o grupo vê isso', !r.error && r.rows?.[0]?.share_plan === false, r);
 r = await as('a', `select display_name from public.profiles`); expect('A vê perfil de B', r.rows?.[0]?.display_name === 'Bruno', r);
 r = await as('b', `insert into public.profiles (user_id, display_name) values ('${U.a}', 'falso')`); expect('B não cria perfil de A', !!r.error, r);

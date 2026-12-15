@@ -512,10 +512,40 @@ with sync_playwright() as pw:
     # «Todas» (3 dez): as duas contas uma por baixo da outra, com o menu e o filtro só uma vez; tocar numa conta volta a ela
     pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     pg.click('#plBody button[data-action="acc-all"]'); pg.wait_for_timeout(600)
-    hh_ = pg.locator('#plBody .pl-acch').all_inner_texts(); nc_ = pg.locator('#plBody .pl-card').count()
-    print('C plantel todas as contas:', hh_, nc_, 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(hh_) == 2 and nc_ >= 6 and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
+    # (15 dez) uma lista só: cada jogador uma vez, com a letra da conta na faixa dos dias e os usos de cada conta
+    ids_ = pg.eval_on_selector_all('#plBody .pl-card', 'els => els.map(e => e.dataset.id)'); al_ = pg.eval_on_selector_all('#plBody .pl-days i[data-rg]', 'els => els.map(e => +e.dataset.rg)')
+    print('C plantel todas as contas:', len(ids_), sorted(set(al_)), 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(ids_) >= 3 and len(ids_) == len(set(ids_)) and pg.locator('#plBody .pl-acch').count() == 0 and 1 in al_ and 2 in al_ and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
+    if os.environ.get('FB_SHOTS_COL'):
+        pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(400)
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            c_ = pg.locator('#plBody .card').first; c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            bb = c_.bounding_box(); pg.screenshot(path=os.environ['FB_SHOTS_COL'] + '/todas-lista-' + th + '.png', clip={'x': 0, 'y': bb['y'], 'width': 390, 'height': min(1400, bb['height'])}, full_page=True)
+        pg.emulate_media(color_scheme='light'); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
+    # (15 dez) «Todas» na Tabela: uma tabela só, com a letra da conta que joga cada um em cada dia
+    pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
+    pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(600)
+    nt_ = pg.locator('#plBody .hm-grid').count(); acl_ = pg.eval_on_selector_all('#plBody .hm-grid [data-rg]', 'els => els.map(e => +e.dataset.rg)'); us_ = pg.locator('#plBody .hm-grid .mx-name small').first.inner_text() if pg.locator('#plBody .hm-grid .mx-name small').count() else ''
+    print('C tabela de todas:', nt_, sorted(set(acl_)), us_, '· ok' if nt_ == 1 and 1 in acl_ and 2 in acl_ and '·' in us_ else '· ERRO')
+    if os.environ.get('FB_SHOTS_COL'):
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            c_ = pg.locator('#plBody .card').first; c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            c_.screenshot(path=os.environ['FB_SHOTS_COL'] + '/todas-tab-' + th + '.png')
+        pg.emulate_media(color_scheme='light')
+    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     pg.locator('#plBody button[data-action="acc"]').first.click(); pg.wait_for_timeout(500)
     print('C plantel volta a uma conta:', pg.locator('#plBody .pl-acch').count(), '· ok' if pg.locator('#plBody .pl-acch').count() == 0 and pg.locator('#plBody .pl-card').count() else '· ERRO')
+    # (15 dez) as tuas contas: alcunha e cor de cada conta (só para ti); aparecem no seletor das contas
+    go_aj(pg); pg.wait_for_timeout(400)
+    pg.click('#tab-ajustes button[data-action="ap-color"][data-acc="s1"][data-v="#7C4DFF"]'); pg.wait_for_timeout(400)
+    pg.fill('#apA_s1', 'Smurfinho'); pg.click('#apForm button[type="submit"]'); pg.wait_for_timeout(600)
+    ap_ = store(pg, 'JSON.stringify(__FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").acc_prefs || null)')
+    pg.click('#t-plantel'); pg.wait_for_timeout(500)
+    sw_ = pg.locator('#plBody .acc-seg button[data-acc="s1"]'); swt_ = sw_.inner_text() if sw_.count() else ''; swc_ = sw_.locator('.acc-sw').get_attribute('style') if sw_.count() else ''
+    print('C cor e alcunha das contas:', ap_, swt_, swc_, '· ok' if 'Smurfinho' in (ap_ or '') and '#7C4DFF' in (ap_ or '') and swt_.strip() == 'Smurfinho' and '124, 77, 255' in (swc_ or '') + str(pg.evaluate('getComputedStyle(document.querySelector(\'#plBody .acc-seg button[data-acc="s1"] .acc-sw\')).backgroundColor')) else '· ERRO')
+    go_aj(pg); pg.wait_for_timeout(300); pg.fill('#apA_s1', ''); pg.click('#apForm button[type="submit"]'); pg.wait_for_timeout(500)
+    pg.click('#t-plantel'); pg.wait_for_timeout(500)
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
     one = pg.evaluate('(() => { const col = __FAKE_DB.tables.profiles.find(p => p.user_id === "u-eu").collection.players; return Object.keys(__FAKE_DB.tables.user_runs[0].roster).find(id => !col[id]); })()')
     if one:
