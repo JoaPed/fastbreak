@@ -4828,7 +4828,7 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
   // (15 dez) a conta e a vista em menus (como o dia e o filtro): Lista, Tabela, ou Tabela com o que fizeram nos dias jogados
   const tab3 = S.plView.mode === 'valor' || S.plView.mode === 'feito', allOn = !!(S.plAll && S.multi);
   const seg = '<div class="pl-tools2 pl-top">' + (groupMode() ? plSel('plAccSel', 'Conta', accounts().map(a => [a.id, a.label]).concat(S.multi ? [['all', 'Todas']] : []), allOn ? 'all' : S.acc) : '') +
-    plSel('plViewSel', 'Vista', [['plano', 'Lista'], ['lista+', 'Lista + resultados'], ['valor', 'Tabela'], ['feito', 'Tabela + resultados']], ['plano', 'lista+', 'valor', 'feito'].includes(S.plView.mode) ? S.plView.mode : 'plano') + '</div>';
+    plSel('plViewSel', 'Vista', [['plano', 'Lista'], ['valor', 'Tabela'], ['feito', 'Tabela + resultados']], ['plano', 'valor', 'feito'].includes(S.plView.mode) ? S.plView.mode : 'plano') + '</div>';
   if (allOn) { body.innerHTML = '<div class="card">' + seg + (tab3 ? plHeatAllHtml() : plListAllHtml()) + '</div>'; return; } // (15 dez) uma tabela/lista só
   if (S.plAll && S.multi) {
     // todas as contas: cada uma com o seu plano (o menu do dia e o filtro valem para todas; só aparecem na primeira)
@@ -4941,10 +4941,6 @@ function plDays(ctx, p) {
   const lvl = sh => (sh == null ? '' : sh / par >= 1.2 ? ' w3' : sh / par >= 0.8 ? ' w2' : ' w1');
   return '<span class="pl-days" style="--nd:' + days.length + '">' + days.map(day => {
     const pl = played[day.date], nx = (ctx.sd || nd) && (ctx.sd || nd).date === day.date ? ' nx' : '', oth = (elsewhere[p.id] || {})[day.date];
-    // (15 dez) «Lista + resultados»: nos dias jogados, o que fez mesmo (âmbar), com contorno se foi usado
-    if (pl && pl.done && S.plView.mode === 'lista+') { const used = (pl.lineup || []).includes(p.id), ps = pastShare(day, p.id);
-      if (ps != null || used) { const v = ps || 0, lv = v / par >= 1.3 ? 4 : v / par >= 1.05 ? 3 : v / par >= 0.8 ? 2 : v / par >= 0.5 ? 1 : 0;
-        return '<span class="pc" title="Dia ' + (day.idx + 1) + ': fez ' + Math.round(v * 100) + '% do alvo' + (used ? ' (usado)' : '') + '"><i class="s-r hp' + lv + (used ? ' ru' : '') + nx + '">' + Math.round(v * 100) + '</i></span>'; } }
     const k = pl && pl.done ? ((pl.lineup || []).includes(p.id) ? 'u' : 'p') : set.has(day.date) ? 'on' : oth ? 'ot' : FB.teamsOn(day).has(p.team) ? 'g' : 'n';
     const t = { u: 'usado', on: 'no plano', ot: oth ? 'joga pela ' + oth.join(' e ') : '', g: 'tem jogo' }[k];
     const sh = k === 'on' || k === 'g' ? shOf(day) : null;
@@ -4967,10 +4963,10 @@ function plListHtml(ctx) {
     return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
       '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (f.inLu ? '<span class="pill ok pl-inlu">no lineup</span>' : '') + (f.tier ? '<span class="tpill t-' + TIER_CLS[f.tier] + '">' + f.tier + '</span>' : '') + st + '</div>' +
       '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + (f.sh != null ? fxHtml(p.id, nd, f.fStats) : '') + '</div>' +
-      '<div class="pl-uses' + (none ? ' none' : full ? ' full' : '') + '" title="usado ' + f.usedN + ' · no plano ' + f.plan + ' · sobram ' + (f.uses >= UNL - 30 ? '∞' : f.uses) + '"><b class="num">' + f.usedN + '/' + f.plan + '</b><span>usado / plano</span></div>' +
+      '<div class="pl-uses' + (none ? ' none' : full ? ' full' : '') + '"><b class="num">' + (f.uses >= UNL - 30 ? '∞' : f.uses) + '</b><span>' + (f.uses === 1 ? 'uso' : 'usos') + '</span>' + (f.plan ? '' : '<small>fora do plano</small>') + '</div>' +
       plDays(ctx, p) + '</button></li>';
   }).join('');
-  return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + plDayHead(ctx) + '<ul class="list pl-list">' + (items || '<li class="row small muted">Nenhum jogador com este filtro.</li>') + '</ul>' +
+  return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<ul class="list pl-list">' + (items || '<li class="row small muted">Nenhum jogador com este filtro.</li>') + '</ul>' +
     (ctx.noLegend ? '' : '<div class="legend"><span><i class="ls s-on w3"></i>no plano (mais escuro = pesa mais)</span><span><i class="ls s-u"></i>usado</span>' + (S.multi ? '<span><i class="ls s-ot"></i>outra conta</span>' : '') + '</div>');
 }
 // valor por dia: quanto do alvo de cada dia o jogador faz sozinho (mapa de calor); contorno = no plano

@@ -1694,11 +1694,3 @@ body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
 /* (15 dez) cabeçalho da tabela: os números dos dias todos à mesma altura (com uma ou duas categorias) */
 .mx-row.hm-head { align-items: start; }
 .mx-row.hm-head > span { padding-top: 4px; }
-/* lista: números dos dias por cima das faixas; «Lista + resultados» em âmbar */
-.pl-days .pc > i.s-r { color: var(--ink); }
-.pl-days .pc > i.s-r.hp0 { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--muted); }
-.pl-days .pc > i.s-r.hp1 { background: color-mix(in srgb, #E8A317 16%, transparent); color: var(--muted); }
-.pl-days .pc > i.s-r.hp2 { background: color-mix(in srgb, #E8A317 32%, transparent); }
-.pl-days .pc > i.s-r.hp3 { background: color-mix(in srgb, #E8A317 58%, transparent); }
-.pl-days .pc > i.s-r.hp4 { background: #E8A317; color: #1A1206; }
-.pl-days .pc > i.s-r.ru { box-shadow: 0 0 0 2px var(--accent); }
