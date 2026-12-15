@@ -542,6 +542,13 @@ table.cmp { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 .hv.h3 { background: color-mix(in srgb, var(--good) 48%, transparent); color: var(--ink); }
 .hv.h4 { background: var(--good); color: #fff; }
 .hv.inp { box-shadow: 0 0 0 2px var(--accent); }
+/* (15 dez) dias que passaram: o que fez mesmo, em âmbar (os que faltam ficam a verde) */
+.hv.hp0 { color: var(--muted); }
+.hv.hp1 { background: color-mix(in srgb, #E8A317 14%, transparent); color: var(--muted); }
+.hv.hp2 { background: color-mix(in srgb, #E8A317 30%, transparent); color: var(--ink); }
+.hv.hp3 { background: color-mix(in srgb, #E8A317 55%, transparent); color: var(--ink); }
+.hv.hp4 { background: #E8A317; color: #1A1206; }
+.hv[data-used] { box-shadow: 0 0 0 2px var(--accent); }
 /* (15 dez) «Todas» numa tabela: a letra da conta por baixo do valor */
 .cell.hm.hm2 { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 40px; gap: 2px; }
 .cell.hm2 .acl { font-style: normal; font-size: 8.5px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: .02em; }
