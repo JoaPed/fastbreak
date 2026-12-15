@@ -67,7 +67,7 @@ def go_run(pg, sub='premios'):
     go_sub(pg, 'run', sub)
 def plview(pg, mode):  # (15 dez) Plantel: Tabela e o interruptor «Resultados» (feito = tabela com resultados)
     pg.click('#plView button[data-v="valor"]'); pg.wait_for_timeout(300)
-    if (pg.locator('#plRes').get_attribute('aria-checked') == 'true') != (mode == 'feito'): pg.click('#plRes'); pg.wait_for_timeout(300)
+    if pg.locator('#plRes').count() and (pg.locator('#plRes').get_attribute('aria-checked') == 'true') != (mode == 'feito'): pg.click('#plRes'); pg.wait_for_timeout(300)
 def go_aj(pg):  # os Ajustes na parte em que se estava (como antes)
     sub = pg.evaluate("(() => { try { return (JSON.parse(localStorage.getItem('fb-sub') || '{}').ajustes) || 'perfil'; } catch (e) { return 'perfil'; } })()")
     go_sub(pg, 'ajustes', sub if sub in ('perfil', 'prefs', 'admin', 'dados') else 'perfil')
@@ -536,7 +536,7 @@ with sync_playwright() as pw:
     if hb_: pg.click('#plBody .pl-hide'); pg.wait_for_timeout(400)
     nh1_ = pg.locator('#plBody .hm-head > span').count()
     if hb_: pg.click('#plBody .pl-hide'); pg.wait_for_timeout(400)
-    print('C vista e dias passados:', pg.locator('#plRes').get_attribute('aria-checked'), 'colunas', nh0_, '→', nh1_, '· ok' if pg.locator('#plAcc button[data-v="all"]').get_attribute('aria-pressed') == 'true' and hb_ == 1 and nh1_ < nh0_ else '· ERRO')
+    print('C vista e dias passados: sem «Resultados» em Todas', pg.locator('#plRes').count(), 'colunas', nh0_, '→', nh1_, '· ok' if pg.locator('#plRes').count() == 0 and pg.locator('#plAcc button[data-v="all"]').get_attribute('aria-pressed') == 'true' and hb_ == 1 and nh1_ < nh0_ else '· ERRO')
     plview(pg, 'valor'); pg.wait_for_timeout(400)
     if os.environ.get('FB_SHOTS_COL'):
         for th in ['light', 'dark']:
@@ -3302,6 +3302,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(shots / 'plantel-tabela.png'), full_page=True)
     sv = store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).mode')
     print('I tabela:', nt, 'jogadores ·', nv, 'percentagens · guardado:', sv, '· ok' if nt >= 10 and nv > nt and sv == '"valor"' else '· ERRO')
+    plview(pg, 'feito'); pg.wait_for_timeout(300)  # (15 dez) com «Resultados» ligado tem de dar para voltar à lista
     pg.click('#plView button[data-v="plano"]'); pg.wait_for_timeout(400)
     print('I volta à lista:', pg.locator('#plBody .pl-card').count(), '· ok' if pg.locator('#plBody .pl-card').count() and not pg.locator('#plBody .hm-grid').count() else '· ERRO')
     # bolinhas do plano pela força no dia (30 nov): mais escuro = pesa mais; sem os números de usos no topo

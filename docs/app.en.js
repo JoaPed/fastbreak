@@ -4833,7 +4833,7 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
   const seg = '<div class="pl-top">' + (groupMode() ? '<div class="chips scroll pl-accs" id="plAcc" role="group" aria-label="Account">' + accounts().map(a => '<button type="button" data-action="pl-acc" data-v="' + esc(a.id) + '" aria-pressed="' + (!allOn && S.acc === a.id) + '"><span class="acc-dot" style="background:' + esc(a.color) + '"></span>' + esc(a.label) + '</button>').join('') +
       (S.multi ? '<button type="button" data-action="pl-acc" data-v="all" aria-pressed="' + allOn + '">All</button>' : '') + '</div>' : '') +
     '<div class="pl-vrow"><div class="seg" id="plView" role="group" aria-label="View"><button type="button" data-action="pl-view" data-v="plano" aria-pressed="' + (mode === 'plano') + '">List</button><button type="button" data-action="pl-view" data-v="valor" aria-pressed="' + (mode !== 'plano') + '">Table</button></div>' +
-    (mode !== 'plano' ? '<button type="button" class="pl-res" id="plRes" data-action="pl-res" role="switch" aria-checked="' + (mode === 'feito') + '">Results <i></i></button>' : '') + '</div></div>';
+    (mode !== 'plano' && !allOn ? '<button type="button" class="pl-res" id="plRes" data-action="pl-res" role="switch" aria-checked="' + (mode === 'feito') + '">Results <i></i></button>' : '') + '</div></div>';
   if (allOn) { body.innerHTML = '<div class="card">' + seg + (tab3 ? plHeatAllHtml() : plListAllHtml()) + '</div>'; return; } // (15 dez) uma tabela/lista só
   if (S.plAll && S.multi) {
     // todas as contas: cada uma com o seu plano (o menu do dia e o filtro valem para todas; só aparecem na primeira)
@@ -4868,6 +4868,8 @@ function plAccHtml(o) {
   ctx.mdOf = new Map(r.model.days.map(m => [m.day.date, m])); ctx.size = ((r.model.days[0] || {}).size) || 5;
   // (2 dez) volta a «Tabela» (o Pedro fazia a equipa por aí): todos os nomes e a % do alvo que fazem em cada dia
   Object.assign(ctx, o);
+  // se a tabela com resultados falhar, volta à tabela simples e diz porquê (para nunca ficar preso)
+  if (S.plView.mode === 'feito') { try { return plHeatHtml(ctx); } catch (e) { console.error(e); S.plView.mode = 'valor'; toast('Results didn\'t open: ' + errText(e)); } }
   return tab3 ? plHeatHtml(ctx) : plListHtml(ctx);
 }
 // ---- Plantel: duas maneiras de ver (plano por dia, com as médias de cada jogador; valor por dia) ----
@@ -5052,7 +5054,7 @@ function plAllData() {
 }
 function plHeatAllHtml() {
   const D = plAllData(); if (!D) return '';
-  const { sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size, days = plDaysShown(D.days), feito = S.plView.mode === 'feito';
+  const { sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size, days = plDaysShown(D.days), feito = false; // (15 dez) «Resultados» só com uma conta
   const cols = 'minmax(84px,100px) repeat(' + days.length + ', 25px)';
   const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Player' + plHideBtn() + '</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
     return '<span class="' + (sd && sd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>';
