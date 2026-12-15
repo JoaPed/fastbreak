@@ -5038,11 +5038,12 @@ function plListAllHtml() {
     const nextTxt = !sd ? '' : f.sh == null ? '<span class="muted">não joga no ' + nxt + '</span>' : nxt + ': ' + (f.mdNext.objs.length ? f.mdNext.objs.map((ob, k) => '<b class="num">' + f1((f.mdNext.info[f.pi][k] || {}).mu || 0) + '</b> ' + esc(statShort(ob.stat))).join(' · ') : 'joga');
     const strip = '<span class="pl-days" style="--nd:' + days.length + '">' + days.map(day => {
       const nx = sd && sd.date === day.date ? ' nx' : '', { used, done, on } = dayOf(o, day.date);
-      if (used.length) return '<span class="pc" title="Dia ' + (day.idx + 1) + ': usado"><i class="s-u acl2' + nx + '">' + esc(used.join('')) + '</i></span>';
-      if (done) return '<span class="pc"><i class="s-p' + nx + '"></i></span>';
+      if (used.length) return '<span class="pc pc2" title="Dia ' + (day.idx + 1) + ': usado"><i class="s-u' + nx + '"></i><b class="acl2">' + esc(used.join('')) + '</b></span>';
+      if (done) return '<span class="pc pc2"><i class="s-p' + nx + '"></i></span>';
       const sh = FB.teamsOn(day).has(p.team) ? shOf(o, day.date) : null;
-      if (on.length) return '<span class="pc" title="Dia ' + (day.idx + 1) + ': no plano (' + esc(on.join(', ')) + ')"><i class="s-on acl2' + nx + lvl(sh) + '">' + esc(on.join('')) + '</i></span>';
-      return '<span class="pc"><i class="s-' + (FB.teamsOn(day).has(p.team) ? 'g' : 'n') + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
+      // o peso (% do alvo) no quadrado, como nas contas; a letra da conta que o joga por baixo
+      if (on.length) return '<span class="pc pc2" title="Dia ' + (day.idx + 1) + ': no plano (' + esc(on.join(', ')) + ')"><i class="s-on' + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i><b class="acl2">' + esc(on.join('')) + '</b></span>';
+      return '<span class="pc pc2"><i class="s-' + (FB.teamsOn(day).has(p.team) ? 'g' : 'n') + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
     }).join('') + '</span>';
     return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
       '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (onSd.length ? '<span class="pill ok pl-inlu">no lineup · ' + esc(onSd.join(' ')) + '</span>' : '') + st + '</div>' +
