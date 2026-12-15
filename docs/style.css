@@ -542,6 +542,10 @@ table.cmp { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 .hv.h3 { background: color-mix(in srgb, var(--good) 48%, transparent); color: var(--ink); }
 .hv.h4 { background: var(--good); color: #fff; }
 .hv.inp { box-shadow: 0 0 0 2px var(--accent); }
+/* (15 dez) «Todas» numa tabela: a letra da conta por baixo do valor */
+.cell.hm.hm2 { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 40px; gap: 2px; }
+.cell.hm2 .acl { font-style: normal; font-size: 8.5px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: .02em; }
+.legend .acl-k { color: var(--accent); font-weight: 800; }
 /* Grupo → Lineups: jogadores fixados */
 .lu-ps { white-space: normal; }
 .lu-lock { color: var(--ink); font-weight: 600; white-space: nowrap; }

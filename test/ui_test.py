@@ -514,6 +514,18 @@ with sync_playwright() as pw:
     pg.click('#plBody button[data-action="acc-all"]'); pg.wait_for_timeout(600)
     hh_ = pg.locator('#plBody .pl-acch').all_inner_texts(); nc_ = pg.locator('#plBody .pl-card').count()
     print('C plantel todas as contas:', hh_, nc_, 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(hh_) == 2 and nc_ >= 6 and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
+    # (15 dez) «Todas» na Tabela: uma tabela só, com a letra da conta que joga cada um em cada dia
+    pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
+    pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(600)
+    nt_ = pg.locator('#plBody .hm-grid').count(); acl_ = pg.locator('#plBody .hm-grid .acl').all_inner_texts(); us_ = pg.locator('#plBody .hm-grid .mx-name small').first.inner_text() if pg.locator('#plBody .hm-grid .mx-name small').count() else ''
+    print('C tabela de todas:', nt_, sorted(set(acl_)), us_, '· ok' if nt_ == 1 and set(acl_) & {'G', 'S'} and '·' in us_ else '· ERRO')
+    if os.environ.get('FB_SHOTS_COL'):
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            c_ = pg.locator('#plBody .card').first; c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            c_.screenshot(path=os.environ['FB_SHOTS_COL'] + '/todas-tab-' + th + '.png')
+        pg.emulate_media(color_scheme='light')
+    pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     pg.locator('#plBody button[data-action="acc"]').first.click(); pg.wait_for_timeout(500)
     print('C plantel volta a uma conta:', pg.locator('#plBody .pl-acch').count(), '· ok' if pg.locator('#plBody .pl-acch').count() == 0 and pg.locator('#plBody .pl-card').count() else '· ERRO')
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
