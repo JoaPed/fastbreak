@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-15
+- **João** — Cartas entre contas: o plano de envios olha para a run toda e escolhe o caminho com menos envios (ex.: o Rare vai de vez para quem o precisa em vez de mandar uma Common que depois tem de voltar).
 - **João** — Site em inglês: o botão «Table» deixava de funcionar depois de ligar «Results» (o valor interno tinha sido traduzido). Corrigido.
 - **João** — Plantel: «Resultados» só aparece com uma conta (não em «Todas»); ao ligá-lo, os dias que passaram voltam a aparecer; se a tabela com resultados falhar, volta à tabela simples e diz porquê.
 - **João** — Plantel: escolhes a conta (ou «Todas») em botões com a cor de cada conta, Lista/Tabela e um interruptor «Resultados» que mostra na tabela o que cada jogador fez nos dias que passaram (em âmbar), com o dia ganho a verde e perdido a vermelho; a seta ao lado de «Jogador» esconde os dias que passaram; os usos aparecem só com o número.
