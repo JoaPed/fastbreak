@@ -4067,5 +4067,9 @@
  "Contas guardadas.": "Accounts saved.",
  "#E53935": null,
  "<div class=\"card panel\"><h2>As tuas contas</h2><div class=\"small muted\">Cor e alcunha de cada conta: só tu as vês. Por agora a cor aparece no Plantel, em «Todas».</div><form id=\"apForm\" class=\"stack\">": "<div class=\"card panel\"><h2>Your accounts</h2><div class=\"small muted\">Colour and nickname for each account: only you see them. For now the colour shows in the Roster, under «All».</div><form id=\"apForm\" class=\"stack\">",
- "Valem a pena na run": "Worth it this run"
+ "Valem a pena na run": "Worth it this run",
+ " title=\"usado: ": " title=\"used: ",
+ "<b class=\"hv hp0\" title=\"usado: ": "<b class=\"hv hp0\" title=\"used: ",
+ "<span>contorno = no plano (ou usado) por essa conta</span><span><b class=\"hv hp3\" style=\"width:auto;padding:0 4px\">25</b> dias que passaram: o que fez mesmo</span><span>2·2·1 = usos que sobram em cada conta</span><span>% do alvo do dia que faz sozinho</span></div>": "<span>ring = in (or used by) that account's plan</span><span><b class=\"hv hp3\" style=\"width:auto;padding:0 4px\">25</b> past days: what he actually made</span><span>2·2·1 = uses left on each account</span><span>% of the day's target he makes alone</span></div>",
+ "% = a parte de um)</span><span><b class=\"hv h4 inp\" style=\"width:auto;padding:0 4px\">25</b> no plano</span><span><b class=\"hv hp3\" style=\"width:auto;padding:0 4px\">25</b> dias que passaram: o que fez mesmo (contorno = usado)</span><span>Nu = usos restantes</span></div>": "% = one player's share)</span><span><b class=\"hv h4 inp\" style=\"width:auto;padding:0 4px\">25</b> in the plan</span><span><b class=\"hv hp3\" style=\"width:auto;padding:0 4px\">25</b> past days: what he actually made (ring = used)</span><span>Nu = uses left</span></div>"
 }

@@ -4976,7 +4976,8 @@ function plHeatHtml(ctx) {
     const cells = days.map(day => {
       const nx = nd && nd.date === day.date ? ' nx' : '', pl = played[day.date];
       if (pl && pl.done) { const used = (pl.lineup || []).includes(p.id), ps = pastShare(day, p.id);
-        return '<span class="cell hm' + nx + '">' + (ps != null ? pastCell(ps, par, used ? ' data-used="1"' : '') : used ? '<i class="dot used"></i>' : '') + '</span>'; }
+        // usado sem números (não jogou, ou ainda sem estatísticas): o quadrado com contorno e um traço
+        return '<span class="cell hm' + nx + '">' + (ps != null ? pastCell(ps, par, used ? ' data-used="1"' : '') : used ? '<b class="hv hp0" data-used="1">–</b>' : '') + '</span>'; }
       const sh = shareOf(mdOf.get(day.date), f.pi);
       if (sh == null) return '<span class="cell hm' + nx + '"></span>';
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
@@ -4985,7 +4986,7 @@ function plHeatHtml(ctx) {
     return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num">' + f.uses + 'u</small></span>' + cells + '</button>';
   }).join('');
   return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">Nenhum jogador encontrado.</div>') + '</div></div>' +
-    (ctx.noLegend ? '' : '<div class="legend"><span>% do alvo do dia que faz sozinho (' + Math.round(par * 100) + '% = a parte de um)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> no plano</span><span><i class="dot used"></i>já usado</span><span>Nu = usos restantes</span></div>');
+    (ctx.noLegend ? '' : '<div class="legend"><span>% do alvo do dia que faz sozinho (' + Math.round(par * 100) + '% = a parte de um)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> no plano</span><span><b class="hv hp3" style="width:auto;padding:0 4px">25</b> dias que passaram: o que fez mesmo (contorno = usado)</span><span>Nu = usos restantes</span></div>');
 }
 // (15 dez) dias que já passaram, na tabela: quanto do alvo o jogador fez mesmo (média dos objetivos, 0–1);
 // null = não jogou ou ainda não se sabe (sugestão do chnelo: o mesmo esquema dos dias que faltam, noutra cor)
@@ -5043,7 +5044,7 @@ function plHeatAllHtml() {
     const cells = days.map(day => {
       const nx = sd && sd.date === day.date ? ' nx' : '', { used, done: allDone, on } = dayOf(o, day.date);
       if (allDone || used.length) { const ps = pastShare(day, o.p.id);
-        return '<span class="cell hm' + nx + '">' + (ps != null ? pastCell(ps, par, used.length ? ' title="usado: ' + names(used) + '"' + ring(used) : '') : used.length ? '<i class="dot used" title="usado: ' + names(used) + '"' + ring(used) + '></i>' : '') + '</span>'; }
+        return '<span class="cell hm' + nx + '">' + (ps != null ? pastCell(ps, par, used.length ? ' title="usado: ' + names(used) + '"' + ring(used) : '') : used.length ? '<b class="hv hp0" title="usado: ' + names(used) + '"' + ring(used) + '>–</b>' : '') + '</span>'; }
       const sh = shOf(o, day.date);
       if (sh == null) return '<span class="cell hm' + nx + '"></span>';
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
