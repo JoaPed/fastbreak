@@ -8951,8 +8951,8 @@ document.addEventListener('click', async e => {
     case 'col-to-roster': collectionToRoster(); break;
     case 'col-sheet': closeSheet(); setSub('plantel', 'colecao'); setTab('plantel'); break;
     case 'pl-hidepast': setPlView({ hidePast: !S.plView.hidePast }); break;
-    case 'pl-view': setPlView({ mode: b.dataset.v === 'valor' && S.plView.res ? 'done item' : b.dataset.v }); break;
-    case 'pl-res': { const on = S.plView.mode !== 'feito'; setPlView(on ? { res: true, mode: 'done item', hidePast: false } : { res: false, mode: 'valor' }); break; } // ligar mostra os dias que passaram (é lá que estão os resultados)
+    case 'pl-view': setPlView({ mode: b.dataset.v === 'valor' && S.plView.res ? 'feito' : b.dataset.v }); break;
+    case 'pl-res': { const on = S.plView.mode !== 'feito'; setPlView(on ? { res: true, mode: 'feito', hidePast: false } : { res: false, mode: 'valor' }); break; } // ligar mostra os dias que passaram (é lá que estão os resultados)
     case 'pl-acc': { const v = b.dataset.v; if (v === 'all') S.plAll = true; else { S.acc = v; S.accPicked = true; S.plAll = false; if (S.multi && S.multi.byKey[S.acc]) S.result = S.multi.byKey[S.acc]; } render(); break; }
     case 'pl-sort': setPlView({ sort: b.dataset.v }); break;
     case 'pl-filter': setPlView({ filter: b.dataset.v }); break;
