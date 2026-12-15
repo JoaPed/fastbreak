@@ -512,8 +512,16 @@ with sync_playwright() as pw:
     # «Todas» (3 dez): as duas contas uma por baixo da outra, com o menu e o filtro só uma vez; tocar numa conta volta a ela
     pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     pg.click('#plBody button[data-action="acc-all"]'); pg.wait_for_timeout(600)
-    hh_ = pg.locator('#plBody .pl-acch').all_inner_texts(); nc_ = pg.locator('#plBody .pl-card').count()
-    print('C plantel todas as contas:', hh_, nc_, 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(hh_) == 2 and nc_ >= 6 and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
+    # (15 dez) uma lista só: cada jogador uma vez, com a letra da conta na faixa dos dias e os usos de cada conta
+    ids_ = pg.eval_on_selector_all('#plBody .pl-card', 'els => els.map(e => e.dataset.id)'); al_ = pg.locator('#plBody .pl-days .acl2').all_inner_texts()
+    print('C plantel todas as contas:', len(ids_), sorted(set(al_)), 'menus:', pg.locator('#plBody #plFilt').count(), '· ok' if len(ids_) >= 3 and len(ids_) == len(set(ids_)) and pg.locator('#plBody .pl-acch').count() == 0 and set(al_) & {'G', 'J', 'GJ'} and pg.locator('#plBody #plFilt').count() == 1 and pg.locator('#plBody .legend').count() == 1 else '· ERRO')
+    if os.environ.get('FB_SHOTS_COL'):
+        pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(400)
+        for th in ['light', 'dark']:
+            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
+            c_ = pg.locator('#plBody .card').first; c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+            bb = c_.bounding_box(); pg.screenshot(path=os.environ['FB_SHOTS_COL'] + '/todas-lista-' + th + '.png', clip={'x': 0, 'y': bb['y'], 'width': 390, 'height': min(1400, bb['height'])}, full_page=True)
+        pg.emulate_media(color_scheme='light'); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     # (15 dez) «Todas» na Tabela: uma tabela só, com a letra da conta que joga cada um em cada dia
     pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300)
     pg.click('#plBody button[data-action="pl-view"][data-v="valor"]'); pg.wait_for_timeout(600)
