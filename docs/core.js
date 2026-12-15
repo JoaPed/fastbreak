@@ -1452,6 +1452,38 @@
   // Em cada noite, cada conta que joga precisa de uma carta com usos ≥ ao número da jogada dela; se não a tem, recebe-a
   // de uma conta que não a usa nessa noite (a carta mais pequena que chega).
   // pins: por jogador, {conta: [usos das cartas trancadas]}; uma carta trancada nunca sai da conta onde está
+  // Caminho das cartas de um jogador pela run (vários Moments): em cada noite, cada conta que o joga precisa de uma carta
+  // sua com usos ≥ à jogada (1.ª, 2.ª…). Procura por estados (onde está cada carta) o caminho com menos envios; as
+  // cartas trancadas não saem. Empates: mandar a carta mais pequena e de quem não o joga nessa noite.
+  // null se houver estados a mais (fica o método noite a noite).
+  function cardRoutes(id, h, byDate, past, pin) {
+    const accs = Object.keys(h).concat(...Object.values(byDate)).filter((k, i, a) => a.indexOf(k) === i);
+    const cards = []; accs.forEach(k => { const lk = Object.assign({}, (pin && pin[k]) || {}); (h[k] || []).forEach(u => { const locked = (lk[u] || 0) > 0; if (locked) lk[u]--; cards.push({ u, home: accs.indexOf(k), locked }); }); });
+    const A = accs.length, C = cards.length;
+    if (!C || Math.pow(A, C) > 500) return null; // (até ~500 estados: 500² por noite chega bem)
+    const states = []; const st = new Array(C).fill(0);
+    const gen = c => { if (c === C) { states.push(st.slice()); return; } for (let a = 0; a < A; a++) { if (cards[c].locked && a !== cards[c].home) continue; st[c] = a; gen(c + 1); } };
+    gen(0);
+    const cnt = {}, nights = Object.keys(byDate).sort().map(date => {
+      const need = byDate[date].map(acc => ({ a: accs.indexOf(acc), r: (cnt[acc] = (cnt[acc] != null ? cnt[acc] : ((past && past[acc] && past[acc][id]) || 0)) + 1) }));
+      return { date, need, playing: new Set(need.map(x => x.a)) };
+    });
+    // falta numa noite: quantas contas não têm carta que chegue (penalizada; com cartas a menos joga-se o que dá)
+    const miss = (S, n) => n.need.reduce((t, { a, r }) => t + (cards.some((c, i) => S[i] === a && c.u >= r) ? 0 : 1), 0);
+    // (mandar o mais tarde possível: o plano ainda pode mudar)
+    const moveCost = (P, S, n, d) => { let t = 0; for (let i = 0; i < C; i++) if (P[i] !== S[i]) t += 1 + Math.min(cards[i].u, 50) * 1e-4 + (n.playing.has(P[i]) ? 1e-3 : 0) + (nights.length - d) * 1e-5; return t; };
+    let cost = states.map(S => (S.every((a, i) => a === cards[i].home) ? 0 : Infinity)), back = [];
+    nights.forEach((n, d) => {
+      const ms = states.map(S => miss(S, n) * 1000), nc = new Array(states.length).fill(Infinity), nb = new Array(states.length).fill(-1);
+      states.forEach((S, j) => { cost.forEach((c0, i) => { if (c0 === Infinity) return; const v = c0 + moveCost(states[i], S, n, d) + ms[j]; if (v < nc[j] - 1e-12) { nc[j] = v; nb[j] = i; } }); });
+      back.push(nb); cost = nc;
+    });
+    let j = cost.indexOf(Math.min(...cost)); const path = [];
+    for (let d = nights.length - 1; d >= 0; d--) { path[d] = j; j = back[d][j]; }
+    const out = []; let prev = cards.map(c => c.home);
+    nights.forEach((n, d) => { const S = states[path[d]]; S.forEach((a, i) => { if (a !== prev[i]) out.push(Object.assign({ id, before: n.date, from: accs[prev[i]], to: accs[a] }, cards[i].u < 99 ? { uses: cards[i].u } : {})); }); prev = S; });
+    return out;
+  }
   function transfersFor(keys, results, owners, copies, holds, past, pins) {
     const uses = {};
     keys.forEach(k => results[k].days.forEach(d => d.lineup.forEach(id => { (uses[id] = uses[id] || []).push({ date: d.date, acc: k }); })));
@@ -1466,6 +1498,10 @@
         const free = (k, q) => { const n = (pin[k] || {})[h[k][q]] || 0; if (!n) return true; return h[k].filter(x => x === h[k][q]).length > n; };
         const cnt = {};
         const byDate = {}; list.forEach(u => { (byDate[u.date] = byDate[u.date] || []).push(u.acc); });
+        // (15 dez) a run toda de uma vez: o menor número de envios que dá a cada conta, em cada noite, uma carta que chega
+        // (antes era noite a noite e podia mandar uma Common que depois tinha de voltar, quando o Rare ia de vez)
+        const best = cardRoutes(id, h, byDate, past, pin);
+        if (best) { out.push(...best); return; }
         Object.keys(byDate).sort().forEach(date => {
           const users = byDate[date].map(acc => ({ acc, r: (cnt[acc] = (cnt[acc] != null ? cnt[acc] : ((past && past[acc] && past[acc][id]) || 0)) + 1) })).sort((x, y) => y.r - x.r);
           const busy = {}; // cartas já usadas nesta noite, por conta (índices)

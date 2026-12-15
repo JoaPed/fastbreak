@@ -674,5 +674,16 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   ok('ao vivo: com dois objetivos só conta o que falta', Math.abs(FB.lineupProb(md2, [0]) - FB.lineupProb({ objs: [{ stat: 'ast' }], T: [30], offset: [20], mu: [[12]], v: [[9]] }, [0])) < 1e-9);
   ok('ao vivo: «cada jogador» não fica garantido pelo total', FB.lineupProb(md3, [0]) < 1);
 }
+// (15 dez) Mitchell: Rare + Common no Té, Common na ganda; Té joga dias 2 e 13, JP dias 2 e 10, ganda dia 13.
+// Noite a noite mandava a Common da ganda para o JP (e depois mais 3 envios); a run toda: o Rare vai do Té para o JP e volta
+{
+  const R = (dates) => ({ days: dates.map(date => ({ date, lineup: ['dm'] })) });
+  const res = { ganda: R(['d13']), te: R(['d02', 'd13']), jp: R(['d02', 'd10']) };
+  const t = FB.transfersFor(['ganda', 'te', 'jp'], res, {}, { dm: 3 }, { dm: { te: [2, 1], ganda: [1] } }, {}, {});
+  ok('cartas: o menor número de envios na run toda (o Rare vai para o JP e volta)', t.length === 2 && t[0].from === 'te' && t[0].to === 'jp' && t[0].uses === 2 && t[0].before === 'd02' && t[1].from === 'jp' && t[1].to === 'te' && t[1].before === 'd13', t);
+  // trancado: o Rare do Té não sai; o JP fica sem carta para a 2.ª jogada (não há outra que chegue)
+  const t2 = FB.transfersFor(['ganda', 'te', 'jp'], res, {}, { dm: 3 }, { dm: { te: [2, 1], ganda: [1] } }, {}, { dm: { te: [2] } });
+  ok('cartas: carta trancada nunca sai', !t2.some(x => x.from === 'te' && x.uses === 2), t2);
+}
 console.log(fails ? fails + ' falha(s)' : 'motor: tudo certo');
 process.exit(fails ? 1 : 0);
