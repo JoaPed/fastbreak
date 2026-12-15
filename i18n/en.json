@@ -3964,7 +3964,9 @@
    "if (S.plView.sort === 'proximo' || !S.plView.v2) Object.assign(S.plView, { sort: 'dia', filter: 'peso', v2: 1 });": false,
    "const PL_FILTERS = [['peso', 'Com peso no dia'], ['lineup', 'No lineup do dia'], ['todos', 'Todos'], ['proximo', 'Jogam no dia'], ['plano', 'No plano'], ['quent": false,
    "const PL_SHOW = ['peso', 'lineup', 'todos']; // (2 dez) só estes no menu; os outros filtros e as ordens saíram (o João achou-os inúteis)": false,
-   "const fk = test[PV.filter] && PL_SHOW.includes(PV.filter) ? PV.filter : 'peso';": false
+   "const fk = test[PV.filter] && PL_SHOW.includes(PV.filter) ? PV.filter : 'peso';": false,
+   "const PL_FILTERS = [['peso', 'Com peso no dia'], ['lineup', 'No lineup do dia'], ['run', 'Valem a pena na run'], ['todos', 'Todos'], ['proximo', 'Jogam no dia']": true,
+   "const PL_SHOW = ['peso', 'lineup', 'run', 'todos']; // (2 dez) só estes no menu; os outros filtros e as ordens saíram (o João achou-os inúteis)": true
   }
  },
  "Com peso no dia": "Worth playing that day",
@@ -4064,5 +4066,6 @@
  "apA_": null,
  "Contas guardadas.": "Accounts saved.",
  "#E53935": null,
- "<div class=\"card panel\"><h2>As tuas contas</h2><div class=\"small muted\">Cor e alcunha de cada conta: só tu as vês. Por agora a cor aparece no Plantel, em «Todas».</div><form id=\"apForm\" class=\"stack\">": "<div class=\"card panel\"><h2>Your accounts</h2><div class=\"small muted\">Colour and nickname for each account: only you see them. For now the colour shows in the Roster, under «All».</div><form id=\"apForm\" class=\"stack\">"
+ "<div class=\"card panel\"><h2>As tuas contas</h2><div class=\"small muted\">Cor e alcunha de cada conta: só tu as vês. Por agora a cor aparece no Plantel, em «Todas».</div><form id=\"apForm\" class=\"stack\">": "<div class=\"card panel\"><h2>Your accounts</h2><div class=\"small muted\">Colour and nickname for each account: only you see them. For now the colour shows in the Roster, under «All».</div><form id=\"apForm\" class=\"stack\">",
+ "Valem a pena na run": "Worth it this run"
 }

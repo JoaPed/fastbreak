@@ -4890,16 +4890,20 @@ function plFacts(ctx, p) {
   const ir = injRec(p.id), col = (S.profile || {}).collection, ci = col && (col.players || {})[p.id];
   const fStats = sd ? [...new Set((sd.objectives || []).filter(o => o && o.stat).map(o => o.stat))] : [];
   const inLu = !!(sd && (planned[p.id] || new Set()).has(sd.date)); // o plano põe-no no lineup desse dia
-  return { pi, left, sh, mdNext, inLu, usedN, plan: (planned[p.id] || new Set()).size, uses: p.uses || 0, ir: ir && !p.injIgnore ? ir : null, tier: ci && ci.bySet ? bestTier(col, ci) : null, other: Object.keys(elsewhere[p.id] || {}).length, fStats, fp: formDay(p.id, fStats.length ? fStats : ['pts']) };
+  // (15 dez) o melhor peso nos dias que faltam (quanto do alvo faz sozinho, a dividir pela parte de um)
+  const par = 1 / (((r.model.days[0] || {}).size) || 5), best = r.model.days.filter(m => m.day.date >= today).reduce((t, m) => { const x = shareOf(m, pi); return x != null ? Math.max(t, x / par) : t; }, 0);
+  return { pi, left, sh, mdNext, inLu, usedN, best, plan: (planned[p.id] || new Set()).size, uses: p.uses || 0, ir: ir && !p.injIgnore ? ir : null, tier: ci && ci.bySet ? bestTier(col, ci) : null, other: Object.keys(elsewhere[p.id] || {}).length, fStats, fp: formDay(p.id, fStats.length ? fStats : ['pts']) };
 }
 const PL_SORTS = [['dia', 'Value on the day'], ['plano', 'In the plan'], ['forma', 'Form'], ['usos', 'Uses'], ['jogos', 'Games'], ['nome', 'Name']];
-const PL_FILTERS = [['peso', 'Worth playing that day'], ['lineup', 'In the day\'s lineup'], ['todos', 'All'], ['proximo', 'Play that day'], ['plano', 'In the plan'], ['quente', 'In form'], ['frio', 'Out of form'], ['sobram', 'Uses to spare'], ['semusos', 'No uses'], ['lesao', 'Injured']];
-const PL_SHOW = ['peso', 'lineup', 'todos']; // (2 dez) só estes no menu; os outros filtros e as ordens saíram (o João achou-os inúteis)
+const PL_FILTERS = [['peso', 'Worth playing that day'], ['lineup', 'In the day\'s lineup'], ['run', 'Worth it this run'], ['todos', 'All'], ['proximo', 'Play that day'], ['plano', 'In the plan'], ['quente', 'In form'], ['frio', 'Out of form'], ['sobram', 'Uses to spare'], ['semusos', 'No uses'], ['lesao', 'Injured']];
+const PL_SHOW = ['peso', 'lineup', 'run', 'todos']; // (2 dez) só estes no menu; os outros filtros e as ordens saíram (o João achou-os inúteis)
 function plFilter(ctx) {
   const PV = S.plView, facts = new Map(ctx.list.map(p => [p.id, plFacts(ctx, p)]));
   // com peso no dia: o do lineup desse dia, ou quem joga e faz pelo menos 80% da parte de um jogador (as bolinhas médias e fortes)
   const par = 1 / (ctx.size || 5);
-  const test = { peso: f => f.inLu || (f.sh != null && f.sh / par >= 0.8), todos: () => true, lineup: f => f.inLu, proximo: f => f.sh != null, plano: f => f.plan > 0, quente: f => f.fp != null && f.fp >= 0.08, frio: f => f.fp != null && f.fp <= -0.08, sobram: f => f.uses > f.plan, semusos: f => f.uses <= 0, lesao: f => !!f.ir };
+  // valem a pena na run: no plano, ou com usos e pelo menos um dia que falta em que dá jeito considerar (≥ metade da
+  // parte de um: num lineup de 5, 10% do alvo ou mais — pedido do João: «se tem 10 pode haver dias em que dê jeito»)
+  const test = { peso: f => f.inLu || (f.sh != null && f.sh / par >= 0.8), todos: () => true, run: f => f.plan > 0 || (f.uses > 0 && f.best >= 0.5), lineup: f => f.inLu, proximo: f => f.sh != null, plano: f => f.plan > 0, quente: f => f.fp != null && f.fp >= 0.08, frio: f => f.fp != null && f.fp <= -0.08, sobram: f => f.uses > f.plan, semusos: f => f.uses <= 0, lesao: f => !!f.ir };
   const counts = {}; PL_FILTERS.forEach(([k]) => { counts[k] = ctx.list.filter(p => test[k](facts.get(p.id))).length; });
   const fk = test[PV.filter] && PL_SHOW.includes(PV.filter) ? PV.filter : 'peso';
   const by = {

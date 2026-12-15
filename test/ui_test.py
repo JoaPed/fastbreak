@@ -536,6 +536,12 @@ with sync_playwright() as pw:
     pg.click('#plBody button[data-action="pl-view"][data-v="plano"]'); pg.wait_for_timeout(400); pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     pg.locator('#plBody button[data-action="acc"]').first.click(); pg.wait_for_timeout(500)
     print('C plantel volta a uma conta:', pg.locator('#plBody .pl-acch').count(), '· ok' if pg.locator('#plBody .pl-acch').count() == 0 and pg.locator('#plBody .pl-card').count() else '· ERRO')
+    # (15 dez) «Valem a pena na run»: no plano, ou com usos e um dia em que faz ≥ 10% do alvo (metade da parte de um)
+    pg.select_option('#plFilt', 'todos'); pg.wait_for_timeout(300); nall_ = pg.locator('#plBody .pl-card').count()
+    pg.select_option('#plFilt', 'run'); pg.wait_for_timeout(300); nrun_ = pg.locator('#plBody .pl-card').count()
+    pg.select_option('#plFilt', 'peso'); pg.wait_for_timeout(300); npeso_ = pg.locator('#plBody .pl-card').count()
+    print('C valem a pena na run:', nrun_, 'de', nall_, '(com peso no dia:', npeso_, ')', '· ok' if 0 < nrun_ <= nall_ and nrun_ >= npeso_ else '· ERRO')
+    pg.select_option('#plFilt', 'lineup'); pg.wait_for_timeout(300)
     # (15 dez) as tuas contas: alcunha e cor de cada conta (só para ti); aparecem no seletor das contas
     go_aj(pg); pg.wait_for_timeout(400)
     pg.click('#tab-ajustes button[data-action="ap-color"][data-acc="s1"][data-v="#7C4DFF"]'); pg.wait_for_timeout(400)

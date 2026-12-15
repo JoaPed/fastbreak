@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-15
 
+- **João** — Plantel: filtro «Valem a pena na run»: quem está no plano e quem tem usos e algum dia pela frente em que faz 10% ou mais do alvo.
 - **João** — As cores das contas ficam, por agora, só no Plantel → «Todas» (lista e tabela).
 - **João** — Plantel → «Todas»: uma lista e uma tabela só com os jogadores de todas as contas; a cor da conta que o joga aparece à volta do quadrado (anel dividido quando são duas ou três).
 - **João** — Ajustes → Perfil → «As tuas contas»: cor e alcunha de cada conta (só para ti); a cor aparece também nos seletores de conta, em «Mandar de …» e nas trocas do «A fazer» (a experimentar).
