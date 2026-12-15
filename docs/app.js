@@ -4980,6 +4980,8 @@ function plAllData() {
   const acc0 = S.acc, r0 = S.result, accs = accounts().filter(a => S.multi.byKey[a.id]), per = [];
   // a letra de cada conta (duas se duas começarem pela mesma)
   const L = {}; accs.forEach(a => { const n = String(a.label || a.id).replace(/^[^A-Za-z0-9]+/, ''); let k = n.slice(0, 1).toUpperCase(); if (accs.some(b => b !== a && String(b.label || b.id).replace(/^[^A-Za-z0-9]+/, '').slice(0, 1).toUpperCase() === k)) k = n.slice(0, 2).replace(/^./, c => c.toUpperCase()); L[a.id] = k; });
+  // (15 dez) uma cor por conta (pela ordem das contas): à volta dos quadrados em vez das letras
+  const PAL = ['#F2994A', '#2DD4BF', '#FF6B8B', '#F2C94C', '#C77DFF', '#4F8BFF'] /* o azul por último: confunde-se com o quadrado do plano */, C = {}; accs.forEach((a, i) => { C[a.id] = PAL[i % PAL.length]; });
   let tools = '', days = S.days, nd = null;
   try {
     accs.forEach((a, i) => {
@@ -4999,37 +5001,40 @@ function plAllData() {
   const list = [...by.values()].map(o => Object.assign(o, { inLu: o.acc.some(x => x.f.inLu), sh: sd ? shOf(o, sd.date) : null }))
     .sort((p, q) => (+q.inLu - +p.inLu) || ((q.sh == null ? -1 : q.sh) - (p.sh == null ? -1 : p.sh)) || String(p.p.name).localeCompare(String(q.p.name)));
   // em cada dia: as contas que o usaram, as que o têm no plano, e se já acabou em todas
-  const dayOf = (o, date) => ({ used: o.acc.filter(x => { const pl = x.ctx.played[date]; return pl && pl.done && (pl.lineup || []).includes(o.p.id); }).map(x => L[x.a.id]),
-    done: o.acc.every(x => { const pl = x.ctx.played[date]; return pl && pl.done; }), on: o.acc.filter(x => (x.ctx.planned[o.p.id] || new Set()).has(date)).map(x => L[x.a.id]) });
+  const dayOf = (o, date) => ({ used: o.acc.filter(x => { const pl = x.ctx.played[date]; return pl && pl.done && (pl.lineup || []).includes(o.p.id); }).map(x => x.a.id),
+    done: o.acc.every(x => { const pl = x.ctx.played[date]; return pl && pl.done; }), on: o.acc.filter(x => (x.ctx.planned[o.p.id] || new Set()).has(date)).map(x => x.a.id) });
+  // anéis com a cor de cada conta (um por conta: 2, 4, 6 px) e o nome delas para quem passa o dedo
+  const ring = ids => ' style="box-shadow:' + ids.map((id, k) => '0 0 0 ' + (2 * (k + 1)) + 'px ' + C[id]).join(',') + '"';
+  const names = ids => esc(ids.map(id => (accs.find(a => a.id === id) || {}).label || id).join(' e '));
   const usesTxt = o => accs.map(a => { const x = o.acc.find(y => y.a.id === a.id); return x ? (x.f.uses >= UNL - 30 ? '∞' : x.f.uses) : '–'; }).join('·');
-  const keyL = accs.map(a => '<span><b class="acl-k">' + esc(L[a.id]) + '</b> ' + esc(a.label) + '</span>').join('');
-  return { accs, L, per, tools, days, sd, list, shOf, dayOf, usesTxt, keyL, size: per[0].ctx.size };
+  const keyL = accs.map(a => '<span><i class="acc-sw" style="background:' + C[a.id] + '"></i>' + esc(a.label) + '</span>').join('');
+  return { accs, L, C, per, tools, days, sd, list, shOf, dayOf, usesTxt, keyL, ring, names, size: per[0].ctx.size };
 }
 function plHeatAllHtml() {
   const D = plAllData(); if (!D) return '';
-  const { days, sd, list, shOf, dayOf, usesTxt, keyL, tools, size } = D, par = 1 / size;
+  const { days, sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size;
   const cols = 'minmax(84px,100px) repeat(' + days.length + ', 25px)';
   const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left">Jogador</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
     return '<span class="' + (sd && sd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>';
   const body = list.map(o => {
     const cells = days.map(day => {
       const nx = sd && sd.date === day.date ? ' nx' : '', { used, done: allDone, on } = dayOf(o, day.date);
-      if (allDone || used.length) return '<span class="cell hm hm2' + nx + '">' + (used.length ? '<i class="dot used"></i><i class="acl">' + esc(used.join('')) + '</i>' : '') + '</span>';
+      if (allDone || used.length) return '<span class="cell hm' + nx + '">' + (used.length ? '<i class="dot used" title="usado: ' + names(used) + '"' + ring(used) + '></i>' : '') + '</span>';
       const sh = shOf(o, day.date);
-      if (sh == null) return '<span class="cell hm hm2' + nx + '"></span>';
+      if (sh == null) return '<span class="cell hm' + nx + '"></span>';
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
-      return '<span class="cell hm hm2' + nx + '"><b class="hv h' + lv + (on.length ? ' inp' : '') + '">' + Math.round(sh * 100) + '</b>' + (on.length ? '<i class="acl">' + esc(on.join('')) + '</i>' : '') + '</span>';
+      return '<span class="cell hm' + nx + '"><b class="hv h' + lv + '"' + (on.length ? ' title="no plano: ' + names(on) + '"' + ring(on) : '') + '>' + Math.round(sh * 100) + '</b></span>';
     }).join('');
     const uses = usesTxt(o); // usos que sobram em cada conta (pela ordem das contas): 2·2·1
     return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(o.p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(o.p.id)) + '</span><small class="num" title="usos em cada conta">' + uses + '</small></span>' + cells + '</button>';
   }).join('');
   return tools + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">Nenhum jogador encontrado.</div>') + '</div></div>' +
-    '<div class="legend">' + keyL + '<span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> no plano (letra = conta)</span><span><i class="dot used"></i>já usado</span><span>2·2·1 = usos que sobram em cada conta</span><span>% do alvo do dia que faz sozinho</span></div>';
+    '<div class="legend">' + keyL + '<span>contorno = no plano dessa conta</span><span><i class="dot used"></i>já usado</span><span>2·2·1 = usos que sobram em cada conta</span><span>% do alvo do dia que faz sozinho</span></div>';
 }
 // (15 dez) «Todas» na Lista: cada jogador uma vez; na faixa dos dias, a letra da conta que o joga (no plano) ou o usou
 function plListAllHtml() {
   const D = plAllData(); if (!D) return '';
-  const { days, sd, list, shOf, dayOf, usesTxt, keyL, tools, size } = D, par = 1 / (size || 5);
+  const { days, sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names, C } = D, par = 1 / (size || 5);
   const nxt = sd ? 'Dia ' + (S.days.findIndex(d => d.date === sd.date) + 1) : '', stats = runStats(days, sd && sd.date).slice(0, 4);
   const lvl = sh => (sh == null ? '' : sh / par >= 1.2 ? ' w3' : sh / par >= 0.8 ? ' w2' : ' w1');
   const items = list.map(o => {
@@ -5038,15 +5043,15 @@ function plListAllHtml() {
     const nextTxt = !sd ? '' : f.sh == null ? '<span class="muted">não joga no ' + nxt + '</span>' : nxt + ': ' + (f.mdNext.objs.length ? f.mdNext.objs.map((ob, k) => '<b class="num">' + f1((f.mdNext.info[f.pi][k] || {}).mu || 0) + '</b> ' + esc(statShort(ob.stat))).join(' · ') : 'joga');
     const strip = '<span class="pl-days" style="--nd:' + days.length + '">' + days.map(day => {
       const nx = sd && sd.date === day.date ? ' nx' : '', { used, done, on } = dayOf(o, day.date);
-      if (used.length) return '<span class="pc pc2" title="Dia ' + (day.idx + 1) + ': usado"><i class="s-u' + nx + '"></i><b class="acl2">' + esc(used.join('')) + '</b></span>';
-      if (done) return '<span class="pc pc2"><i class="s-p' + nx + '"></i></span>';
+      if (used.length) return '<span class="pc pc3" title="Dia ' + (day.idx + 1) + ': usado (' + names(used) + ')"><i class="s-u' + nx + '"' + ring(used) + '></i></span>';
+      if (done) return '<span class="pc pc3"><i class="s-p' + nx + '"></i></span>';
       const sh = FB.teamsOn(day).has(p.team) ? shOf(o, day.date) : null;
       // o peso (% do alvo) no quadrado, como nas contas; a letra da conta que o joga por baixo
-      if (on.length) return '<span class="pc pc2" title="Dia ' + (day.idx + 1) + ': no plano (' + esc(on.join(', ')) + ')"><i class="s-on' + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i><b class="acl2">' + esc(on.join('')) + '</b></span>';
-      return '<span class="pc pc2"><i class="s-' + (FB.teamsOn(day).has(p.team) ? 'g' : 'n') + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
+      if (on.length) return '<span class="pc pc3" title="Dia ' + (day.idx + 1) + ': no plano (' + names(on) + ')"><i class="s-on' + nx + lvl(sh) + '"' + ring(on) + '>' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
+      return '<span class="pc pc3"><i class="s-' + (FB.teamsOn(day).has(p.team) ? 'g' : 'n') + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
     }).join('') + '</span>';
     return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
-      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (onSd.length ? '<span class="pill ok pl-inlu">no lineup · ' + esc(onSd.join(' ')) + '</span>' : '') + st + '</div>' +
+      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (onSd.length ? '<span class="pill ok pl-inlu" title="' + names(onSd) + '">no lineup ' + onSd.map(id => '<i class="acc-sw" style="background:' + C[id] + ';margin:0 0 0 3px"></i>').join('') + '</span>' : '') + st + '</div>' +
       '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + (f.sh != null ? fxHtml(p.id, sd, f.fStats) : '') + '</div>' +
       '<div class="pl-uses"><b class="num">' + usesTxt(o) + '</b><span>usos</span></div>' + strip + '</button></li>';
   }).join('');

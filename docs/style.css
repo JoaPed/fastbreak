@@ -545,7 +545,8 @@ table.cmp { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 /* (15 dez) «Todas» numa tabela: a letra da conta por baixo do valor */
 .cell.hm.hm2 { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 40px; gap: 2px; }
 .cell.hm2 .acl { font-style: normal; font-size: 8.5px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: .02em; }
-.legend .acl-k { color: var(--accent); font-weight: 800; }
+.acc-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.pl-days .pc.pc3 { height: 26px; }
 .pl-days .pc.pc2 { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 32px; gap: 2px; padding-top: 2px; }
 .pl-days .pc.pc2 > i { flex: none; }
 .pl-days .acl2 { font-size: 9px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: -.02em; }
