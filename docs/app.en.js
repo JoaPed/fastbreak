@@ -4984,10 +4984,10 @@ function plHeatHtml(ctx) {
   const { r, planned, played } = ctx, days = plDaysShown(ctx.days), nd = ctx.sd || ctx.nd, { rows, counts, fk } = plFilter(ctx), feito = S.plView.mode === 'feito';
   const mdOf = new Map(r.model.days.map(m => [m.day.date, m]));
   const size = ((r.model.days[0] || {}).size) || 5, par = 1 / size;
-  const cols = 'minmax(80px,96px) repeat(' + days.length + ', 25px)';
-  const dCls = d => plDayCls(d, played);
+  const cols = 'minmax(90px,106px) repeat(' + days.length + ', 25px)';
+  const dCls = d => (feito ? plDayCls(d, played) : ''); // (15 dez) cores do dia só com «Resultados»
   const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Player' + plHideBtn() + '</span>' + days.map(d => { const os = (d.objectives || []).filter(o => o && o.stat), i = S.days.indexOf(d);
-    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '"><b class="hd-n' + dCls(d) + '">' + (i + 1) + '</b>' + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
+    return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '"><b class="hd-n' + dCls(d) + '">' + dayNo(d.date) + '</b>' + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
   const body = rows.map(({ p, f }) => {
     const set = planned[p.id] || new Set();
     const cells = days.map(day => {
@@ -5004,7 +5004,8 @@ function plHeatHtml(ctx) {
     return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num" title="uses">' + f.uses + '</small></span>' + cells + '</button>';
   }).join('');
   return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">No player found.</div>') + '</div></div>' +
-    (ctx.noLegend ? '' : '<div class="legend"><span>% of the day’s target he makes alone (' + Math.round(par * 100) + '% = one\'s share)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> in the plan</span><span><b class="hv hp3" style="width:auto;padding:0 4px">25</b> past days: what he actually did (outline = used)</span><span>2 = uses left</span><span>day: green won · red lost · upcoming, the colour of the chance to win</span></div>');
+    (ctx.noLegend ? '' : '<div class="legend"><span>% of the day’s target he makes alone (' + Math.round(par * 100) + '% = one\'s share)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> in the plan</span><span>2 = uses left</span>' +
+      (feito ? '<span><b class="hv hp3" style="width:auto;padding:0 4px">25</b> past days: what he actually did (outline = used)</span><span>day: green won · red lost · upcoming, the colour of the chance to win</span>' : '') + '</div>');
 }
 // (15 dez) dias que já passaram, na tabela: quanto do alvo o jogador fez mesmo (média dos objetivos, 0–1);
 // null = não jogou ou ainda não se sabe (sugestão do chnelo: o mesmo esquema dos dias que faltam, noutra cor)
@@ -5055,9 +5056,9 @@ function plAllData() {
 function plHeatAllHtml() {
   const D = plAllData(); if (!D) return '';
   const { sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size, days = plDaysShown(D.days), feito = false; // (15 dez) «Resultados» só com uma conta
-  const cols = 'minmax(84px,100px) repeat(' + days.length + ', 25px)';
+  const cols = 'minmax(100px,116px) repeat(' + days.length + ', 25px)';
   const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Player' + plHideBtn() + '</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
-    return '<span class="' + (sd && sd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>';
+    return '<span class="' + (sd && sd.date === d.date ? 'nx' : '') + '">' + dayNo(d.date) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>';
   const body = list.map(o => {
     const cells = days.map(day => {
       const nx = sd && sd.date === day.date ? ' nx' : '', { used, done: allDone, on } = dayOf(o, day.date);

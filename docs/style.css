@@ -1708,3 +1708,6 @@ body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
 .pl-res[aria-checked="true"] i::after { transform: translateX(16px); }
 .pl-res:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .pl-res i, .pl-res i::after { transition: none; } }
+
+/* (15 dez) mais espaço entre os usos e a primeira coluna da tabela */
+.hm-grid .mx-name { padding-right: 10px; }

@@ -535,6 +535,8 @@ with sync_playwright() as pw:
     nh0_ = pg.locator('#plBody .hm-head > span').count(); hb_ = pg.locator('#plBody .pl-hide').count()
     if hb_: pg.click('#plBody .pl-hide'); pg.wait_for_timeout(400)
     nh1_ = pg.locator('#plBody .hm-head > span').count()
+    d1_ = pg.locator('#plBody .hm-head > span').nth(1).inner_text().split('\n')[0].strip()
+    print('C dias escondidos: o 1.º dia mostrado é o', d1_, '· ok' if d1_ == '2' else '· ERRO')  # (15 dez) o número é o do dia, não a posição
     if hb_: pg.click('#plBody .pl-hide'); pg.wait_for_timeout(400)
     print('C vista e dias passados: sem «Resultados» em Todas', pg.locator('#plRes').count(), 'colunas', nh0_, '→', nh1_, '· ok' if pg.locator('#plRes').count() == 0 and pg.locator('#plAcc button[data-v="all"]').get_attribute('aria-pressed') == 'true' and hb_ == 1 and nh1_ < nh0_ else '· ERRO')
     plview(pg, 'valor'); pg.wait_for_timeout(400)
@@ -3305,8 +3307,12 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(shots / 'plantel-tabela.png'), full_page=True)
     sv = store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).mode')
     print('I tabela:', nt, 'jogadores ·', nv, 'percentagens · guardado:', sv, '· ok' if nt >= 10 and nv > nt and sv == '"valor"' else '· ERRO')
+    nc0_ = pg.locator('#plBody .hd-win, #plBody .hd-loss, #plBody .hd-p').count()
+    print('I tabela simples sem cores nos dias:', nc0_, '· ok' if nc0_ == 0 else '· ERRO')
     pg.click('#plBody .pl-hide'); pg.wait_for_timeout(300)  # dias passados escondidos: ligar «Resultados» volta a mostrá-los
     plview(pg, 'feito'); pg.wait_for_timeout(300)  # (15 dez) com «Resultados» ligado tem de dar para voltar à lista
+    nc1_ = pg.locator('#plBody .hd-win, #plBody .hd-loss, #plBody .hd-p').count()
+    print('I Resultados com cores nos dias:', nc1_, '· ok' if nc1_ > 0 else '· ERRO')
     print('I resultados mostra os dias passados:', store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).hidePast'), '· ok' if store(pg, 'JSON.parse(localStorage.getItem("fb-plv")).hidePast') == 'false' else '· ERRO')
     pg.click('#plView button[data-v="plano"]'); pg.wait_for_timeout(400)
     print('I volta à lista:', pg.locator('#plBody .pl-card').count(), '· ok' if pg.locator('#plBody .pl-card').count() and not pg.locator('#plBody .hm-grid').count() else '· ERRO')
