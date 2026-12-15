@@ -4067,10 +4067,5 @@
  "Contas guardadas.": "Accounts saved.",
  "#E53935": null,
  "<div class=\"card panel\"><h2>As tuas contas</h2><div class=\"small muted\">Cor e alcunha de cada conta: só tu as vês. Por agora a cor aparece no Plantel, em «Todas».</div><form id=\"apForm\" class=\"stack\">": "<div class=\"card panel\"><h2>Your accounts</h2><div class=\"small muted\">Colour and nickname for each account: only you see them. For now the colour shows in the Roster, under «All».</div><form id=\"apForm\" class=\"stack\">",
- "Valem a pena na run": "Worth it this run",
- " <span class=\"pl-fav\" title=\"Marcado: merece jogar\">★</span>": " <span class=\"pl-fav\" title=\"Marked: deserves to play\">★</span>",
- "★ Merece jogar nesta run": "★ Deserves to play this run",
- "☆ Marcar: merece jogar nesta run": "☆ Mark: deserves to play this run",
- " marcado: merece jogar nesta run.": " marked: deserves to play this run.",
- "Tiraste a marca a ": "Removed the mark from "
+ "Valem a pena na run": "Worth it this run"
 }
