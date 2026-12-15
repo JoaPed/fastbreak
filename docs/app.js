@@ -1339,7 +1339,9 @@ function accounts() {
     .map((a, i) => Object.assign(a, { label: ((P[a.id] || {}).alias || '').trim() || a.name, color: /^#[0-9a-fA-F]{6}$/.test((P[a.id] || {}).color || '') ? P[a.id].color : ACC_PAL[i % ACC_PAL.length] }));
 }
 const accColor = k => (accounts().find(a => a.id === k) || {}).color || 'var(--faint)';
-const accDot = k => '<i class="acc-sw" style="background:' + accColor(k) + '" aria-hidden="true"></i>';
+// (15 dez) por agora as cores só aparecem no Plantel → «Todas» (lista e tabela); nos outros sítios ficam desligadas
+const ACC_DOTS = false;
+const accDot = k => ACC_DOTS ? '<i class="acc-sw" style="background:' + accColor(k) + '" aria-hidden="true"></i>' : '';
 const accLabel = k => (accounts().find(a => a.id === k) || { label: k }).label;
 // plano de cada conta: o da principal é o de sempre; o das smurf fica dentro dele
 function planOf(acc) {
@@ -6429,7 +6431,7 @@ async function testNtfy() {
 // (15 dez) cor e alcunha de cada conta: a alcunha é o nome que a app te mostra (o do Top Shot continua para copiar)
 function accPrefsCard() {
   const accs = accounts(); if (!accs.length) return '';
-  return '<div class="card panel"><h2>As tuas contas</h2><div class="small muted">Cor e alcunha de cada conta: só tu as vês. A cor aparece no plantel, nas trocas e onde se fala da conta.</div><form id="apForm" class="stack">' +
+  return '<div class="card panel"><h2>As tuas contas</h2><div class="small muted">Cor e alcunha de cada conta: só tu as vês. Por agora a cor aparece no Plantel, em «Todas».</div><form id="apForm" class="stack">' +
     accs.map(a => '<div class="ap-row"><div class="ap-top"><b translate="no">' + esc(a.name) + '</b><span class="ap-sws" role="group" aria-label="Cor da ' + esc(a.name) + '">' +
       ACC_PAL.map(c => '<button type="button" class="ap-sw' + (c.toLowerCase() === String(a.color).toLowerCase() ? ' on' : '') + '" data-action="ap-color" data-acc="' + esc(a.id) + '" data-v="' + c + '" style="background:' + c + '" aria-label="Cor ' + c + '" aria-pressed="' + (c.toLowerCase() === String(a.color).toLowerCase()) + '"></button>').join('') +
       '<label class="ap-pick" aria-label="Outra cor"><input type="color" id="apC_' + esc(a.id) + '" value="' + esc(a.color) + '"></label></span></div>' +

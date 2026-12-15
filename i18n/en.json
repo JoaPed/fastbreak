@@ -4055,7 +4055,6 @@
  ";margin:0 0 0 3px\"></i>": null,
  "</b><span>usos</span></div>": "</b><span>uses</span></div>",
  "<span>contorno = no plano dessa conta</span><span><i class=\"ls s-u\"></i>usado</span><span>2·2·1 = usos que sobram em cada conta</span></div>": "<span>ring = in that account's plan</span><span><i class=\"ls s-u\"></i>used</span><span>2·2·1 = uses left on each account</span></div>",
- "<div class=\"card panel\"><h2>As tuas contas</h2><div class=\"small muted\">Cor e alcunha de cada conta: só tu as vês. A cor aparece no plantel, nas trocas e onde se fala da conta.</div><form id=\"apForm\" class=\"stack\">": "<div class=\"card panel\"><h2>Your accounts</h2><div class=\"small muted\">Colour and nickname for each account: only you see them. The colour shows in the roster, transfers and wherever the account appears.</div><form id=\"apForm\" class=\"stack\">",
  "</b><span class=\"ap-sws\" role=\"group\" aria-label=\"Cor da ": "</b><span class=\"ap-sws\" role=\"group\" aria-label=\"Colour of ",
  "\" aria-label=\"Cor ": "\" aria-label=\"Colour ",
  "<label class=\"ap-pick\" aria-label=\"Outra cor\"><input type=\"color\" id=\"apC_": "<label class=\"ap-pick\" aria-label=\"Other colour\"><input type=\"color\" id=\"apC_",
@@ -4064,5 +4063,6 @@
  "Ficou só neste aparelho: falta correr o supabase/schema.sql novo no Supabase.": "Saved on this device only: the new supabase/schema.sql still has to be run in Supabase.",
  "apA_": null,
  "Contas guardadas.": "Accounts saved.",
- "#E53935": null
+ "#E53935": null,
+ "<div class=\"card panel\"><h2>As tuas contas</h2><div class=\"small muted\">Cor e alcunha de cada conta: só tu as vês. Por agora a cor aparece no Plantel, em «Todas».</div><form id=\"apForm\" class=\"stack\">": "<div class=\"card panel\"><h2>Your accounts</h2><div class=\"small muted\">Colour and nickname for each account: only you see them. For now the colour shows in the Roster, under «All».</div><form id=\"apForm\" class=\"stack\">"
 }
