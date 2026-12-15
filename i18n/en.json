@@ -4099,5 +4099,6 @@
  "<div class=\"pl-vrow\"><div class=\"seg\" id=\"plView\" role=\"group\" aria-label=\"Vista\"><button type=\"button\" data-action=\"pl-view\" data-v=\"plano\" aria-pressed=\"": "<div class=\"pl-vrow\"><div class=\"seg\" id=\"plView\" role=\"group\" aria-label=\"View\"><button type=\"button\" data-action=\"pl-view\" data-v=\"plano\" aria-pressed=\"",
  "\">Lista</button><button type=\"button\" data-action=\"pl-view\" data-v=\"valor\" aria-pressed=\"": "\">List</button><button type=\"button\" data-action=\"pl-view\" data-v=\"valor\" aria-pressed=\"",
  "\">Tabela</button></div>": "\">Table</button></div>",
- "\">Resultados <i></i></button>": "\">Results <i></i></button>"
+ "\">Resultados <i></i></button>": "\">Results <i></i></button>",
+ "Os resultados não abriram: ": "Results didn't open: "
 }
