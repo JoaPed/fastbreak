@@ -4890,9 +4890,9 @@ function plFacts(ctx, p) {
   const ir = injRec(p.id), col = (S.profile || {}).collection, ci = col && (col.players || {})[p.id];
   const fStats = sd ? [...new Set((sd.objectives || []).filter(o => o && o.stat).map(o => o.stat))] : [];
   const inLu = !!(sd && (planned[p.id] || new Set()).has(sd.date)); // o plano põe-no no lineup desse dia
-  // (15 dez) o melhor peso nos dias que faltam (quanto do alvo faz sozinho, a dividir pela parte de um) e a marca à mão
+  // (15 dez) o melhor peso nos dias que faltam (quanto do alvo faz sozinho, a dividir pela parte de um)
   const par = 1 / (((r.model.days[0] || {}).size) || 5), best = r.model.days.filter(m => m.day.date >= today).reduce((t, m) => { const x = shareOf(m, pi); return x != null ? Math.max(t, x / par) : t; }, 0);
-  return { pi, left, sh, mdNext, inLu, usedN, best, fav: !!((S.mine.roster || {})[p.id] || {}).fav, plan: (planned[p.id] || new Set()).size, uses: p.uses || 0, ir: ir && !p.injIgnore ? ir : null, tier: ci && ci.bySet ? bestTier(col, ci) : null, other: Object.keys(elsewhere[p.id] || {}).length, fStats, fp: formDay(p.id, fStats.length ? fStats : ['pts']) };
+  return { pi, left, sh, mdNext, inLu, usedN, best, plan: (planned[p.id] || new Set()).size, uses: p.uses || 0, ir: ir && !p.injIgnore ? ir : null, tier: ci && ci.bySet ? bestTier(col, ci) : null, other: Object.keys(elsewhere[p.id] || {}).length, fStats, fp: formDay(p.id, fStats.length ? fStats : ['pts']) };
 }
 const PL_SORTS = [['dia', 'Value on the day'], ['plano', 'In the plan'], ['forma', 'Form'], ['usos', 'Uses'], ['jogos', 'Games'], ['nome', 'Name']];
 const PL_FILTERS = [['peso', 'Worth playing that day'], ['lineup', 'In the day\'s lineup'], ['run', 'Worth it this run'], ['todos', 'All'], ['proximo', 'Play that day'], ['plano', 'In the plan'], ['quente', 'In form'], ['frio', 'Out of form'], ['sobram', 'Uses to spare'], ['semusos', 'No uses'], ['lesao', 'Injured']];
@@ -4901,8 +4901,9 @@ function plFilter(ctx) {
   const PV = S.plView, facts = new Map(ctx.list.map(p => [p.id, plFacts(ctx, p)]));
   // com peso no dia: o do lineup desse dia, ou quem joga e faz pelo menos 80% da parte de um jogador (as bolinhas médias e fortes)
   const par = 1 / (ctx.size || 5);
-  // valem a pena na run: no plano, marcados à mão (★), ou com usos e um dia forte pela frente (≥ 1,05 da parte de um)
-  const test = { peso: f => f.inLu || (f.sh != null && f.sh / par >= 0.8), todos: () => true, run: f => f.plan > 0 || f.fav || (f.uses > 0 && f.best >= 1.05), lineup: f => f.inLu, proximo: f => f.sh != null, plano: f => f.plan > 0, quente: f => f.fp != null && f.fp >= 0.08, frio: f => f.fp != null && f.fp <= -0.08, sobram: f => f.uses > f.plan, semusos: f => f.uses <= 0, lesao: f => !!f.ir };
+  // valem a pena na run: no plano, ou com usos e pelo menos um dia que falta em que dá jeito considerar (≥ metade da
+  // parte de um: num lineup de 5, 10% do alvo ou mais — pedido do João: «se tem 10 pode haver dias em que dê jeito»)
+  const test = { peso: f => f.inLu || (f.sh != null && f.sh / par >= 0.8), todos: () => true, run: f => f.plan > 0 || (f.uses > 0 && f.best >= 0.5), lineup: f => f.inLu, proximo: f => f.sh != null, plano: f => f.plan > 0, quente: f => f.fp != null && f.fp >= 0.08, frio: f => f.fp != null && f.fp <= -0.08, sobram: f => f.uses > f.plan, semusos: f => f.uses <= 0, lesao: f => !!f.ir };
   const counts = {}; PL_FILTERS.forEach(([k]) => { counts[k] = ctx.list.filter(p => test[k](facts.get(p.id))).length; });
   const fk = test[PV.filter] && PL_SHOW.includes(PV.filter) ? PV.filter : 'peso';
   const by = {
@@ -4955,7 +4956,7 @@ function plListHtml(ctx) {
       return '<span>' + esc(statShort(s)) + ' <b class="num">' + f1(a.v) + '</b>' + (d >= 0.08 ? '<i class="up">▲</i>' : d <= -0.08 ? '<i class="down">▼</i>' : '') + '</span>'; }).filter(Boolean).join('');
     const full = f.uses > 0 && f.plan >= f.uses, none = f.uses <= 0;
     return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
-      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + (f.fav ? ' <span class="pl-fav" title="Marked: deserves to play">★</span>' : '') + '</span>' + (f.inLu ? '<span class="pill ok pl-inlu">in lineup</span>' : '') + (f.tier ? '<span class="tpill t-' + TIER_CLS[f.tier] + '">' + f.tier + '</span>' : '') + st + '</div>' +
+      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (f.inLu ? '<span class="pill ok pl-inlu">in lineup</span>' : '') + (f.tier ? '<span class="tpill t-' + TIER_CLS[f.tier] + '">' + f.tier + '</span>' : '') + st + '</div>' +
       '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + (f.sh != null ? fxHtml(p.id, nd, f.fStats) : '') + '</div>' +
       '<div class="pl-uses' + (none ? ' none' : full ? ' full' : '') + '"><b class="num">' + (f.uses >= UNL - 30 ? '∞' : f.uses) + '</b><span>' + (f.uses === 1 ? 'use' : 'uses') + '</span>' + (f.plan ? '' : '<small>not in the plan</small>') + '</div>' +
       plDays(ctx, p) + '</button></li>';
@@ -4981,7 +4982,7 @@ function plHeatHtml(ctx) {
       const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
       return '<span class="cell hm' + nx + '"><b class="hv h' + lv + (set.has(day.date) ? ' inp' : '') + '">' + Math.round(sh * 100) + '</b></span>';
     }).join('');
-    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + (f.fav ? '<span class="pl-fav">★</span>' : '') + esc(lastName(p.id)) + '</span><small class="num">' + f.uses + 'u</small></span>' + cells + '</button>';
+    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(p.id)) + '</span><small class="num">' + f.uses + 'u</small></span>' + cells + '</button>';
   }).join('');
   return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">No player found.</div>') + '</div></div>' +
     (ctx.noLegend ? '' : '<div class="legend"><span>% of the day’s target he makes alone (' + Math.round(par * 100) + '% = one player’s share)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> in the plan</span><span><i class="dot used"></i>already used</span><span>Nu = uses left</span></div>');
@@ -5039,7 +5040,7 @@ function plHeatAllHtml() {
       return '<span class="cell hm' + nx + '"><b class="hv h' + lv + '"' + (on.length ? ' title="in the plan: ' + names(on) + '"' + ring(on) : '') + '>' + Math.round(sh * 100) + '</b></span>';
     }).join('');
     const uses = usesTxt(o); // usos que sobram em cada conta (pela ordem das contas): 2·2·1
-    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(o.p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + (o.acc.some(x => x.f.fav) ? '<span class="pl-fav">★</span>' : '') + esc(lastName(o.p.id)) + '</span><small class="num" title="uses on each account">' + uses + '</small></span>' + cells + '</button>';
+    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(o.p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(o.p.id)) + '</span><small class="num" title="uses on each account">' + uses + '</small></span>' + cells + '</button>';
   }).join('');
   return tools + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">No player found.</div>') + '</div></div>' +
     '<div class="legend">' + keyL + '<span>ring = in that account\'s plan</span><span><i class="dot used"></i>already used</span><span>2·2·1 = uses left on each account</span><span>% of the day\'s target he makes alone</span></div>';
@@ -5064,7 +5065,7 @@ function plListAllHtml() {
       return '<span class="pc pc3"><i class="s-' + (FB.teamsOn(day).has(p.team) ? 'g' : 'n') + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
     }).join('') + '</span>';
     return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
-      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + (f.fav ? ' <span class="pl-fav" title="Marked: deserves to play">★</span>' : '') + '</span>' + (onSd.length ? '<span class="pill ok pl-inlu" title="' + names(onSd) + '">in lineup ' + onSd.map(id => '<i class="acc-sw" style="background:' + C[id] + ';margin:0 0 0 3px"></i>').join('') + '</span>' : '') + st + '</div>' +
+      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (onSd.length ? '<span class="pill ok pl-inlu" title="' + names(onSd) + '">in lineup ' + onSd.map(id => '<i class="acc-sw" style="background:' + C[id] + ';margin:0 0 0 3px"></i>').join('') + '</span>' : '') + st + '</div>' +
       '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + (f.sh != null ? fxHtml(p.id, sd, f.fStats) : '') + '</div>' +
       '<div class="pl-uses"><b class="num">' + usesTxt(o) + '</b><span>uses</span></div>' + strip + '</button></li>';
   }).join('');
@@ -6900,8 +6901,6 @@ function rosterSheet(id) {
     (groupMode() ? '<div class="small muted">Uses left in each account</div>' : '') + usesRows + momentsBlock(id) + mktBlock(id) +
     (avg ? '<div><div class="label" style="margin-bottom:6px">Averages per game' + (c.gp ? ' (' + c.gp + ' games)' : '') + '</div><div class="kv sm">' + AVG_SHOW.map(k => { const a = FB.avgOf({ avg }, k); return a ? '<div><div class="label">' + STATS[k].short + (a.est ? '*' : '') + '</div><div class="v num">' + f1(a.v) + '</div></div>' : ''; }).join('') + '</div>' + (AVG_SHOW.some(k => (FB.avgOf({ avg }, k) || {}).est) ? '<div class="small muted" style="margin-top:6px">* estimated from the other averages</div>' : '') + '</div>' : '<div class="note info">No averages yet.</div>') +
     gamesTable(avg) +
-    // (15 dez) marcar à mão quem merece jogar nesta run (entra no filtro «Valem a pena na run»)
-    '<button class="btn' + (e.fav ? ' primary' : '') + '" type="button" data-action="pl-fav" data-id="' + esc(id) + '" aria-pressed="' + !!e.fav + '">' + (e.fav ? '★ Deserves to play this run' : '☆ Mark: deserves to play this run') + '</button>' +
     '<button class="btn" type="button" data-action="remove-player" data-id="' + esc(id) + '">Remove from roster</button>');
 }
 // ---------- mercado do Top Shot (tarefa "Mercado", lido da blockchain): preço mais baixo à venda e últimas vendas ----------
@@ -8914,7 +8913,6 @@ document.addEventListener('click', async e => {
       if ($('cmpWrap')) $('cmpWrap').scrollLeft = left;
       break;
     }
-    case 'pl-fav': { const e = S.mine.roster[id]; if (!e) break; if (e.fav) delete e.fav; else e.fav = true; saveMine(); rosterSheet(id); renderPlantel(); toast(e.fav ? lastName(id) + ' marked: deserves to play this run.' : 'Removed the mark from ' + lastName(id) + '.'); break; }
     case 'inj-ignore': {
       const e = S.mine.roster[id]; if (!e) break;
       if (b.dataset.on === '1') e.injIgnore = true; else delete e.injIgnore;
