@@ -1330,7 +1330,7 @@ function luFixShow() {
 const smurfList = () => { const x = (S.profile || {}).smurfs; return Array.isArray(x) ? x.filter(a => a && a.id) : []; };
 const groupMode = () => smurfList().length > 0;
 // (15 dez) cor e alcunha de cada conta (Ajustes → Perfil): só para ti; guardadas no perfil (acc_prefs) e neste aparelho
-const ACC_PAL = ['#FF8A00', '#E5007E', '#00B3FF', '#FFD000', '#7C4DFF', '#00C853']; // bem diferentes entre si e do verde dos pesos
+const ACC_PAL = ['#FF8A00', '#E5007E', '#00B3FF', '#FFD000', '#7C4DFF', '#00C853', '#E53935']; // bem diferentes entre si e do verde dos pesos
 function accPrefs() { let ls = null; try { ls = JSON.parse(localStorage.getItem('fb-accprefs') || 'null'); } catch (e) {} return (S.profile || {}).acc_prefs || ls || {}; }
 function accounts() {
   const me = S.profile || {}, P = accPrefs();

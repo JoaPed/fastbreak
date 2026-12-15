@@ -1,1 +1,7 @@
-[]
+[
+ {
+  "file": "docs/app.js",
+  "text": "#E53935",
+  "line": "const ACC_PAL = ['#FF8A00', '#E5007E', '#00B3FF', '#FFD000', '#7C4DFF', '#00C853', '#E53935']; // bem diferentes entre si e do verde dos pesos"
+ }
+]

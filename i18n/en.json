@@ -4063,5 +4063,6 @@
  "<div class=\"btns\"><button class=\"btn primary\" type=\"submit\">Guardar contas</button></div></form></div>": "<div class=\"btns\"><button class=\"btn primary\" type=\"submit\">Save accounts</button></div></form></div>",
  "Ficou só neste aparelho: falta correr o supabase/schema.sql novo no Supabase.": "Saved on this device only: the new supabase/schema.sql still has to be run in Supabase.",
  "apA_": null,
- "Contas guardadas.": "Accounts saved."
+ "Contas guardadas.": "Accounts saved.",
+ "#E53935": null
 }
