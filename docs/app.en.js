@@ -1329,12 +1329,18 @@ function luFixShow() {
 // ---------- contas (principal + smurf) ----------
 const smurfList = () => { const x = (S.profile || {}).smurfs; return Array.isArray(x) ? x.filter(a => a && a.id) : []; };
 const groupMode = () => smurfList().length > 0;
+// (15 dez) cor e alcunha de cada conta (Ajustes → Perfil): só para ti; guardadas no perfil (acc_prefs) e neste aparelho
+const ACC_PAL = ['#FF8A00', '#E5007E', '#00B3FF', '#FFD000', '#7C4DFF', '#00C853']; // bem diferentes entre si e do verde dos pesos
+function accPrefs() { let ls = null; try { ls = JSON.parse(localStorage.getItem('fb-accprefs') || 'null'); } catch (e) {} return (S.profile || {}).acc_prefs || ls || {}; }
 function accounts() {
-  const me = S.profile || {};
-  // (6 dez) a principal chama-se pelo nome no Top Shot (pedido do João: «para de chamar Main em todo o lado»)
-  return [{ id: 'main', label: me.topshot_username || 'Main', nick: me.topshot_username, flow: me.flow_address }]
-    .concat(smurfList().map((x, i) => ({ id: x.id, label: x.topshot_username || ('Smurf ' + (i + 1)), nick: x.topshot_username, flow: x.flow_address })));
+  const me = S.profile || {}, P = accPrefs();
+  // (6 dez) a principal chama-se pelo nome no Top Shot (pedido do João: «para de chamar Main em todo o lado»); a alcunha, se houver, por cima
+  return [{ id: 'main', name: me.topshot_username || 'Main', nick: me.topshot_username, flow: me.flow_address }]
+    .concat(smurfList().map((x, i) => ({ id: x.id, name: x.topshot_username || ('Smurf ' + (i + 1)), nick: x.topshot_username, flow: x.flow_address })))
+    .map((a, i) => Object.assign(a, { label: ((P[a.id] || {}).alias || '').trim() || a.name, color: /^#[0-9a-fA-F]{6}$/.test((P[a.id] || {}).color || '') ? P[a.id].color : ACC_PAL[i % ACC_PAL.length] }));
 }
+const accColor = k => (accounts().find(a => a.id === k) || {}).color || 'var(--faint)';
+const accDot = k => '<i class="acc-sw" style="background:' + accColor(k) + '" aria-hidden="true"></i>';
 const accLabel = k => (accounts().find(a => a.id === k) || { label: k }).label;
 // plano de cada conta: o da principal é o de sempre; o das smurf fica dentro dele
 function planOf(acc) {
@@ -2502,7 +2508,7 @@ function jornadaNav(date, sub) {
   const accs = groupMode() ? accounts().map(a => {
     const R = S.multi && S.multi.byKey[a.id], dd = R && R.normal.days.find(x => x.date === date), pl = ((planOf(a.id).played || {})[date]) || null;
     const v = pl && pl.done ? (pl.result === 'win' ? '<b class="c-ok">✓</b>' : pl.result === 'loss' ? '<b class="c-no">✕</b>' : '') : dd ? (dd.lineup.length ? '<b class="c-' + dTone(dd.P) + '">' + pct(dd.P) + '</b>' : '<span class="muted">–</span>') : '';
-    return '<button type="button" class="acc-chip" data-action="acc" data-acc="' + esc(a.id) + '" aria-pressed="' + (S.acc === a.id) + '">' + esc(a.label) + ' ' + v + '</button>';
+    return '<button type="button" class="acc-chip" data-action="acc" data-acc="' + esc(a.id) + '" aria-pressed="' + (S.acc === a.id) + '">' + accDot(a.id) + esc(a.label) + ' ' + v + '</button>';
   }).join('') : '';
   const links = SUBS.hoje().map(([k, l]) => '<button type="button" class="btn link small" data-action="sub" data-stab="hoje" data-sub="' + k + '" aria-pressed="' + (k === sub) + '">' + l + '</button>').join('<span aria-hidden="true">·</span>');
   // com várias contas: as contas numa linha (desliza de lado se não couberem) e os separadores por baixo
@@ -3174,7 +3180,7 @@ function histPastHtml(H, day) {
   const sum = ids => ids.reduce((t, id) => t + ((pts.get(String(id)) || {}).v || 0), 0);
   const line = (id, tag) => { const x = pts.get(String(id)) || { id, name: nameOfLegend(H, id), team: null, v: 0 }, r = rp.get(String(id));
     return '<li class="row"><span class="who">' + hFace({ id: x.id, name: x.name, team: x.team }) + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(x.name) + '</span>' + hRipTag(x) + (tag || '') + '</div><div class="ps">' + esc(hTeam(x.team)) + (r ? ' · ' + f0(r) + ' RP' : '') + '</div></div></span><div class="pv"><div class="v num">' + f1(x.v) + '</div><div class="u">pts</div></div></li>'; };
-  const accBar = accs.length > 1 ? '<div class="j-accs h-accs" role="group" aria-label="Accounts">' + accs.map((a, i) => { const m = mineOf(a); return '<button type="button" class="acc-chip" data-action="h-acc" data-i="' + i + '" aria-pressed="' + (i === ai) + '">' + esc(a.label) + (m && m.rank ? ' <b class="num ' + (m.rank <= paidTo ? 'c-good' : '') + '">' + m.rank + '.º</b>' : '') + '</button>'; }).join('') + '</div>' : '';
+  const accBar = accs.length > 1 ? '<div class="j-accs h-accs" role="group" aria-label="Accounts">' + accs.map((a, i) => { const m = mineOf(a); return '<button type="button" class="acc-chip" data-action="h-acc" data-i="' + i + '" aria-pressed="' + (i === ai) + '">' + accDot(a.id) + esc(a.label) + (m && m.rank ? ' <b class="num ' + (m.rank <= paidTo ? 'c-good' : '') + '">' + m.rank + '.º</b>' : '') + '</button>'; }).join('') + '</div>' : '';
   const cut = k => top[k - 1] != null ? f0(top[k - 1]) : '–';
   const cuts = top.length ? '1.º ' + cut(1) + ' · 10.º ' + cut(10) + ' · 40.º ' + cut(40) + ' pts' + (entries ? ' · ' + entries.toLocaleString('en-GB') + ' teams' : '') : '';
   const lu = me && me.lu && me.lu.length ? me.lu : null, myPts = me ? (me.score != null ? me.score : lu ? sum(lu) : null) : null;
@@ -3318,7 +3324,7 @@ function renderHistoric(el) {
   const ai = Math.min(S.hacc || 0, C.mine.length - 1), best = C.mine[ai], G = C.grp;
   const M = (C.Ms && C.Ms[ai]) || C.M, byId = new Map(M.rows.map(x => [x.id, x]));
   // com smurfs: uma equipa por conta (botões com a hipótese de cada uma) e a hipótese de pelo menos uma chegar lá
-  const accBar = port ? '<div class="j-accs h-accs" role="group" aria-label="Accounts">' + port.map((p, i) => '<button type="button" class="acc-chip" data-action="h-acc" data-i="' + i + '" aria-pressed="' + (i === ai) + '">' + esc(accLabel((accs[i] || {}).id || 'main')) + ' <b class="num c-' + tone(Math.min(1, p.p40 * 2)) + '">' + pct(p.p40) + '</b></button>').join('') + '</div>' +
+  const accBar = port ? '<div class="j-accs h-accs" role="group" aria-label="Accounts">' + port.map((p, i) => '<button type="button" class="acc-chip" data-action="h-acc" data-i="' + i + '" aria-pressed="' + (i === ai) + '">' + accDot((accs[i] || {}).id || 'main') + esc(accLabel((accs[i] || {}).id || 'main')) + ' <b class="num c-' + tone(Math.min(1, p.p40 * 2)) + '">' + pct(p.p40) + '</b></button>').join('') + '</div>' +
 '' : '';
   // o grupo joga equipas diferentes (cada conta a sua, roda todos os dias)
   const grpTxt = G && G.n > 1 ? '<div class="small muted h-port">Team no. <b>' + G.no[ai] + '</b> of ' + G.n + ' in the group · someone in the prizes: <b>' + pct(G.union) + '</b> (all on the same one: ' + pct(G.one) + ')</div>' : '';
@@ -3539,7 +3545,7 @@ function renderJornada(el) {
   const lvOrder = id => { const x = liveLine(md, r.model.pIndex.get(id), 0); return x.st === 'jogo' || x.st === 'jogo?' ? 0 : x.st === 'fim' ? 1 : 2; };
   const rows = live ? d.lineup.slice().sort((a, b) => lvOrder(a) - lvOrder(b)).map(id => {
     const tr = S.multi && (S.profile || {}).collection ? S.multi.transfers.find(x => x.id === id && x.to === S.acc && x.before <= nd.date) : null;
-    return liveRow(r, md, nd, id, lvScale, (tr ? '<span class="pill prov">Send from ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.benchIn && d.live.benchIn.in === id ? '<span class="pill prov">In from the bench (' + esc(lastName(d.live.benchIn.out)) + ' out)</span>' : d.live.submitted.includes(id) ? '' : '<span class="pill prov">New</span>'));
+    return liveRow(r, md, nd, id, lvScale, (tr ? '<span class="pill prov">' + accDot(tr.from) + 'Send from ' + esc(accLabel(tr.from)) + '</span>' : '') + (d.live.benchIn && d.live.benchIn.in === id ? '<span class="pill prov">In from the bench (' + esc(lastName(d.live.benchIn.out)) + ' out)</span>' : d.live.submitted.includes(id) ? '' : '<span class="pill prov">New</span>'));
   }).join('') : d.lineup.map(id => {
     const pi = r.model.pIndex.get(id), p = r.model.players[pi], info = md.info[pi][0];
     let ps;
@@ -3770,7 +3776,7 @@ function todoCard(r, v, d, md, nd, live, tips) {
         // sem botão para mandar pelo Top Shot (pedido do João): manda-se à mão, na Coleção, carta a carta
         // botão para copiar o nome no Top Shot da conta que recebe (para colar no envio)
         const nk = (accounts().find(a => a.id === to) || {}).nick;
-        if (lines.length) { items.push('<li class="row small todo-grp todo-grp-s"><span>From <b>' + esc(accLabel(f)) + '</b> to <b>' + esc(accLabel(to)) + '</b></span>' + (nk ? '<button class="todo-copy" type="button" data-action="copy-ts" data-v="' + esc(nk) + '" aria-label="Copy the name ' + esc(nk) + '" title="Copy the name">' + icoCopy + '</button>' : '') + '</li>', ...lines); }
+        if (lines.length) { items.push('<li class="row small todo-grp todo-grp-s"><span>From ' + accDot(f) + '<b>' + esc(accLabel(f)) + '</b> to ' + accDot(to) + '<b>' + esc(accLabel(to)) + '</b></span>' + (nk ? '<button class="todo-copy" type="button" data-action="copy-ts" data-v="' + esc(nk) + '" aria-label="Copy the name ' + esc(nk) + '" title="Copy the name">' + icoCopy + '</button>' : '') + '</li>', ...lines); }
       });
       // sem textos por baixo (pedido do João): as trocas dos dias seguintes aparecem quando chegar a vez delas
     }
@@ -4683,7 +4689,7 @@ function accSwitch(all) {
   if (!groupMode()) return '';
   // (3 dez) no Plantel, «Todas» mostra as contas uma por baixo da outra (pedido do João)
   const on = !!(all && S.plAll && S.multi);
-  return '<div class="seg acc-seg" role="group" aria-label="Account">' + accounts().map(a => '<button type="button" data-action="acc" data-acc="' + esc(a.id) + '" aria-pressed="' + (!on && S.acc === a.id) + '">' + esc(a.label) + '</button>').join('') +
+  return '<div class="seg acc-seg" role="group" aria-label="Account">' + accounts().map(a => '<button type="button" data-action="acc" data-acc="' + esc(a.id) + '" aria-pressed="' + (!on && S.acc === a.id) + '">' + accDot(a.id) + esc(a.label) + '</button>').join('') +
     (all && S.multi ? '<button type="button" data-action="acc-all" aria-pressed="' + on + '">All</button>' : '') + '</div>';
 }
 // coleção (lida das carteiras; não depende de haver run)
@@ -4819,6 +4825,7 @@ function renderPlantel(tab = S.tab === 'mercado' ? 'mercado' : 'plantel') {
   }
   if (!S.result) { body.innerHTML = '<div class="note info">Calculating the plan…</div>'; return; }
   const tab3 = S.plView.mode === 'valor', seg = '<div class="seg pl-seg" role="group" aria-label="How to view the roster">' + [['plano', 'List'], ['valor', 'Table']].map(([k, l]) => '<button type="button" data-action="pl-view" data-v="' + k + '" aria-pressed="' + (tab3 === (k === 'valor')) + '">' + l + '</button>').join('') + '</div>';
+  if (S.plAll && S.multi) { body.innerHTML = accSwitch(true) + '<div class="card">' + seg + (tab3 ? plHeatAllHtml() : plListAllHtml()) + '</div>'; return; } // (15 dez) uma tabela/lista só
   if (S.plAll && S.multi) {
     // todas as contas: cada uma com o seu plano (o menu do dia e o filtro valem para todas; só aparecem na primeira)
     const acc0 = S.acc, r0 = S.result, accs = accounts().filter(a => S.multi.byKey[a.id]);
@@ -4973,6 +4980,91 @@ function plHeatHtml(ctx) {
   }).join('');
   return (ctx.noTools ? '' : plToolbar(counts, fk, true)) + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">No player found.</div>') + '</div></div>' +
     (ctx.noLegend ? '' : '<div class="legend"><span>% of the day’s target he makes alone (' + Math.round(par * 100) + '% = one player’s share)</span><span><b class="hv h4 inp" style="width:auto;padding:0 4px">25</b> in the plan</span><span><i class="dot used"></i>already used</span><span>Nu = uses left</span></div>');
+}
+// (15 dez) «Todas» na Tabela: uma tabela só com os jogadores de todas as contas; em cada dia, a letra da conta que o
+// joga (no plano) ou que o usou. Os valores (% do alvo) são os mesmos em todas as contas
+function plAllData() {
+  const acc0 = S.acc, r0 = S.result, accs = accounts().filter(a => S.multi.byKey[a.id]), per = [];
+  // a letra de cada conta (duas se duas começarem pela mesma)
+  const L = {}; accs.forEach(a => { const n = String(a.label || a.id).replace(/^[^A-Za-z0-9]+/, ''); let k = n.slice(0, 1).toUpperCase(); if (accs.some(b => b !== a && String(b.label || b.id).replace(/^[^A-Za-z0-9]+/, '').slice(0, 1).toUpperCase() === k)) k = n.slice(0, 2).replace(/^./, c => c.toUpperCase()); L[a.id] = k; });
+  // (15 dez) uma cor por conta (pela ordem das contas): à volta dos quadrados em vez das letras
+  const C = {}; accs.forEach(a => { C[a.id] = a.color; }); // a cor de cada conta (Ajustes → Perfil)
+  let tools = '', days = S.days, nd = null;
+  try {
+    accs.forEach((a, i) => {
+      S.acc = a.id; S.result = S.multi.byKey[a.id];
+      const r = S.result, v = view(), planned = {}; v.days.forEach(d => d.lineup.forEach(id => { (planned[id] = planned[id] || new Set()).add(d.date); }));
+      const qq = norm(S.filter), list = r.model.players.filter(p => !qq || norm(p.name).includes(qq) || p.team.toLowerCase().includes(qq));
+      nd = nextDay(); const sd = (S.plView.day && nd && days.find(d => d.date === S.plView.day && d.date >= nd.date)) || nd;
+      const ctx = { r, v, days, nd, sd, planned, played: curPlan().played || {}, elsewhere: {}, list, mdOf: new Map(r.model.days.map(m => [m.day.date, m])), size: ((r.model.days[0] || {}).size) || 5 };
+      const { rows, counts, fk } = plFilter(ctx); if (!i) tools = plToolbar(counts, fk, true);
+      per.push({ a, ctx, rows, sd });
+    });
+  } finally { S.acc = acc0; S.result = r0; }
+  if (!per.length) return null;
+  const sd = per[0].sd, by = new Map();
+  per.forEach(({ a, ctx, rows }) => rows.forEach(({ p, f }) => { const o = by.get(p.id) || by.set(p.id, { p, acc: [] }).get(p.id); o.acc.push({ a, f, ctx }); }));
+  const shOf = (o, date) => { for (const x of o.acc) { const sh = shareOf(x.ctx.mdOf.get(date), x.f.pi); if (sh != null) return sh; } return null; };
+  const list = [...by.values()].map(o => Object.assign(o, { inLu: o.acc.some(x => x.f.inLu), sh: sd ? shOf(o, sd.date) : null }))
+    .sort((p, q) => (+q.inLu - +p.inLu) || ((q.sh == null ? -1 : q.sh) - (p.sh == null ? -1 : p.sh)) || String(p.p.name).localeCompare(String(q.p.name)));
+  // em cada dia: as contas que o usaram, as que o têm no plano, e se já acabou em todas
+  const dayOf = (o, date) => ({ used: o.acc.filter(x => { const pl = x.ctx.played[date]; return pl && pl.done && (pl.lineup || []).includes(o.p.id); }).map(x => x.a.id),
+    done: o.acc.every(x => { const pl = x.ctx.played[date]; return pl && pl.done; }), on: o.acc.filter(x => (x.ctx.planned[o.p.id] || new Set()).has(date)).map(x => x.a.id) });
+  // anéis com a cor de cada conta (um por conta: 2, 4, 6 px) e o nome delas para quem passa o dedo
+  // (15 dez) um anel só, dividido em partes iguais, uma por conta (com 2 ou 3 contas fica da mesma grossura)
+  const ring = ids => { const n = ids.length; return ' data-rg="' + n + '" style="--rg:conic-gradient(' + ids.map((id, k) => C[id] + ' ' + (k * 100 / n).toFixed(2) + '% ' + ((k + 1) * 100 / n).toFixed(2) + '%').join(',') + ')"'; };
+  const names = ids => esc(ids.map(id => (accs.find(a => a.id === id) || {}).label || id).join(' and '));
+  const usesTxt = o => accs.map(a => { const x = o.acc.find(y => y.a.id === a.id); return x ? (x.f.uses >= UNL - 30 ? '∞' : x.f.uses) : '–'; }).join('·');
+  const keyL = accs.map(a => '<span><i class="acc-sw" style="background:' + C[a.id] + '"></i>' + esc(a.label) + '</span>').join('');
+  return { accs, L, C, per, tools, days, sd, list, shOf, dayOf, usesTxt, keyL, ring, names, size: per[0].ctx.size };
+}
+function plHeatAllHtml() {
+  const D = plAllData(); if (!D) return '';
+  const { days, sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size;
+  const cols = 'minmax(84px,100px) repeat(' + days.length + ', 25px)';
+  const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left">Player</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
+    return '<span class="' + (sd && sd.date === d.date ? 'nx' : '') + '">' + (i + 1) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>';
+  const body = list.map(o => {
+    const cells = days.map(day => {
+      const nx = sd && sd.date === day.date ? ' nx' : '', { used, done: allDone, on } = dayOf(o, day.date);
+      if (allDone || used.length) return '<span class="cell hm' + nx + '">' + (used.length ? '<i class="dot used" title="used: ' + names(used) + '"' + ring(used) + '></i>' : '') + '</span>';
+      const sh = shOf(o, day.date);
+      if (sh == null) return '<span class="cell hm' + nx + '"></span>';
+      const lv = sh >= par * 1.3 ? 4 : sh >= par * 1.05 ? 3 : sh >= par * 0.8 ? 2 : sh >= par * 0.5 ? 1 : 0;
+      return '<span class="cell hm' + nx + '"><b class="hv h' + lv + '"' + (on.length ? ' title="in the plan: ' + names(on) + '"' + ring(on) : '') + '>' + Math.round(sh * 100) + '</b></span>';
+    }).join('');
+    const uses = usesTxt(o); // usos que sobram em cada conta (pela ordem das contas): 2·2·1
+    return '<button class="mx-row" type="button" data-action="pl-sheet" data-id="' + esc(o.p.id) + '" style="grid-template-columns:' + cols + '"><span class="mx-name"><span style="overflow:hidden;text-overflow:ellipsis">' + esc(lastName(o.p.id)) + '</span><small class="num" title="uses on each account">' + uses + '</small></span>' + cells + '</button>';
+  }).join('');
+  return tools + '<div class="mx-wrap"><div class="mx hm-grid">' + head + (body || '<div class="mx-row muted small">No player found.</div>') + '</div></div>' +
+    '<div class="legend">' + keyL + '<span>ring = in that account\'s plan</span><span><i class="dot used"></i>already used</span><span>2·2·1 = uses left on each account</span><span>% of the day\'s target he makes alone</span></div>';
+}
+// (15 dez) «Todas» na Lista: cada jogador uma vez; na faixa dos dias, a letra da conta que o joga (no plano) ou o usou
+function plListAllHtml() {
+  const D = plAllData(); if (!D) return '';
+  const { days, sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names, C } = D, par = 1 / (size || 5);
+  const nxt = sd ? 'Day ' + (S.days.findIndex(d => d.date === sd.date) + 1) : '', stats = runStats(days, sd && sd.date).slice(0, 4);
+  const lvl = sh => (sh == null ? '' : sh / par >= 1.2 ? ' w3' : sh / par >= 0.8 ? ' w2' : ' w1');
+  const items = list.map(o => {
+    const p = o.p, x0 = o.acc[0], f = x0.f, onSd = sd ? dayOf(o, sd.date).on : [];
+    const st = (f.ir ? '<span class="pill ' + INJ_PILL[f.ir.status] + '">' + esc(INJ_LABEL[f.ir.status]) + '</span>' : '');
+    const nextTxt = !sd ? '' : f.sh == null ? '<span class="muted">doesn\'t play on ' + nxt + '</span>' : nxt + ': ' + (f.mdNext.objs.length ? f.mdNext.objs.map((ob, k) => '<b class="num">' + f1((f.mdNext.info[f.pi][k] || {}).mu || 0) + '</b> ' + esc(statShort(ob.stat))).join(' · ') : 'plays');
+    const strip = '<span class="pl-days" style="--nd:' + days.length + '">' + days.map(day => {
+      const nx = sd && sd.date === day.date ? ' nx' : '', { used, done, on } = dayOf(o, day.date);
+      if (used.length) return '<span class="pc pc3" title="Day ' + (day.idx + 1) + ': used (' + names(used) + ')"><i class="s-u' + nx + '"' + ring(used) + '></i></span>';
+      if (done) return '<span class="pc pc3"><i class="s-p' + nx + '"></i></span>';
+      const sh = FB.teamsOn(day).has(p.team) ? shOf(o, day.date) : null;
+      // o peso (% do alvo) no quadrado, como nas contas; a letra da conta que o joga por baixo
+      if (on.length) return '<span class="pc pc3" title="Day ' + (day.idx + 1) + ': in the plan (' + names(on) + ')"><i class="s-on' + nx + lvl(sh) + '"' + ring(on) + '>' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
+      return '<span class="pc pc3"><i class="s-' + (FB.teamsOn(day).has(p.team) ? 'g' : 'n') + nx + lvl(sh) + '">' + (sh != null ? Math.round(sh * 100) : '') + '</i></span>';
+    }).join('') + '</span>';
+    return '<li><button class="row pl-card" type="button" data-action="pl-sheet" data-id="' + esc(p.id) + '">' + face(p.id, 'md') +
+      '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (onSd.length ? '<span class="pill ok pl-inlu" title="' + names(onSd) + '">in lineup ' + onSd.map(id => '<i class="acc-sw" style="background:' + C[id] + ';margin:0 0 0 3px"></i>').join('') + '</span>' : '') + st + '</div>' +
+      '<div class="ps">' + teamTag(p.team) + (nextTxt ? ' · ' + nextTxt : '') + '</div>' + (f.sh != null ? fxHtml(p.id, sd, f.fStats) : '') + '</div>' +
+      '<div class="pl-uses"><b class="num">' + usesTxt(o) + '</b><span>uses</span></div>' + strip + '</button></li>';
+  }).join('');
+  return tools + '<ul class="list pl-list">' + (items || '<li class="row small muted">No player with this filter.</li>') + '</ul>' +
+    '<div class="legend">' + keyL + '<span>ring = in that account\'s plan</span><span><i class="ls s-u"></i>used</span><span>2·2·1 = uses left on each account</span></div>';
 }
 // jogadores do plantel que estão no relatório de lesões
 // ---- cores das equipas (pontinho ao lado da sigla) ----
@@ -6264,7 +6356,7 @@ function renderAjustes() {
     '<label class="small muted">Top Shot username<input class="field" id="pfTs2" maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + esc(me.topshot_username || '') + '"></label>' +
     '<div class="field-lbl"><label class="small muted" for="pfFlow2">Flow address (Dapper wallet)</label>' + helpBtn('flow') + '</div><input class="field" id="pfFlow2" maxlength="18" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="0x…" value="' + esc(me.flow_address || '') + '">' +
     smurfFormHtml() +
-    '<div class="btns"><button class="btn quiet" type="button" data-action="logout">Sign out</button><button class="btn primary" type="submit">Save profile</button></div></form></div>' +
+    '<div class="btns"><button class="btn quiet" type="button" data-action="logout">Sign out</button><button class="btn primary" type="submit">Save profile</button></div></form></div>' + accPrefsCard() +
     '<div class="card panel"><h2>Share with the group ' + helpBtn('partilha') + '</h2>' +
     '<div class="seg acc-seg" role="group" aria-label="Share the plan"><button type="button" data-action="share-plan" data-v="1" aria-pressed="' + (me.share_plan !== false) + '">Share</button><button type="button" data-action="share-plan" data-v="0" aria-pressed="' + (me.share_plan === false) + '">Don\'t share</button></div></div>');
   if (sub === 'prefs' && S.runs.length) {
@@ -6334,6 +6426,24 @@ async function testNtfy() {
     const res = await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic, title: 'Fast Break · test', message: 'Alerts arrive here. Before the games, if anyone in your lineup is injured, you get a message like this.', tags: ['basketball'] }) });
     toast(res.ok ? 'Sent. If it didn\'t arrive, check the topic in the ntfy app.' : 'ntfy refused (' + res.status + '). Try again in a bit.');
   } catch (e) { toast('Couldn\'t reach ntfy.sh. Check your internet.'); }
+}
+// (15 dez) cor e alcunha de cada conta: a alcunha é o nome que a app te mostra (o do Top Shot continua para copiar)
+function accPrefsCard() {
+  const accs = accounts(); if (!accs.length) return '';
+  return '<div class="card panel"><h2>Your accounts</h2><div class="small muted">Colour and nickname for each account: only you see them. The colour shows in the roster, transfers and wherever the account appears.</div><form id="apForm" class="stack">' +
+    accs.map(a => '<div class="ap-row"><div class="ap-top"><b translate="no">' + esc(a.name) + '</b><span class="ap-sws" role="group" aria-label="Colour of ' + esc(a.name) + '">' +
+      ACC_PAL.map(c => '<button type="button" class="ap-sw' + (c.toLowerCase() === String(a.color).toLowerCase() ? ' on' : '') + '" data-action="ap-color" data-acc="' + esc(a.id) + '" data-v="' + c + '" style="background:' + c + '" aria-label="Colour ' + c + '" aria-pressed="' + (c.toLowerCase() === String(a.color).toLowerCase()) + '"></button>').join('') +
+      '<label class="ap-pick" aria-label="Other colour"><input type="color" id="apC_' + esc(a.id) + '" value="' + esc(a.color) + '"></label></span></div>' +
+      '<label class="small muted">Nickname<input class="field" id="apA_' + esc(a.id) + '" maxlength="20" autocomplete="off" placeholder="' + esc(a.name) + '" value="' + esc(((accPrefs()[a.id] || {}).alias) || '') + '"></label></div>').join('') +
+    '<div class="btns"><button class="btn primary" type="submit">Save accounts</button></div></form></div>';
+}
+async function saveAccPrefs(patch) {
+  const P = JSON.parse(JSON.stringify(accPrefs()));
+  Object.entries(patch).forEach(([k, v]) => { P[k] = Object.assign({}, P[k], v); });
+  try { localStorage.setItem('fb-accprefs', JSON.stringify(P)); } catch (e) {}
+  S.profile = Object.assign({}, S.profile, { acc_prefs: P });
+  try { await q(sb.from('profiles').update({ acc_prefs: P }).eq('user_id', S.session.user.id)); return true; }
+  catch (e) { if (/acc_prefs/.test(errText(e))) { toast('Saved on this device only: the new supabase/schema.sql still has to be run in Supabase.'); return false; } throw e; }
 }
 // contas smurf no perfil (até 2): o plano junta as coleções e diz que Moments mandar para que conta
 function smurfFormHtml() {
@@ -8576,6 +8686,8 @@ document.addEventListener('submit', async e => {
   if (f.id === 'authForm') submitAuth(f);
   if (f.id === 'joinForm') submitJoin(f);
   if (f.id === 'profForm') { try { await submitProfile($('pfName'), $('pfTs'), null); await enterApp(); } catch (err) { renderProfileSetup(errText(err)); } }
+  if (f.id === 'apForm') { const patch = {}; accounts().forEach(a => { const al = $('apA_' + a.id); patch[a.id] = { alias: al ? al.value.trim().slice(0, 20) : '' }; }); // a cor grava-se logo ao escolher
+    try { const ok = await saveAccPrefs(patch); if (ok) toast('Accounts saved.'); if (document.activeElement) document.activeElement.blur(); render(); } catch (err) { toast(errText(err)); } return; }
   if (f.id === 'pfForm') { try { await submitProfile($('pfName2'), $('pfTs2'), $('pfFlow2'), smurfsToSave()); S.smDraft = null; toast('Profile saved.'); if (document.activeElement) document.activeElement.blur(); schedule(); renderAjustes(); } catch (err) { toast(errText(err)); } }
   if (f.id === 'inviteForm') { const c = $('invCode').value.trim(); if (await adminWrite(sb.rpc('set_invite_code', { code: c }), 'Code changed.')) { S.invite = c; renderAjustes(); } }
   if (f.id === 'newRunForm') createRun(f);
@@ -8826,6 +8938,7 @@ document.addEventListener('click', async e => {
     case 'pform': S.mine.roster[id] ? rosterSheet(id) : catalogSheet(id); break;
     case 'forma-day': S.forma.day = b.dataset.v; renderPlantel(); break;
     case 'borrow-run': b.disabled = true; await borrowRun(); break;
+    case 'ap-color': { try { await saveAccPrefs({ [b.dataset.acc]: { color: b.dataset.v } }); } catch (err) { toast(errText(err)); } render(); break; }
     case 'share-plan': {
       const v = b.dataset.v === '1';
       try { await q(sb.from('profiles').update({ share_plan: v }).eq('user_id', S.session.user.id)); S.profile.share_plan = v; S.lastSummary = ''; publishSummary(); renderAjustes(); toast(v ? 'The group sees your plan.' : 'You stopped sharing your plan.'); }
@@ -8903,6 +9016,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'plSort') { setPlView({ sort: t.value }); return; }
   if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return; }
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
+  if (t.id && t.id.startsWith('apC_') && /^#[0-9a-fA-F]{6}$/.test(t.value)) { try { await saveAccPrefs({ [t.id.slice(4)]: { color: t.value } }); } catch (err) { toast(errText(err)); } render(); return; }
   if (t.id === 'colSortSel') { S.colView.sort = t.value; renderColList(); return; }
   if (t.id === 'colShowSel') { S.colView.tier = t.value; renderColList(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }

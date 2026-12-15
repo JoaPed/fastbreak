@@ -3,6 +3,11 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-15
+
+- **João** — Plantel → «Todas»: uma lista e uma tabela só com os jogadores de todas as contas; a cor da conta que o joga aparece à volta do quadrado (anel dividido quando são duas ou três).
+- **João** — Ajustes → Perfil → «As tuas contas»: cor e alcunha de cada conta (só para ti); a cor aparece também nos seletores de conta, em «Mandar de …» e nas trocas do «A fazer» (a experimentar).
+
 ## 2026-12-14
 
 - **João** — Historic: o desconto do colecionador é arredondado como no Top Shot (o Rondo, 66 com −5%, custa 63 e não 62; o Alonzo, 70, continua 66).
