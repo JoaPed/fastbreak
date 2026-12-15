@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-15
+- **João** — Tabela: com os dias passados escondidos, o número de cada dia fica certo; as cores dos dias (ganho/perdido/hipótese) só aparecem com «Resultados»; mais espaço entre os usos e a tabela.
 - **João** — Forma: «Quem conta no dia» mostra todos os teus que contam nesse dia (no plano ou com peso), do mais quente ao mais frio, com o que o modelo prevê; mudar de dia no menu passou a funcionar sempre.
 - **João** — Cartas entre contas: o plano de envios olha para a run toda e escolhe o caminho com menos envios (ex.: o Rare vai de vez para quem o precisa em vez de mandar uma Common que depois tem de voltar).
 - **João** — Site em inglês: o botão «Table» deixava de funcionar depois de ligar «Results» (o valor interno tinha sido traduzido). Corrigido.
