@@ -5176,7 +5176,8 @@ function formaHtml() {
       '<span class="delta ' + (pc >= 8 ? 'up' : pc <= -8 ? 'down' : '') + ' num">' + (pc == null ? '—' : (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + '%') + '<small>' + (dl ? dl.lab : 'vs época') + '</small></span></button></li>';
   };
   const withF = ids.map(id => ({ id, fd: formDay(id, stats) })).filter(x => x.fd != null);
-  const hot = withF.filter(x => x.fd >= 0.08).sort((a, b) => b.fd - a.fd), cold = withF.filter(x => x.fd <= -0.08 && lu.has(x.id)).sort((a, b) => a.fd - b.fd);
+  // (15 dez) todos os que contam neste dia (plano + quem tem peso), do mais quente para o mais frio; sem forma no fim
+  const all = ids.map(id => ({ id, fd: formDay(id, stats) })).sort((a, b) => (b.fd == null ? -9 : b.fd) - (a.fd == null ? -9 : a.fd));
   const mins = ids.map(id => ({ id, m: minTrend(id) })).filter(x => x.m && Math.abs(x.m.d) >= 3).sort((a, b) => Math.abs(b.m.d) - Math.abs(a.m.d));
   const bos = ids.map(id => ({ id, b: blowout(id, day) })).filter(x => x.b).sort((a, b) => (lu.has(b.id) ? 1 : 0) - (lu.has(a.id) ? 1 : 0));
   const minRow = x => { const p = playerObj(x.id), m = x.m;
@@ -5186,21 +5187,21 @@ function formaHtml() {
     return '<li><button class="row" type="button" data-action="pform" data-id="' + esc(x.id) + '"><span class="who">' + face(x.id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(p.name) + '</span>' + (lu.has(x.id) ? '<span class="pill prov">no plano</span>' : '') + '</div><div class="ps">' + teamTag(p.team) + ' ' + esc(opp(p.team, day)) + '</div><div class="risk-sub">⚠ ' + boTxt(x.b) + '</div></div></span></button></li>'; };
   // procurar a forma de um jogador (qualquer um do plantel), para as estatísticas deste dia
   // e o que o modelo prevê para ele neste dia (se joga), face ao que fez nos últimos 5
+  const modelOf = id => { const pi = r.model.players.findIndex(p => String(p.id) === String(id)), x = pi >= 0 && md.info && md.info[pi] ? md.info[pi][0] : null; return x && x.muIf > 0 ? x.muIf : null; };
+  const modelTxt = m => '<span class="ps">modelo prevê <b class="num">' + f1(m) + '</b> ' + u + '</span>';
   S.formaRow = id => {
-    const pi = r.model.players.findIndex(p => String(p.id) === String(id)), x = pi >= 0 && md.info && md.info[pi] ? md.info[pi][0] : null;
-    const m = x && x.muIf > 0 ? x.muIf : null, f = formPct(id, st0);
+    const m = modelOf(id), f = formPct(id, st0);
     if (m == null) return rowOf(id, '<span class="ps">não joga neste dia</span>');
     const d = f ? Math.round((f.l5 - m) / Math.max(1, m) * 100) : null;
-    return rowOf(id, '<span class="ps">o modelo prevê <b class="num">' + f1(m) + '</b> ' + u + ' no dia ' + dn + '</span>', { pc: d, lab: 'vs modelo' });
+    return rowOf(id, modelTxt(m), { pc: d, lab: 'vs modelo' });
   };
   S.formaAll = Object.keys(S.mine.roster || {});
   const card = (title, note, list, empty) => '<div class="card"><div class="list-head"><h2>' + title + '</h2><span class="small muted">' + note + '</span></div>' + (list ? '<ul class="list">' + list + '</ul>' : '<div class="row small muted">' + empty + '</div>') + '</div>';
-  return '<div class="card panel filters"><h2>Forma da run ' + helpBtn('forma') + '</h2><div class="small muted">Para os próximos dias: quem dos teus está quente ou frio no que o dia pede, quem está a ganhar ou a perder minutos e quem pode jogar menos.</div>' +
+  return '<div class="card panel filters"><h2>Forma da run ' + helpBtn('forma') + '</h2><div class="small muted">Para cada dia: os teus que contam nesse dia (no plano ou com peso), do mais quente para o mais frio no que o dia pede, quem está a ganhar ou a perder minutos e quem pode jogar menos.</div>' +
     '<div class="pl-tools2 forma-tools">' + plSel('formaDaySel', 'Dia', mds.map(x => [x.day.date, 'Dia ' + dayNo(x.day.date) + ' · ' + x.objs.map(o => statShort(o.stat)).join(' + ')]), md.day.date) +
     '<input class="field" id="formaSearch" type="search" autocomplete="off" placeholder="Procurar jogador…" aria-label="Procurar a forma de um jogador" value="' + esc(S.forma.q || '') + '"></div>' +
     '<div id="formaRes">' + formaSearchHtml() + '</div></div>' +
-    card('Quentes para o dia ' + dn, 'os que contam neste dia', hot.map(x => rowOf(x.id)).join(''), 'Nenhum dos que contam neste dia está acima da época nestas estatísticas.') +
-    card('Frios no plano do dia ' + dn, 'pensa em trocar', cold.map(x => rowOf(x.id)).join(''), 'Ninguém do plano deste dia está abaixo da época.') +
+    card('Quem conta no dia ' + dn, 'do mais quente para o mais frio', all.map(x => { const m = modelOf(x.id); return rowOf(x.id, m != null ? modelTxt(m) : ''); }).join(''), 'Ninguém dos teus joga com peso neste dia.') +
     card('Minutos a mudar', 'últimos 5 face à época', mins.map(minRow).join(''), 'Nenhum dos que contam neste dia mudou de minutos (±3).') +
     (bos.length ? card('Pode jogar menos', 'jogos desequilibrados', bos.map(boRow).join(''), '') : '');
 }
@@ -9074,7 +9075,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'plDay') { setPlView({ day: t.value === (nextDay() || {}).date ? '' : t.value, sort: S.plView.sort === 'proximo' ? 'dia' : S.plView.sort }); return; }
   if (t.id === 'specStatSel') { S.spec.stat = t.value; renderPlantel(); return; }
   if (t.id && t.id.startsWith('apC_') && /^#[0-9a-fA-F]{6}$/.test(t.value)) { try { await saveAccPrefs({ [t.id.slice(4)]: { color: t.value } }); } catch (err) { toast(errText(err)); } render(); return; }
-  if (t.id === 'formaDaySel') { S.forma.day = t.value; renderPlantel(); return; }
+  if (t.id === 'formaDaySel') { S.forma.day = t.value; t.blur(); const fb = $('plSub'); if (fb && fb.dataset.sub === 'forma') fb.innerHTML = formaHtml(); else renderPlantel(); return; } // direto: com um campo em foco o desenho esperava
   if (t.id === 'colSortSel') { S.colView.sort = t.value; renderColList(); return; }
   if (t.id === 'colShowSel') { S.colView.tier = t.value; renderColList(); return; }
   if (t.id === 'specScopeSel') { S.spec.scope = t.value; renderPlantel(); return; }

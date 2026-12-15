@@ -4107,5 +4107,10 @@
  "\">Lista</button><button type=\"button\" data-action=\"pl-view\" data-v=\"valor\" aria-pressed=\"": "\">List</button><button type=\"button\" data-action=\"pl-view\" data-v=\"valor\" aria-pressed=\"",
  "\">Tabela</button></div>": "\">Table</button></div>",
  "\">Resultados <i></i></button>": "\">Results <i></i></button>",
- "Os resultados não abriram: ": "Results didn't open: "
+ "Os resultados não abriram: ": "Results didn't open: ",
+ "<span class=\"ps\">modelo prevê <b class=\"num\">": "<span class=\"ps\">model expects <b class=\"num\">",
+ "</h2><div class=\"small muted\">Para cada dia: os teus que contam nesse dia (no plano ou com peso), do mais quente para o mais frio no que o dia pede, quem está a ganhar ou a perder minutos e quem pode jogar menos.</div>": "</h2><div class=\"small muted\">For each day: your players who count that day (in the plan or with weight), hottest to coldest in what the day asks for, who is gaining or losing minutes and who might play less.</div>",
+ "Quem conta no dia ": "Who counts on day ",
+ "do mais quente para o mais frio": "hottest to coldest",
+ "Ninguém dos teus joga com peso neste dia.": "None of yours plays with weight this day."
 }
