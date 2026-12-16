@@ -1471,8 +1471,9 @@
     });
     // falta numa noite: quantas contas não têm carta que chegue (penalizada; com cartas a menos joga-se o que dá)
     const miss = (S, n) => n.need.reduce((t, { a, r }) => t + (cards.some((c, i) => S[i] === a && c.u >= r) ? 0 : 1), 0);
-    // (mandar o mais tarde possível: o plano ainda pode mudar)
-    const moveCost = (P, S, n, d) => { let t = 0; for (let i = 0; i < C; i++) if (P[i] !== S[i]) t += 1 + Math.min(cards[i].u, 50) * 1e-4 + (n.playing.has(P[i]) ? 1e-3 : 0) + (nights.length - d) * 1e-5; return t; };
+    // mandar o mais tarde possível (o plano ainda pode mudar; e hoje só se manda o que é preciso hoje). (16 dez) Antes pesava
+    // mais «quem dá não joga nessa noite» do que «mais tarde», e mandava hoje o que só era preciso daqui a dias
+    const moveCost = (P, S, n, d) => { let t = 0; for (let i = 0; i < C; i++) if (P[i] !== S[i]) t += 1 + (nights.length - d) * 1e-3 + Math.min(cards[i].u, 50) * 1e-5; return t; };
     let cost = states.map(S => (S.every((a, i) => a === cards[i].home) ? 0 : Infinity)), back = [];
     nights.forEach((n, d) => {
       const ms = states.map(S => miss(S, n) * 1000), nc = new Array(states.length).fill(Infinity), nb = new Array(states.length).fill(-1);

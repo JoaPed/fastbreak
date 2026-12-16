@@ -3,6 +3,8 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-16
+- **João** — Cartas entre contas: só manda hoje o que é preciso hoje; os envios ficam para a véspera do dia em que a carta é precisa.
 ## 2026-12-15
 - **João** — Tabela: com os dias passados escondidos, o número de cada dia fica certo; as cores dos dias (ganho/perdido/hipótese) só aparecem com «Resultados»; mais espaço entre os usos e a tabela.
 - **João** — Forma: «Quem conta no dia» mostra todos os teus que contam nesse dia (no plano ou com peso), do mais quente ao mais frio, com o que o modelo prevê; mudar de dia no menu passou a funcionar sempre.
