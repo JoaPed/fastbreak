@@ -685,5 +685,13 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   const t2 = FB.transfersFor(['ganda', 'te', 'jp'], res, {}, { dm: 3 }, { dm: { te: [2, 1], ganda: [1] } }, {}, { dm: { te: [2] } });
   ok('cartas: carta trancada nunca sai', !t2.some(x => x.from === 'te' && x.uses === 2), t2);
 }
+// (16 dez) não mandar hoje o que só é preciso daqui a dias: Rare no Té, Fandom no JP, Common na ganda;
+// hoje (d03) jogam a ganda e o JP com as suas cartas; o 1.º envio só antes do d05
+{
+  const R = (dates) => ({ days: dates.map(date => ({ date, lineup: ['x'] })) });
+  const res = { ganda: R(['d03', 'd05']), te: R(['d05', 'd13']), jp: R(['d03', 'd07']) };
+  const t = FB.transfersFor(['ganda', 'te', 'jp'], res, {}, { x: 3 }, { x: { te: [2], jp: [1], ganda: [1] } }, {}, {});
+  ok('cartas: nada se manda hoje se hoje cada conta joga com a sua', t.length === 4 && !t.some(x => x.before === 'd03') && t[0].before === 'd05', t);
+}
 console.log(fails ? fails + ' falha(s)' : 'motor: tudo certo');
 process.exit(fails ? 1 : 0);
