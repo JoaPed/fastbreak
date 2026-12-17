@@ -1257,7 +1257,7 @@ with sync_playwright() as pw:
     print('G lineups do grupo:', ' // '.join(x.replace('\n', ' | ')[:220] for x in pg.locator('#tab-grupo .card').all_inner_texts()[:2]))
     print('G jogadores em comum sublinhados:', pg.locator('#tab-grupo .card').first.locator('.lu-same').count())
     ux_ = pg.locator('#tab-grupo .card').first.locator('.use-pct').all_inner_texts()
-    print('G mais usados (% dos lineups na cara):', len(ux_), ux_[:3], '· ok' if ux_ and all(re.match(r'^(84|3)%$', x) for x in ux_) and pg.locator('#tab-hoje .use-pct').count() == 0 else '· ERRO')
+    print('G mais usados (% dos lineups na cara):', len(ux_), ux_[:3], '· ok' if ux_ and all(re.match(r'^(84|3)%$', x) for x in ux_) and pg.locator('#tab-hoje .use-pct').count() > 0 and 'lida há' in pg.locator('#tab-grupo .sec-head').first.inner_text() else '· ERRO')
     pg.screenshot(path=str(shots / 'grupo-lineups.png'), full_page=True)
     pg.click('#tab-grupo button[data-action="sub"][data-sub="emprestimos"]'); pg.wait_for_timeout(300)
     print('G empréstimos (antes):', pg.locator('#tab-grupo .card.panel').inner_text().replace('\n', ' | ')[:300])

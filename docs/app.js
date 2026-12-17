@@ -1039,6 +1039,8 @@ function adoptMine() {
 // (17 dez) os mais usados no Top Shot («Most Used Players»): % dos lineups do dia com cada jogador. Lidos pelo leitor
 // (GetContestStats) ao ler os lugares; vale a leitura mais recente do grupo que tenha esse dia
 try { S.useMine = JSON.parse(localStorage.getItem('fb-use') || 'null'); } catch (e) { S.useMine = null; }
+// a leitura mais recente dos mais usados (do grupo): para dizer há quanto tempo foi
+function useAt() { return [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at).map(u => u.at).sort().pop() || null; }
 function useOf(date, id) {
   const docs = [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at && Array.isArray(u.days));
   let best = null;
@@ -3601,7 +3603,7 @@ function renderJornada(el) {
       rl = bz ? '' : '<div class="risk-sub">se não jogar: ' + (sb ? '<b>' + esc(lastName(sb.id)) + '</b> (hoje ' + pct(sb.P) + ')' : 'não há troca depois do jogo dele') + '</div>'; }
     // ao vivo, com o jogo já começado: tocar abre as estatísticas do jogo
     const gid = live && /^(jogo\??|fim)$/.test(info.liveState || '') ? ((FB.gameOf(nd, p.team) || [])[3] || '') : '';
-    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + face(id) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
+    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + useFace(id, nd.date) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
   }).join('');
   const allFinal = live && d.live.submitted.length && d.live.submitted.every(id => ((lp[id] || {}).state) === 'fim');
   // antes dos jogos: Mudar (fixar, tirar e pôr jogadores um a um, com o que muda face à sugestão)
@@ -5988,7 +5990,7 @@ function lineupsHtml() {
   });
   const pv = S.luView === 'pessoa';
   return '<div class="seg pl-seg lu-seg" role="group" aria-label="Como ver os lineups">' + [['jogador', 'Por jogador'], ['pessoa', 'Por pessoa']].map(([k, l]) => '<button type="button" data-action="lu-view" data-v="' + k + '" aria-pressed="' + ((k === 'pessoa') === pv) + '">' + l + '</button>').join('') + '</div>' +
-    '<div class="sec-head"><span class="small muted">' + (pv ? 'O lineup de cada um · <span class="lp-ring" aria-hidden="true"></span> também no teu' : 'Quem leva cada jogador · <span class="lu-mine-key">em destaque</span>: no teu lineup') + ' · ' + icoLock + ' fixado</span>' + helpBtn('lineups') + '</div>' +
+    '<div class="sec-head"><span class="small muted">' + (pv ? 'O lineup de cada um · <span class="lp-ring" aria-hidden="true"></span> também no teu' : 'Quem leva cada jogador · <span class="lu-mine-key">em destaque</span>: no teu lineup') + ' · ' + icoLock + ' fixado' + (!pv && useAt() ? ' · % na cara: lineups do Top Shot, lida ' + esc(ago(useAt())) : '') + '</span>' + helpBtn('lineups') + '</div>' +
     (shared.length ? '' : '<div class="note info">Ainda ninguém do grupo partilhou o plano.</div>') + cards.join('') +
     (hidden.length ? '<p class="small muted" style="margin:0 4px">Sem plano partilhado: ' + hidden.map(m => esc(groupName(m.user_id))).join(', ') + '.</p>' : '');
 }

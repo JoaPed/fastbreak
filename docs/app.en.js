@@ -634,6 +634,12 @@ let HEADS = { at: 0, m: {} };
 try { const h = JSON.parse(localStorage.getItem('fb-heads') || 'null'); if (h && h.m) HEADS = h; } catch (e) {}
 const headWant = new Set(); let headTimer = null, headBusy = false;
 function espnIdOf(id) { const c = S.players.get(String(canon(id))) || {}; return (c.avg && c.avg.espn) || HEADS.m[norm(nameOf(id))] || null; }
+// a cara com a % dos lineups do dia que o levam no Top Shot (os mais usados), num selo em baixo
+function useFace(id, date, cls) {
+  const uz = useOf(date, id);
+  if (uz == null) return face(id, cls);
+  return '<span class="face-use">' + face(id, cls) + '<span class="use-pct" title="On Top Shot, the % of this day\'s lineups that include him">' + (uz >= 1 ? Math.round(uz) : uz > 0 ? '<1' : '0') + '%</span></span>';
+}
 function face(id, cls) {
   const e = espnIdOf(id), t = pTeam(id);
   if (!e && t && Date.now() - (HEADS.at || 0) > 864e5) { headWant.add(t); clearTimeout(headTimer); headTimer = setTimeout(loadHeads, 400); }
@@ -1034,6 +1040,8 @@ function adoptMine() {
 // (17 dez) os mais usados no Top Shot («Most Used Players»): % dos lineups do dia com cada jogador. Lidos pelo leitor
 // (GetContestStats) ao ler os lugares; vale a leitura mais recente do grupo que tenha esse dia
 try { S.useMine = JSON.parse(localStorage.getItem('fb-use') || 'null'); } catch (e) { S.useMine = null; }
+// a leitura mais recente dos mais usados (do grupo): para dizer há quanto tempo foi
+function useAt() { return [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at).map(u => u.at).sort().pop() || null; }
 function useOf(date, id) {
   const docs = [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at && Array.isArray(u.days));
   let best = null;
@@ -3583,7 +3591,6 @@ function renderJornada(el) {
     // Moment que ainda está noutra conta: tem de ser mandado antes deste jogo
     const tr = S.multi && (S.profile || {}).collection ? S.multi.transfers.find(x => x.id === id && x.to === S.acc && x.before <= nd.date) : null;
     if (tr) ps = '<span class="pill prov">Send from ' + esc(accLabel(tr.from)) + '</span> ' + ps;
-    { const uz = useOf(nd.date, id); if (uz != null) ps += ' · <span class="use-pct" title="On Top Shot, the % of this day\'s lineups that include him">' + (uz >= 1 ? Math.round(uz) : uz > 0 ? '<1' : '0') + '% of lineups</span>'; }
     if (!live && !S.gOdds[nd.date]) loadGameOdds(nd.date);
     // com a probabilidade de jogar que o plano usa (Provável 90%, Pouco provável 25%…)
     const ppct = k => (STATUS[k] && STATUS[k].play > 0 && STATUS[k].play < 1 ? ' ' + Math.round(STATUS[k].play * 100) + '%' : '');
@@ -3597,7 +3604,7 @@ function renderJornada(el) {
       rl = bz ? '' : '<div class="risk-sub">if he sits: ' + (sb ? '<b>' + esc(lastName(sb.id)) + '</b> (today ' + pct(sb.P) + ')' : 'no swap after his game') + '</div>'; }
     // ao vivo, com o jogo já começado: tocar abre as estatísticas do jogo
     const gid = live && /^(jogo\??|fim)$/.test(info.liveState || '') ? ((FB.gameOf(nd, p.team) || [])[3] || '') : '';
-    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + face(id) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
+    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + useFace(id, nd.date) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
   }).join('');
   const allFinal = live && d.live.submitted.length && d.live.submitted.every(id => ((lp[id] || {}).state) === 'fim');
   // antes dos jogos: Mudar (fixar, tirar e pôr jogadores um a um, com o que muda face à sugestão)
@@ -5944,8 +5951,10 @@ function lineupsHtml() {
   const r = mainResult(), me = S.session.user.id;
   if (!r || !r.model.days.length) return '<div class="note info">' + (S.runId ? 'The run has already finished.' : 'No runs yet.') + '</div>';
   const mineIds = new Set(Object.keys(S.mine.roster || {}));
-  const others = S.group.summaries.filter(s => s.user_id !== me && S.group.members.some(m => m.user_id === s.user_id));
-  const shared = others.filter(sharing), hidden = S.group.members.filter(m => m.user_id !== me && !shared.some(s => s.user_id === m.user_id));
+  // (17 dez) quem já não usa a app (HIST_FORA) também sai daqui: o plano partilhado dele já não conta
+  const foraApp = uid => HIST_FORA.includes(String(((S.group.profiles || []).find(p => p.user_id === uid) || {}).topshot_username || '').toLowerCase());
+  const others = S.group.summaries.filter(s => s.user_id !== me && S.group.members.some(m => m.user_id === s.user_id) && !foraApp(s.user_id));
+  const shared = others.filter(sharing), hidden = S.group.members.filter(m => m.user_id !== me && !foraApp(m.user_id) && !shared.some(s => s.user_id === m.user_id));
   const myV = view();
   const cards = r.model.days.filter(md => md.objs.length).slice(0, 6).map(md => {
     const day = md.day, mine = ((myV.days.find(d => d.date === day.date) || {}).lineup) || [];
@@ -5975,14 +5984,14 @@ function lineupsHtml() {
           '<div class="lp-pls">' + (p.ids.length ? p.ids.map(pl).join('') : '<span class="small muted">no players</span>') + '</div></li>'; };
       return '<div class="card"><div class="list-head"><h2>Day ' + (day.idx + 1) + ' · ' + esc(objsText(day)) + '</h2><span class="small muted">' + dWeek(day.date) + ', ' + dShort(day.date) + '</span></div><ul class="list">' + people.map(prow).join('') + '</ul></div>';
     }
-    const rows = list.map(([id, ps]) => '<li' + (myLu.has(id) ? ' class="lu-mine"' : '') + '><button class="row lu-pl" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + face(id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(id)) + '</span></div>' +
-      '<div class="ps">' + esc(((S.players.get(String(canon(id))) || {}).team) || '') + '</div></div></span>' +
-      '<span class="lu-who">' + ps.map(p => '<span class="lu-av' + (p.lk.has(id) ? ' lk' : '') + '" title="' + esc(p.key === me ? 'You' : p.name) + (p.lk.has(id) ? ' (locked)' : '') + '">' + avatar(p.key, p.name) + (p.lk.has(id) ? '<i>' + icoLock + '</i>' : '') + '</span>').join('') + '</span><b class="lu-n num">' + ps.length + '</b></button></li>').join('');
+    // (17 dez) a cara com a % dos lineups do Top Shot; quem o leva numa linha por baixo do nome (o nome já não fica cortado)
+    const rows = list.map(([id, ps]) => '<li' + (myLu.has(id) ? ' class="lu-mine"' : '') + '><button class="row lu-pl" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + useFace(id, day.date, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(id)) + '</span> <span class="ps lu-team">' + esc(((S.players.get(String(canon(id))) || {}).team) || '') + '</span></div>' +
+      '<span class="lu-who">' + ps.map(p => '<span class="lu-av' + (p.lk.has(id) ? ' lk' : '') + '" title="' + esc(p.key === me ? 'You' : p.name) + (p.lk.has(id) ? ' (locked)' : '') + '">' + avatar(p.key, p.name) + (p.lk.has(id) ? '<i>' + icoLock + '</i>' : '') + '</span>').join('') + '</span></div></span><b class="lu-n num">' + ps.length + '</b></button></li>').join('');
     return '<div class="card"><div class="list-head"><h2>Day ' + (day.idx + 1) + ' · ' + esc(objsText(day)) + '</h2><span class="small muted">' + dWeek(day.date) + ', ' + dShort(day.date) + '</span></div>' + (rows ? '<ul class="list">' + rows + '</ul>' : '<div class="row small muted">Nobody has a lineup for this day.</div>') + '</div>';
   });
   const pv = S.luView === 'pessoa';
   return '<div class="seg pl-seg lu-seg" role="group" aria-label="How to view lineups">' + [['jogador', 'By player'], ['pessoa', 'By person']].map(([k, l]) => '<button type="button" data-action="lu-view" data-v="' + k + '" aria-pressed="' + ((k === 'pessoa') === pv) + '">' + l + '</button>').join('') + '</div>' +
-    '<div class="sec-head"><span class="small muted">' + (pv ? 'Each person’s lineup · <span class="lp-ring" aria-hidden="true"></span> also in yours' : 'Who takes each player · <span class="lu-mine-key">highlighted</span>: in your lineup') + ' · ' + icoLock + ' locked</span>' + helpBtn('lineups') + '</div>' +
+    '<div class="sec-head"><span class="small muted">' + (pv ? 'Each person’s lineup · <span class="lp-ring" aria-hidden="true"></span> also in yours' : 'Who takes each player · <span class="lu-mine-key">highlighted</span>: in your lineup') + ' · ' + icoLock + ' locked' + (!pv && useAt() ? ' · % on the face: Top Shot lineups, read ' + esc(ago(useAt())) : '') + '</span>' + helpBtn('lineups') + '</div>' +
     (shared.length ? '' : '<div class="note info">Nobody in the group has shared their plan yet.</div>') + cards.join('') +
     (hidden.length ? '<p class="small muted" style="margin:0 4px">No shared plan: ' + hidden.map(m => esc(groupName(m.user_id))).join(', ') + '.</p>' : '');
 }
