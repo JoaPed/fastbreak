@@ -493,6 +493,9 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   const ev = FB.histEval(M, best.slice(0, 5), 2000);
   const expOf = r => r.ids.reduce((t, id) => t + M.rows.find(x => x.id === id).exp, 0);
   ok('historic: simulação dá probabilidades e média perto do esperado (pontos calibrados, abaixo do mu)', ev.every(r => r.p40 >= r.p10 && r.p10 >= r.p1 && Math.abs(r.mean - expOf(r)) < 4 && expOf(r) < r.ev), ev.map(r => [r.mean, expOf(r), r.ev, r.p40]));
+  // (17 dez) desde a Run 3 só os 20 primeiros têm prémio: a hipótese é de ficar nos 20 (não nos 40)
+  const e20 = FB.histEval(Object.assign({}, M, { bands: [[1, 1, 2500], [2, 2, 2000], [3, 3, 1500], [4, 5, 1000], [6, 10, 500], [11, 20, 300]] }), best.slice(0, 5), 2000);
+  ok('historic: com prémios até ao 20.º a hipótese é de top 20', e20.every((r, i) => r.paidN === 20 && r.p40 <= ev[i].p40 + 1e-9 && r.p40 >= r.p10) && ev[0].paidN === 40, e20.map(r => [r.paidN, r.p40]));
   const sp = FB.histSpread(best, 6, 2);
   ok('historic: grupo com equipas diferentes (a 1.ª é a melhor, cada uma troca ≥ 2 lendas face às anteriores)', sp.length === 6 && sp[0] === best[0] && sp.every((p, i) => sp.slice(0, i).every(o => p.ids.filter(id => !o.ids.includes(id)).length >= 2)), sp.map(p => p.ids));
   ok('historic: grupo maior do que as equipas possíveis aceita trocar menos', FB.histSpread(best.slice(0, 4), 4, 5).length === 4);

@@ -1766,17 +1766,19 @@
     const idx = new Map(M.rows.map((x, i) => [x.id, i])), P = M.rows.length, D = M.dayIds.length;
     const S = new Float64Array(N * P);
     for (let n = 0; n < N; n++) { const d = D ? M.dayIds[Math.floor(rnd() * D)] : null; for (let i = 0; i < P; i++) { const x = M.rows[i], r = d != null ? x.res[d] : undefined; S[n * P + i] = (x.exp != null ? x.exp : x.mu) + (r != null ? r : gauss() * M.sw); } }
-    const cuts = M.cuts, pay = new Float64Array(42);
-    (M.bands || [[1, 1, 4000], [2, 2, 3000], [3, 3, 2000], [4, 4, 1500], [5, 5, 1000], [6, 10, 500], [11, 20, 300], [21, 40, 100]]).forEach(([lo, hi, amt]) => { for (let r = lo; r <= Math.min(hi, 40); r++) pay[r] = +amt; });
+    const cuts = M.cuts, pay = new Float64Array(42), bands = M.bands || [[1, 1, 4000], [2, 2, 3000], [3, 3, 2000], [4, 4, 1500], [5, 5, 1000], [6, 10, 500], [11, 20, 300], [21, 40, 100]];
+    bands.forEach(([lo, hi, amt]) => { for (let r = lo; r <= Math.min(hi, 40); r++) pay[r] = +amt; });
+    // (17 dez) a hipótese é de ficar nos lugares com prémio (desde a Run 3 são os 20 primeiros, antes 40); o nome p40 fica
+    const paidN = Math.min(40, Math.max(...bands.map(b => +b[1] || 0))) || 40;
     return lineups.map(L => {
       const ii = L.ids.map(id => idx.get(id)); let t = 0, t2 = 0, p1 = 0, p10 = 0, p40 = 0, prize = 0; const hit = new Uint8Array(N);
       for (let n = 0; n < N; n++) {
         let sc = 0; for (const i of ii) sc += S[n * P + i];
         t += sc; t2 += sc * sc;
-        if (cuts.length) { let rank = 1; while (rank <= cuts.length && cuts[rank - 1] > sc) rank++; if (rank === 1) p1++; if (rank <= 10) p10++; if (rank <= 40 && rank <= cuts.length) { p40++; prize += pay[rank]; hit[n] = 1; } }
+        if (cuts.length) { let rank = 1; while (rank <= cuts.length && cuts[rank - 1] > sc) rank++; if (rank === 1) p1++; if (rank <= 10) p10++; if (rank <= paidN && rank <= cuts.length) { p40++; prize += pay[rank]; hit[n] = 1; } }
       }
       const m = t / N;
-      return Object.assign({}, L, { mean: m, sd: Math.sqrt(Math.max(0, t2 / N - m * m)), p1: p1 / N, p10: p10 / N, p40: p40 / N, prize: prize / N, hit });
+      return Object.assign({}, L, { mean: m, sd: Math.sqrt(Math.max(0, t2 / N - m * m)), p1: p1 / N, p10: p10 / N, p40: p40 / N, paidN, prize: prize / N, hit });
     });
   }
   // equipas para o grupo todo: a 1.ª é a de mais pontos esperados e cada uma a seguir troca pelo menos minDiff lendas
