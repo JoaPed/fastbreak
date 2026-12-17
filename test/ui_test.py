@@ -1029,6 +1029,7 @@ with sync_playwright() as pw:
         pg.locator('#tab-hoje .basis-day button[data-action="player"]').first.click(); pg.wait_for_timeout(300)
     pg.click('#sheetPanel button[data-action="ptab"][data-v="porque"]'); pg.wait_for_timeout(200)
     print('E ficha (em que se baseia):', pg.locator('#sheetPanel .basis').inner_text().replace('\n', ' | ')[:700])
+    print('E odds com a hora da leitura:', '· ok' if re.search(r'Odds de [^|]*lidas (há|agora)', pg.locator('#sheetPanel .basis').inner_text()) else '· ERRO')  # (17 dez)
     pg.screenshot(path=str(shots / 'ficha-baseia.png'), full_page=True)
     pg.click('#sheetPanel button[data-action="close-sheet"]')
     pg.click('#tab-hoje button[data-action="sub"][data-sub="comparar"]'); pg.wait_for_timeout(300); 

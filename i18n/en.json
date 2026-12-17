@@ -4147,5 +4147,7 @@
  "\" tabindex=\"0\" role=\"button\" aria-label=\"Ficha do jogo de ": "\" tabindex=\"0\" role=\"button\" aria-label=\"Box score of the game on ",
  "<h3>Estatísticas do jogo</h3><div id=\"gbProg\" class=\"small muted\">A procurar o jogo…</div>": "<h3>Game stats</h3><div id=\"gbProg\" class=\"small muted\">Looking for the game…</div>",
  "<div class=\"note\">Não encontrei este jogo na ESPN.</div>": "<div class=\"note\">Couldn't find this game on ESPN.</div>",
- "PF": null
+ "PF": null,
+ ", lidas ": ", read ",
+ " (lidas ": " (read "
 }

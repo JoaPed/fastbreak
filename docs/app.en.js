@@ -500,12 +500,14 @@ function injuryBlock(id, j, date) {
 }
 // ---------- em que se baseia cada valor ----------
 const formName = () => (FORM_LEVELS.find(x => x[0] === formLevel) || ['1', 'Normal'])[1];
+// (17 dez) quando foram lidas as odds deste dia (como no relatório de lesões)
+const oddsAgo = md => { const at = ((S.odds || {})[((md || {}).day || {}).date] || {}).updated_at; return at ? ago(at) : ''; };
 function partBasis(p, part, md, id, opp) {
   const u = esc((STATS[part.stat] || {}).short || part.stat);
   const raw = (md.oddsDay || {})[id] || {};
   if (part.src === 'odds') {
     const o = raw[part.stat] || {};
-    return '<b>Odds</b> for ' + u + ': line ' + f1(+o.line) + ' · over odds <b class="num">' + esc(fmtOdd(o.over)) + '</b> / under <b class="num">' + esc(fmtOdd(o.under)) + '</b>' + (o.books ? ' (consensus of ' + o.books + ' bookmaker' + (o.books > 1 ? 's' : '') + ')' : '') + ' → ' + pct(FB.devig(o.over, o.under)) + ' to go over the line, without the bookmaker margin → average <b class="num">' + f1(part.mu) + '</b>. The odds already account for form, opponent and minutes.';
+    return '<b>Odds</b> for ' + u + ': line ' + f1(+o.line) + ' · over odds <b class="num">' + esc(fmtOdd(o.over)) + '</b> / under <b class="num">' + esc(fmtOdd(o.under)) + '</b>' + (o.books ? ' (consensus of ' + o.books + ' bookmaker' + (o.books > 1 ? 's' : '') + (oddsAgo(md) ? ', read ' + esc(oddsAgo(md)) : '') + ')' : oddsAgo(md) ? ' (read ' + esc(oddsAgo(md)) + ')' : '') + ' → ' + pct(FB.devig(o.over, o.under)) + ' to go over the line, without the bookmaker margin → average <b class="num">' + f1(part.mu) + '</b>. The odds already account for form, opponent and minutes.';
   }
   if (part.src === 'proxy') {
     const o = raw[part.via] || {}, vs = esc((STATS[part.via] || {}).short || part.via), a = FB.avgOf(p, part.stat, true), aq = FB.avgOf(p, part.via, true);
