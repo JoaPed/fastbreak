@@ -3058,9 +3058,11 @@ function histDataArch(H) {
 }
 // as contas do grupo (a principal e os smurfs de cada um), sempre pela mesma ordem; cada uma joga uma equipa diferente
 // e a ordem roda um lugar por dia (a melhor equipa não fica sempre para o mesmo). mine[k] = a equipa da minha conta k
+// (17 dez) quem já não usa a app fica fora da rotação do Historic (continua nas classificações). Pelo nome no Top Shot
+const HIST_FORA = ['topxota'];
 function hGroupSlots(dayId) {
   const me = S.session && S.session.user.id, G = S.group || {}, all = [];
-  (G.profiles || []).filter(p => (G.members || []).some(m => m.user_id === p.user_id)).sort((a, b) => String(a.user_id).localeCompare(String(b.user_id)))
+  (G.profiles || []).filter(p => (G.members || []).some(m => m.user_id === p.user_id) && (p.user_id === me || !HIST_FORA.includes(String(p.topshot_username || '').toLowerCase()))).sort((a, b) => String(a.user_id).localeCompare(String(b.user_id)))
     .forEach(p => { all.push(p.user_id + ':main'); (Array.isArray(p.smurfs) ? p.smurfs : []).forEach(x => { if (x && x.id) all.push(p.user_id + ':' + x.id); }); });
   const mineK = accounts().map(a => me + ':' + a.id); mineK.forEach(k => { if (!all.includes(k)) all.push(k); });
   const n = all.length, sh = (+histDayNo(dayId) || 0) % n;

@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-17
+- **João** — Historic: o Topxota (já não usa a app) sai da rotação das equipas do grupo; continua nas classificações.
 - **João** — Site em inglês: «days» aparecia como «dias» em várias frases (ex.: «Quem seguiu a sugestão»).
 - **João** — Historic: a hipótese mostrada é a de ficar nos prémios (top 20 desde a Run 3), não top 40. Leitor v57: lê o lineup de cada conta mesmo com muitos empates (antes ficava «lineup por ler»); é preciso atualizar o userscript.
 ## 2026-12-16

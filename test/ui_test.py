@@ -1985,6 +1985,8 @@ with sync_playwright() as pw:
     HISTJ = (root / 'test' / 'fixtures' / 'historic.json').read_text()
     dbo = seeded(); To = dbo['tables']; To['runs'][0]['fictitious'] = False
     To['members'].append({'user_id': 'u-eu', 'role': 'admin'}); To['profiles'].append({'user_id': 'u-eu', 'display_name': 'João', 'topshot_username': 'gandapanasco', 'smurfs': [{'id': 's1', 'topshot_username': 'terose'}]})
+    # (17 dez) o Topxota já não usa a app: fora da rotação do Historic (o grupo continua «de 3»)
+    To['members'].append({'user_id': 'u-tx', 'role': 'member'}); To['profiles'].append({'user_id': 'u-tx', 'display_name': 'Tx', 'topshot_username': 'Topxota'})
     To['user_runs'] = [{'user_id': 'u-eu', 'run_id': 'run-1', 'roster': {pid: {'uses': 2, 'status': 'ok'} for pid in list(roster['players'])[:16]}, 'plan': {}, 'updated_at': '2026-10-15T10:00:00Z'}]
     To['chain_results'] = []; To['injuries'] = []
     pg = new_page(b, dbo)
