@@ -2847,7 +2847,28 @@
    "else { const why = outs.map(id => holdWhy(a.id, md, id)); holdLog(a.id, date, Object.assign({ k: 'out', why }, base)); if (why.some(w => w === 'fora' || w === '": false
   }
  },
- "dias": null,
+ "dias": {
+  "en": "days",
+  "at": {
+   "run: () => [['premios', 'Prémios'], ['dias', 'Dias']].concat(S.multi ? [['contas', 'Contas']] : []).concat([['analise', 'Análise'], ['historico', 'Histórico']])": false,
+   "if (info.back) steps.push('<b>Regresso</b>: não jogou o último jogo da equipa (parado há ' + plural(info.back.gap, 'dia', 'dias') + ' a contar desse jogo). Quem": true,
+   "timed('dias', q(sb.from('run_days').select('*').eq('run_id', runId).order('date'))),": false,
+   "if (d && d.prorun && Array.isArray(d.prorun.days)) { S.proRunMine = d.prorun; S.proMemo = null; try { localStorage.setItem('fb-prorun', JSON.stringify(d.prorun)": true,
+   "S.ranksMine = d; try { localStorage.setItem('fb-ranks', JSON.stringify(d)); } catch (e) {} setTimeout(() => toast('Lugares atualizados: ' + d.accs.filter(x => x": true,
+   "rows.push('<li class=\"row\"><span class=\"who\"><div style=\"min-width:0\"><div class=\"pn\"><span class=\"nm\">' + esc(a.nm) + '</span></div><div class=\"ps\">' + (tot ? ": true,
+   "const why = X.nDays && !X.rows.some(a => a.top || a.prize) ? '<div class=\"note info h-buy-why\">Nenhum desconto mudava o teu prémio' + (X.nIn ? ': em ' + plural(": true,
+   "return '<li class=\"row hb-opt\"><span class=\"pill\">' + tn + ' · −' + pc + '%</span><span class=\"hb-t\">+' + f1(a.g / a.n) + ' pts em ' + plural(a.n, 'dia', 'dias'": true,
+   "return '<li class=\"row hb-opt\"><span class=\"hb-who\"><b>' + esc(X.names.get(x.id) || nameOfLegend(H, x.id)) + '</b><span class=\"pill\">' + tn + ' · −' + pc + '%</": true,
+   "if (!nextDay()) html.push('<div class=\"note info run-end\">Run terminada: ' + plural(r.wins, 'vitória', 'vitórias') + ' em ' + plural(r.playedCount, 'dia', 'dias": true,
+   "return '<div class=\"card\"><div class=\"list-head\"><h2>Dias ' + helpBtn('dias') + '</h2><span class=\"small muted\">' + recordTxt(r.wins, r.losses) + '</span></div>": false,
+   "'<div class=\"me-grid\">' + tile('Dias', 'run', 'dias', S.days.length ? done + ' de ' + S.days.length + ' jogados' : '') + (S.multi ? tile('Contas', 'run', 'conta": false,
+   "if (buckets.length > 1) html.push('<div class=\"card\"><div class=\"list-head\"><h2>A previsão acerta?</h2><span class=\"small muted\">dias agrupados pela vitória pre": true,
+   "if (top.length) html.push('<div class=\"card\"><div class=\"list-head\"><h2>Os jogadores que mais usaste</h2><span class=\"small muted\">dias ganhos com ele</span></d": true,
+   "'<ul class=\"list\">' + rows + (B.changes.length > 5 ? '<li class=\"row small muted\" style=\"display:block\">e mais ' + plural(B.changes.length - 5, 'dia', 'dias') +": true,
+   "return '<div class=\"card\"><div class=\"list-head\"><h2>' + esc(P.name) + '</h2><span class=\"small muted\">' + dShort(P.start) + ' – ' + dShort(P.end) + ' · ' + plu": true,
+   "(ch.length > 6 ? '<li class=\"row small muted\" style=\"display:block\">e mais ' + plural(ch.length - 6, 'dia', 'dias') + '</li>' : '') + '</ul></div>';": true
+  }
+ },
  "dia": {
   "en": "day",
   "at": {
