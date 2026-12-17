@@ -3147,6 +3147,8 @@ function hSugShare() {
 }
 // quem seguiu a sugestão (as 5 lendas) num dia do Historic que acabou: cada conta do grupo com o lineup que o leitor
 // trouxe e a sugestão que a app lhe mostrou (guardada no resumo de cada um); e quantos dias seguiu nesta run
+// (17 dez) o João pediu para tirar o cartão: ele próprio vai estando atento. As sugestões continuam guardadas (share.hsug)
+const HIST_FOLLOW = false;
 function histFollowHtml(H, day) {
   const me = S.session.user.id, G = S.group || {}, rows = [];
   const sugOf = uid => uid === me ? hSugShare() : (((G.summaries || []).filter(x => x.user_id === uid && x.share && x.share.hsug).sort((p, q) => String(q.updated_at || '').localeCompare(String(p.updated_at || '')))[0] || {}).share || {}).hsug || null;
@@ -3203,7 +3205,7 @@ function histPastHtml(H, day) {
   const idealCard = ideal ? '<div class="card"><div class="list-head"><h2>A melhor equipa possível</h2><span class="small muted"><b class="num">' + f1(ideal.ev) + ' pts</b> · ' + f0(ideal.cost) + ' RP</span></div><ul class="list">' + ideal.ids.map(id => line(id)).join('') + '</ul></div>' : '';
   const best = [...pts.values()].sort((a, b) => b.v - a.v).slice(0, 10);
   const bestCard = '<div class="card"><div class="list-head"><h2>As lendas que mais fizeram</h2></div><ul class="list">' + best.map(x => line(x.id)).join('') + '</ul></div>';
-  return accBar + hero + sugCard + (S.role === 'admin' ? histFollowHtml(H, day) : '') + idealCard + bestCard; // só o admin (o João pergunta ao Claude)
+  return accBar + hero + sugCard + (HIST_FOLLOW && S.role === 'admin' ? histFollowHtml(H, day) : '') + idealCard + bestCard; // só o admin (o João pergunta ao Claude)
 }
 // Historic: vale a pena comprar a carta de uma lenda? Ter a carta dá desconto no custo da lenda (Common 5%, Rare 10%,
 // Legendary 15%, Ultimate 20%) em todos os dias em que joga. Pelos dias já jogados (conta principal): com as médias das
