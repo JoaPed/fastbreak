@@ -1711,3 +1711,7 @@ body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
 
 /* (15 dez) mais espaço entre os usos e a primeira coluna da tabela */
 .hm-grid .mx-name { padding-right: 10px; }
+
+/* (17 dez) % dos lineups do Top Shot num selo por baixo da cara */
+.face-use { position: relative; flex: none; display: inline-grid; }
+.face-use .use-pct { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); min-width: 30px; padding: 0 4px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -13,6 +13,10 @@ if (process.argv[2] === 'public') {
     const s = await go('GameEngineService/SearchContests', { product: 'nba', runId: run.id });
     const c = ((s && s.contests) || [])[1];
     if (c) await go('GameEngineService/GetContest', { contestId: c.id });
+    // (17 dez) os mais usados («Most Used Players») sem sessão? O dia que fecha a seguir e o anterior
+    const cs = ((s && s.contests) || []).filter(x => x.locksAt).sort((x, y) => String(x.locksAt).localeCompare(String(y.locksAt)));
+    const nx = cs.findIndex(x => Date.parse(x.locksAt) > Date.now());
+    for (const x of [cs[nx], cs[nx > 0 ? nx - 1 : cs.length - 1]].filter(Boolean)) await go('GameEngineService/GetContestStats', { contestId: x.id });
     await go('LeaderboardService/GetLeaderboardPage', { leaderboardId: run.leaderboardId || 'run:' + run.id, limit: 1, offset: 0 });
     await go('LeaderboardService/GetSubjectRank', { leaderboardId: run.leaderboardId || 'run:' + run.id, subjectId: '0000000000000000' });
   }

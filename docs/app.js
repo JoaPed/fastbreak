@@ -633,6 +633,12 @@ let HEADS = { at: 0, m: {} };
 try { const h = JSON.parse(localStorage.getItem('fb-heads') || 'null'); if (h && h.m) HEADS = h; } catch (e) {}
 const headWant = new Set(); let headTimer = null, headBusy = false;
 function espnIdOf(id) { const c = S.players.get(String(canon(id))) || {}; return (c.avg && c.avg.espn) || HEADS.m[norm(nameOf(id))] || null; }
+// a cara com a % dos lineups do dia que o levam no Top Shot (os mais usados), num selo em baixo
+function useFace(id, date) {
+  const uz = useOf(date, id);
+  if (uz == null) return face(id);
+  return '<span class="face-use">' + face(id) + '<span class="use-pct" title="No Top Shot, a % dos lineups deste dia que o levam">' + (uz >= 1 ? Math.round(uz) : uz > 0 ? '<1' : '0') + '%</span></span>';
+}
 function face(id, cls) {
   const e = espnIdOf(id), t = pTeam(id);
   if (!e && t && Date.now() - (HEADS.at || 0) > 864e5) { headWant.add(t); clearTimeout(headTimer); headTimer = setTimeout(loadHeads, 400); }
@@ -3582,7 +3588,6 @@ function renderJornada(el) {
     // Moment que ainda está noutra conta: tem de ser mandado antes deste jogo
     const tr = S.multi && (S.profile || {}).collection ? S.multi.transfers.find(x => x.id === id && x.to === S.acc && x.before <= nd.date) : null;
     if (tr) ps = '<span class="pill prov">Mandar de ' + esc(accLabel(tr.from)) + '</span> ' + ps;
-    { const uz = useOf(nd.date, id); if (uz != null) ps += ' · <span class="use-pct" title="No Top Shot, a % dos lineups deste dia que o levam">' + (uz >= 1 ? Math.round(uz) : uz > 0 ? '<1' : '0') + '% dos lineups</span>'; }
     if (!live && !S.gOdds[nd.date]) loadGameOdds(nd.date);
     // com a probabilidade de jogar que o plano usa (Provável 90%, Pouco provável 25%…)
     const ppct = k => (STATUS[k] && STATUS[k].play > 0 && STATUS[k].play < 1 ? ' ' + Math.round(STATUS[k].play * 100) + '%' : '');
@@ -3596,7 +3601,7 @@ function renderJornada(el) {
       rl = bz ? '' : '<div class="risk-sub">se não jogar: ' + (sb ? '<b>' + esc(lastName(sb.id)) + '</b> (hoje ' + pct(sb.P) + ')' : 'não há troca depois do jogo dele') + '</div>'; }
     // ao vivo, com o jogo já começado: tocar abre as estatísticas do jogo
     const gid = live && /^(jogo\??|fim)$/.test(info.liveState || '') ? ((FB.gameOf(nd, p.team) || [])[3] || '') : '';
-    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + face(id) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
+    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + useFace(id, nd.date) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
   }).join('');
   const allFinal = live && d.live.submitted.length && d.live.submitted.every(id => ((lp[id] || {}).state) === 'fim');
   // antes dos jogos: Mudar (fixar, tirar e pôr jogadores um a um, com o que muda face à sugestão)

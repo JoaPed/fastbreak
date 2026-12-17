@@ -1231,7 +1231,7 @@ with sync_playwright() as pw:
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
     ux_ = pg.locator('#tab-hoje .use-pct').all_inner_texts()
-    print('G mais usados (% dos lineups):', len(ux_), ux_[:2], '· ok' if ux_ and all(re.match(r'^(84|3)% dos lineups$', x) for x in ux_) else '· ERRO')
+    print('G mais usados (% dos lineups):', len(ux_), ux_[:2], '· ok' if ux_ and all(re.match(r'^(84|3)%$', x) for x in ux_) else '· ERRO')
     print('G previsões guardadas:', store(pg, 'Object.keys(__FAKE_DB.tables.user_runs[0].plan.proj).sort()'), '· reais de ontem:', store(pg, '__FAKE_DB.tables.user_runs[0].plan.proj["' + d1 + '"].act'))
     snap = pg.evaluate('JSON.stringify(Object.entries(__FAKE_DB.tables.user_runs[0].plan.proj).filter(([d]) => d > "' + d1 + '").map(([d, x]) => [d, x.P, x.lineup.length, Object.keys(x.pl).length, x.o])[0])')
     print('G previsão do dia 2:', snap)
