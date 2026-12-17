@@ -634,10 +634,10 @@ try { const h = JSON.parse(localStorage.getItem('fb-heads') || 'null'); if (h &&
 const headWant = new Set(); let headTimer = null, headBusy = false;
 function espnIdOf(id) { const c = S.players.get(String(canon(id))) || {}; return (c.avg && c.avg.espn) || HEADS.m[norm(nameOf(id))] || null; }
 // a cara com a % dos lineups do dia que o levam no Top Shot (os mais usados), num selo em baixo
-function useFace(id, date) {
+function useFace(id, date, cls) {
   const uz = useOf(date, id);
-  if (uz == null) return face(id);
-  return '<span class="face-use">' + face(id) + '<span class="use-pct" title="No Top Shot, a % dos lineups deste dia que o levam">' + (uz >= 1 ? Math.round(uz) : uz > 0 ? '<1' : '0') + '%</span></span>';
+  if (uz == null) return face(id, cls);
+  return '<span class="face-use">' + face(id, cls) + '<span class="use-pct" title="No Top Shot, a % dos lineups deste dia que o levam">' + (uz >= 1 ? Math.round(uz) : uz > 0 ? '<1' : '0') + '%</span></span>';
 }
 function face(id, cls) {
   const e = espnIdOf(id), t = pTeam(id);
@@ -3601,7 +3601,7 @@ function renderJornada(el) {
       rl = bz ? '' : '<div class="risk-sub">se não jogar: ' + (sb ? '<b>' + esc(lastName(sb.id)) + '</b> (hoje ' + pct(sb.P) + ')' : 'não há troca depois do jogo dele') + '</div>'; }
     // ao vivo, com o jogo já começado: tocar abre as estatísticas do jogo
     const gid = live && /^(jogo\??|fim)$/.test(info.liveState || '') ? ((FB.gameOf(nd, p.team) || [])[3] || '') : '';
-    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + useFace(id, nd.date) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
+    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + face(id) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
   }).join('');
   const allFinal = live && d.live.submitted.length && d.live.submitted.every(id => ((lp[id] || {}).state) === 'fim');
   // antes dos jogos: Mudar (fixar, tirar e pôr jogadores um a um, com o que muda face à sugestão)
@@ -5948,8 +5948,10 @@ function lineupsHtml() {
   const r = mainResult(), me = S.session.user.id;
   if (!r || !r.model.days.length) return '<div class="note info">' + (S.runId ? 'A run já terminou.' : 'Ainda não há runs.') + '</div>';
   const mineIds = new Set(Object.keys(S.mine.roster || {}));
-  const others = S.group.summaries.filter(s => s.user_id !== me && S.group.members.some(m => m.user_id === s.user_id));
-  const shared = others.filter(sharing), hidden = S.group.members.filter(m => m.user_id !== me && !shared.some(s => s.user_id === m.user_id));
+  // (17 dez) quem já não usa a app (HIST_FORA) também sai daqui: o plano partilhado dele já não conta
+  const foraApp = uid => HIST_FORA.includes(String(((S.group.profiles || []).find(p => p.user_id === uid) || {}).topshot_username || '').toLowerCase());
+  const others = S.group.summaries.filter(s => s.user_id !== me && S.group.members.some(m => m.user_id === s.user_id) && !foraApp(s.user_id));
+  const shared = others.filter(sharing), hidden = S.group.members.filter(m => m.user_id !== me && !foraApp(m.user_id) && !shared.some(s => s.user_id === m.user_id));
   const myV = view();
   const cards = r.model.days.filter(md => md.objs.length).slice(0, 6).map(md => {
     const day = md.day, mine = ((myV.days.find(d => d.date === day.date) || {}).lineup) || [];
@@ -5979,9 +5981,9 @@ function lineupsHtml() {
           '<div class="lp-pls">' + (p.ids.length ? p.ids.map(pl).join('') : '<span class="small muted">sem jogadores</span>') + '</div></li>'; };
       return '<div class="card"><div class="list-head"><h2>Dia ' + (day.idx + 1) + ' · ' + esc(objsText(day)) + '</h2><span class="small muted">' + dWeek(day.date) + ', ' + dShort(day.date) + '</span></div><ul class="list">' + people.map(prow).join('') + '</ul></div>';
     }
-    const rows = list.map(([id, ps]) => '<li' + (myLu.has(id) ? ' class="lu-mine"' : '') + '><button class="row lu-pl" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + face(id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(id)) + '</span></div>' +
-      '<div class="ps">' + esc(((S.players.get(String(canon(id))) || {}).team) || '') + '</div></div></span>' +
-      '<span class="lu-who">' + ps.map(p => '<span class="lu-av' + (p.lk.has(id) ? ' lk' : '') + '" title="' + esc(p.key === me ? 'Tu' : p.name) + (p.lk.has(id) ? ' (fixado)' : '') + '">' + avatar(p.key, p.name) + (p.lk.has(id) ? '<i>' + icoLock + '</i>' : '') + '</span>').join('') + '</span><b class="lu-n num">' + ps.length + '</b></button></li>').join('');
+    // (17 dez) a cara com a % dos lineups do Top Shot; quem o leva numa linha por baixo do nome (o nome já não fica cortado)
+    const rows = list.map(([id, ps]) => '<li' + (myLu.has(id) ? ' class="lu-mine"' : '') + '><button class="row lu-pl" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + useFace(id, day.date, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(id)) + '</span> <span class="ps lu-team">' + esc(((S.players.get(String(canon(id))) || {}).team) || '') + '</span></div>' +
+      '<span class="lu-who">' + ps.map(p => '<span class="lu-av' + (p.lk.has(id) ? ' lk' : '') + '" title="' + esc(p.key === me ? 'Tu' : p.name) + (p.lk.has(id) ? ' (fixado)' : '') + '">' + avatar(p.key, p.name) + (p.lk.has(id) ? '<i>' + icoLock + '</i>' : '') + '</span>').join('') + '</span></div></span><b class="lu-n num">' + ps.length + '</b></button></li>').join('');
     return '<div class="card"><div class="list-head"><h2>Dia ' + (day.idx + 1) + ' · ' + esc(objsText(day)) + '</h2><span class="small muted">' + dWeek(day.date) + ', ' + dShort(day.date) + '</span></div>' + (rows ? '<ul class="list">' + rows + '</ul>' : '<div class="row small muted">Ninguém tem lineup para este dia.</div>') + '</div>';
   });
   const pv = S.luView === 'pessoa';
