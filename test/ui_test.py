@@ -2182,14 +2182,8 @@ with sync_playwright() as pw:
     print('O2 volta ao Classic:', pg.locator('#tab-grupo .card h2').first.inner_text().strip())
     pg.click('#t-hoje'); pg.wait_for_timeout(800)
     pg.click('#tab-hoje .day-strip button[data-action="h-day"][data-id="' + dq['id'] + '"]'); pg.wait_for_timeout(800)
-    fw = [' '.join(t.split()) for t in pg.locator('#tab-hoje .h-follow li').all_inner_texts()]
-    print('O2 quem seguiu:', fw, '· ok' if len(fw) == 3 and fw[0].startswith('gandapanasco') and fw[0].endswith('4 de 5') and 'lineup por ler' in fw[1] and fw[2].endswith('seguiu') and 'as 5 em 1 de 1 dia' in fw[2] else '· ERRO')
-    if os.environ.get('FB_SHOTS_COL'):
-        for th in ['light', 'dark']:
-            pg.emulate_media(color_scheme=th); pg.wait_for_timeout(300)
-            c_ = pg.locator('#tab-hoje .card:has(.h-follow)'); c_.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
-            c_.screenshot(path=os.environ['FB_SHOTS_COL'] + '/seguiu-' + th + '.png')
-        pg.emulate_media(color_scheme='light')
+    # (17 dez) o cartão «Quem seguiu a sugestão» saiu (o João pediu); as sugestões continuam a ser guardadas
+    print('O2 sem «Quem seguiu»:', pg.locator('#tab-hoje .h-follow').count(), '· ok' if pg.locator('#tab-hoje .h-follow').count() == 0 else '· ERRO')
     pg.close()
     # O4: Classificação por runs: com a Run 2 a decorrer, o botão da Run 1 mostra o lugar final de cada conta e o
     # dinheiro ganho (prémio da run + prémios dos dias); no Historic, os dias da Run 1
