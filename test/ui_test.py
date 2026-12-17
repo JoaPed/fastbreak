@@ -65,6 +65,9 @@ def go_sub(pg, tab, sub):  # o botão do perfil abre a página "Tu"; cada linha 
     pg.click('#meBtn'); pg.wait_for_timeout(300); pg.click('#tab-me button[data-action="goto"][data-tab="' + tab + '"][data-sub="' + sub + '"]'); pg.wait_for_timeout(200)
 def go_run(pg, sub='premios'):
     go_sub(pg, 'run', sub)
+def tsn(n):  # o nome como o leitor o manda (sem acentos, minúsculas, sem hífen)
+    import unicodedata
+    return ' '.join(re.sub(r"[.'’`]", '', unicodedata.normalize('NFD', n).encode('ascii', 'ignore').decode().lower()).replace('-', ' ').split())
 def plview(pg, mode):  # (15 dez) Plantel: Tabela e o interruptor «Resultados» (feito = tabela com resultados)
     pg.click('#plView button[data-v="valor"]'); pg.wait_for_timeout(300)
     if pg.locator('#plRes').count() and (pg.locator('#plRes').get_attribute('aria-checked') == 'true') != (mode == 'feito'): pg.click('#plRes'); pg.wait_for_timeout(300)
@@ -1220,11 +1223,15 @@ with sync_playwright() as pw:
     dates = [d['date'] for d in run['days']]
     T['summaries'][0]['share'] = {'roster': {'jjohnson': [2, 2, 1], 'gobert': [2, 2, 1], 'mobley': [1, 1, 1], 'curry': [3, 3, 1]},
         'use': {'jjohnson': [dates[7]], 'gobert': [dates[1], dates[8]], 'mobley': [dates[1]]},
-        'lineups': {dates[1]: ['gobert', 'mobley', 'curry', 'jokic', 'sabonis'], dates[2]: ['curry', 'jokic']}}
+        'lineups': {dates[1]: ['gobert', 'mobley', 'curry', 'jokic', 'sabonis'], dates[2]: ['curry', 'jokic']},
+        # (17 dez) os mais usados do Top Shot, lidos pelo Rui (pelo nome, como vêm do leitor)
+        'tsuse': {'at': '2026-10-21T14:00:00Z', 'days': [{'date': d_, 'n': 1722, 'p': {tsn(p_['name']): 84.2 if k_ == 0 else 3.1 for k_, p_ in enumerate(T['nba_players'])}} for d_ in dates]}}
     pg = new_page(b, db)
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
+    ux_ = pg.locator('#tab-hoje .use-pct').all_inner_texts()
+    print('G mais usados (% dos lineups):', len(ux_), ux_[:2], '· ok' if ux_ and all(re.match(r'^(84|3)% dos lineups$', x) for x in ux_) else '· ERRO')
     print('G previsões guardadas:', store(pg, 'Object.keys(__FAKE_DB.tables.user_runs[0].plan.proj).sort()'), '· reais de ontem:', store(pg, '__FAKE_DB.tables.user_runs[0].plan.proj["' + d1 + '"].act'))
     snap = pg.evaluate('JSON.stringify(Object.entries(__FAKE_DB.tables.user_runs[0].plan.proj).filter(([d]) => d > "' + d1 + '").map(([d, x]) => [d, x.P, x.lineup.length, Object.keys(x.pl).length, x.o])[0])')
     print('G previsão do dia 2:', snap)
@@ -1826,7 +1833,10 @@ with sync_playwright() as pw:
         H = {'access-control-allow-origin': '*'}
         if m == 'GameEngineService/ListActiveRuns': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'runs': []}))
         if m == 'LeaderboardService/GetSubjectRank': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'found': True, 'entry': {'rank': '7', 'displayScore': '9', 'tiebreakerScore': '1'}, 'totalCount': '3000'}))
-        if m == 'GameEngineService/SearchContests': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'contests': []}))
+        # (17 dez) o dia de hoje ainda aberto (fecha daqui a 2 h): os mais usados vêm de GetContestStats
+        if m == 'GameEngineService/SearchContests': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'contests': [] if bd.get('runId') != 'run-nba-classic-2026-10-20' else [{'id': 'contest-hoje', 'locksAt': (__import__('datetime').datetime.utcnow() + __import__('datetime').timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')}]}))
+        if m == 'PlayerService/GetAllPlayers': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'players': [{'id': '1629638', 'fullName': 'Nickeil Alexander-Walker'}] + [{'id': str(9000 + i), 'fullName': 'Jogador %d' % i} for i in range(220)]}))
+        if m == 'GameEngineService/GetContestStats': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'submissions': '1722', 'playerUsage': [{'playerId': '1629638', 'lineupCount': '1450', 'lineupPct': 84.20441347270615}, {'playerId': '204456', 'lineupCount': '1', 'lineupPct': 0.058}]}))
         return r.fulfill(status=200, content_type='application/json', headers=H, body='{}')
     pg = b.new_page(); pg.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)))
     pg.route('https://nbatopshot.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html><body>ts</body></html>'))
@@ -1839,6 +1849,8 @@ with sync_playwright() as pw:
     rback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))
     lbs = [bd.get('leaderboardId') for m, bd in rcalls if m == 'LeaderboardService/GetSubjectRank']
     print('T2 run acabada:', (rback.get('run') or {}).get('id'), rback.get('accs'), lbs, '· ok' if lbs == ['run:run-nba-classic-2026-10-20'] and rback['accs'][0]['rank'] == 7 else '· ERRO')
+    ub = ((rback.get('use') or {}).get('days') or [{}])[0]
+    print('T2 mais usados:', ub.get('n'), ub.get('p'), '· ok' if ub.get('n') == 1722 and ub.get('p') == {'nickeil alexander walker': 84.2} and ub.get('date') else '· ERRO')
     pg.close()
     # T2b: preços com a oferta mais alta (leitor v35): por jogador, [3 preços, 3 ofertas] da edição mais barata de cada
     # escalão; uma oferta que não seja abaixo do preço fica de fora
@@ -1863,7 +1875,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 57 e o mesmo código:', '· ok' if '// @version      57' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 58 e o mesmo código:', '· ok' if '// @version      58' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot

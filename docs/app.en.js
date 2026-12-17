@@ -1028,6 +1028,21 @@ function adoptMine() {
   if (sh.ed && sh.ed.at && sh.ed.p && (!S.edMine || !S.edMine.at || sh.ed.at > S.edMine.at)) { S.edMine = sh.ed; S.edIdx = null; try { localStorage.setItem('fb-ed', JSON.stringify(sh.ed)); } catch (e) {} }
   if (sh.hist && sh.hist.at && Array.isArray(sh.hist.days) && (!S.histMine || !S.histMine.at || sh.hist.at > S.histMine.at)) { S.histMine = sh.hist; try { localStorage.setItem('fb-hist', JSON.stringify(sh.hist)); } catch (e) {} }
   if (sh.ranks && sh.ranks.at && (!S.ranksMine || !S.ranksMine.at || sh.ranks.at > S.ranksMine.at)) { S.ranksMine = sh.ranks; try { localStorage.setItem('fb-ranks', JSON.stringify(sh.ranks)); } catch (e) {} }
+  if (sh.tsuse && sh.tsuse.at && (!S.useMine || !S.useMine.at || sh.tsuse.at > S.useMine.at)) { S.useMine = sh.tsuse; try { localStorage.setItem('fb-use', JSON.stringify(sh.tsuse)); } catch (e) {} }
+}
+// (no resumo partilhado vai em «tsuse»: «use» já é o dos dias de cada jogador no plano)
+// (17 dez) os mais usados no Top Shot («Most Used Players»): % dos lineups do dia com cada jogador. Lidos pelo leitor
+// (GetContestStats) ao ler os lugares; vale a leitura mais recente do grupo que tenha esse dia
+try { S.useMine = JSON.parse(localStorage.getItem('fb-use') || 'null'); } catch (e) { S.useMine = null; }
+function useOf(date, id) {
+  const docs = [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at && Array.isArray(u.days));
+  let best = null;
+  docs.forEach(u => { const d = u.days.find(x => x.date === date); if (d && (!best || u.at > best.at)) best = { at: u.at, d }; });
+  if (!best) return null;
+  // vêm pelo nome do Top Shot (como os lineups lidos): passa a id do site uma vez por leitura
+  if (!best.d._m || best.d._m.n !== S.players.size) { const m = new Map(); Object.entries(best.d.p || {}).forEach(([nm, v]) => { const pid = tsIdOf(nm); if (pid) m.set(pid, v); }); best.d._m = { n: S.players.size, m }; }
+  const v = best.d._m.m.get(id);
+  return v != null ? v : best.d.n > 0 ? 0 : null;
 }
 
 // ---------- lugares na run do Top Shot (script "FB lugares" na página do Fast Break, com a sessão de quem o corre) ----------
@@ -1078,6 +1093,7 @@ function takeRanksHash() {
     if (d && Array.isArray(d.miles) && d.miles.length && S.role === 'admin') { const run = curRun(), mw = d.miles.map(m => +m[0]), sw = ((run && run.prizes) || []).map(p => +p.wins);
       if (run && !run.fictitious && JSON.stringify(mw) !== JSON.stringify(sw) && d.run && /classic/.test(String(d.run.id || ''))) { setPrizes(runMilePrizes({ x: { miles: d.miles } }, run)); S.pickNote = (S.pickNote || '') + ' Run tiers: ' + mw.map(w => w + 'W').join(' · ') + '.'; } }
     if (d && !gotRanks) setTimeout(() => toast('Read on Top Shot.' + (S.pxNew != null ? ' Prices for ' + S.pxNew + ' players' + (S.pxMissN ? ' (' + S.pxMissN + ' not found)' : '') + '.' : '') + (S.edNew ? (S.edNew.err ? ' Cards: ' + S.edNew.err + '.' : ' Rarity and ASP of the cards of ' + S.edNew.n + ' players.') : '') + (S.pickNote || '')), 300);
+    if (d && d.use && Array.isArray(d.use.days) && d.use.days.length) { S.useMine = d.use; try { localStorage.setItem('fb-use', JSON.stringify(d.use)); } catch (e) {} }
     if (gotRanks) { const luN = (d.days || []).reduce((t, x) => t + Object.values(x.accs || {}).filter(a => a.lu && a.lu.length).length, 0), luD = (d.days || []).length; const old = groupRanks(); const sameRun = old && old.run && d.run && old.run.id === d.run.id; d.days = mergeRankDays((sameRun ? old.days : null) || [], d.days || []);
       // run acabada: o Top Shot já não dá os prémios da run; ficam os de antes (e vão no resumo publicado)
       if (sameRun && !(d.bands || []).length && (old.bands || []).length) { d.bands = old.bands; if (!d.qual) d.qual = old.qual || null; }
@@ -1518,7 +1534,7 @@ function publishSummary() {
     days, next_p: v.days[0] ? Math.round(v.days[0].P * 1000) / 1000 : null,
   };
   const share = shareDoc(), accs = accSummaries();
-  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.histPrev && S.histPrev.at && Date.now() - Date.parse(S.histPrev.at) < 40 * 864e5 ? { histPrev: S.histPrev } : {}, Object.keys(S.histRunsMine || {}).length ? { histRuns: S.histRunsMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
+  const sh = Object.assign({}, share || {}, Object.keys(accs).length ? { accs } : {}, S.proRunMine && S.proRunMine.at ? { prorun: S.proRunMine } : {}, S.proRanksMine && S.proRanksMine.at ? { proranks: S.proRanksMine } : {}, S.ranksMine && S.ranksMine.at ? { ranks: S.ranksMine } : {}, S.useMine && S.useMine.at ? { tsuse: S.useMine } : {}, (b => Object.keys(b).length ? { rbands: b } : {})(bandsAll()), S.pxMine && S.pxMine.at ? { px: S.pxMine } : {}, S.edMine && S.edMine.at ? { ed: Object.assign({ at: S.edMine.at, p: S.edMine.p, t: S.edMine.t }, S.edMine.mk ? { mk: S.edMine.mk } : {}) } : {}, S.picksMine && S.picksMine.at && Date.now() - Date.parse(S.picksMine.at) < 2 * 864e5 ? { picks: S.picksMine } : {}, S.histMine && S.histMine.at && Date.now() - Date.parse(S.histMine.at) < 3 * 864e5 ? { hist: S.histMine } : {}, S.histPrev && S.histPrev.at && Date.now() - Date.parse(S.histPrev.at) < 40 * 864e5 ? { histPrev: S.histPrev } : {}, Object.keys(S.histRunsMine || {}).length ? { histRuns: S.histRunsMine } : {}, S.proMine && S.proMine.at && Date.now() - Date.parse(S.proMine.at) < 3 * 864e5 ? { pro: S.proMine } : {});
   const hsg = hSugShare(); if (hsg) sh.hsug = hsg; // as sugestões do Historic (para ver quem as segue)
   if (!S.noShareCol) row.share = Object.keys(sh).length ? sh : null;
   const key = JSON.stringify(row);
@@ -3567,6 +3583,7 @@ function renderJornada(el) {
     // Moment que ainda está noutra conta: tem de ser mandado antes deste jogo
     const tr = S.multi && (S.profile || {}).collection ? S.multi.transfers.find(x => x.id === id && x.to === S.acc && x.before <= nd.date) : null;
     if (tr) ps = '<span class="pill prov">Send from ' + esc(accLabel(tr.from)) + '</span> ' + ps;
+    { const uz = useOf(nd.date, id); if (uz != null) ps += ' · <span class="use-pct" title="On Top Shot, the % of this day\'s lineups that include him">' + (uz >= 1 ? Math.round(uz) : uz > 0 ? '<1' : '0') + '% of lineups</span>'; }
     if (!live && !S.gOdds[nd.date]) loadGameOdds(nd.date);
     // com a probabilidade de jogar que o plano usa (Provável 90%, Pouco provável 25%…)
     const ppct = k => (STATUS[k] && STATUS[k].play > 0 && STATUS[k].play < 1 ? ' ' + Math.round(STATUS[k].play * 100) + '%' : '');
