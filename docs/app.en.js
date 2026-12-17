@@ -5302,7 +5302,7 @@ function catalogSheet(id) {
   const avg = c.avg, fi = avg ? FB.formInfo({ avg }, 'pts') : null;
   openSheet('<h3>' + esc(c.name) + '</h3><div class="small muted">' + teamTag(c.team) + (c.gp ? ' · ' + c.gp + ' games this season' : '') + '</div>' + injuryBlock(String(id), null, null) +
     (avg ? '<div><div class="label" style="margin-bottom:6px">Averages per game</div><div class="kv sm">' + AVG_SHOW.map(k => { const a = FB.avgOf({ avg }, k); return a ? '<div><div class="label">' + STATS[k].short + (a.est ? '*' : '') + '</div><div class="v num">' + f1(a.v) + '</div></div>' : ''; }).join('') + '</div></div>' : '<div class="note info">No averages yet.</div>') +
-    gamesTable(avg) +
+    gamesTable(avg, id, c.team) +
     '<div class="btns">' + (S.runId ? '<button class="btn primary" type="button" data-action="buy-eval" data-id="' + esc(id) + '">See if it\'s worth buying</button>' : '<span></span>') + '<button class="btn" type="button" data-action="add-id" data-id="' + esc(id) + '">Add to roster</button></div>');
 }
 // ---- dicas de compra: refaz a run com cada candidato ----
@@ -6892,13 +6892,13 @@ function compareCard(md, d, date, inTab) {
     '<div class="cmp-wrap" id="cmpWrap"><table class="cmp"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
 }
 // últimos jogos de um jogador (guardados pela tarefa diária)
-function gamesTable(a) {
+function gamesTable(a, pid, team) {
   const games = (((a || {}).form) || {}).games;
   if (!games || !games.length) return '';
   const ix = k => 2 + GK.indexOf(k), val = (g, k) => g[ix(k)];
   const pair = (g, m, t) => (val(g, m) != null ? val(g, m) + '-' + val(g, t) : '–');
   return '<div class="card"><div class="list-head"><h2>Last games</h2></div><div class="cmp-wrap"><table class="cmp games"><thead><tr><th class="sticky">Date</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th><th>FG</th><th>3PT</th><th>FT</th><th>TO</th><th>STL</th><th>BLK</th></tr></thead><tbody>' +
-    games.map(g => '<tr><th class="sticky"><span class="cn">' + dShort(g[0]) + '</span><small>' + (g[1] ? esc(g[1]) : '') + '</small></th>' + ['min', 'pts', 'reb', 'ast', 'fg3'].map(k => '<td>' + (val(g, k) != null ? val(g, k) : '–') + '</td>').join('') +
+    games.map(g => '<tr data-action="game-past" data-date="' + esc(g[0]) + '" data-opp="' + esc(g[1] || '') + '" data-team="' + esc(team || '') + '" tabindex="0" role="button" aria-label="Box score of the game on ' + esc(dShort(g[0])) + '"><th class="sticky"><span class="cn">' + dShort(g[0]) + '</span><small>' + (g[1] ? esc(g[1]) : '') + '</small></th>' + ['min', 'pts', 'reb', 'ast', 'fg3'].map(k => '<td>' + (val(g, k) != null ? val(g, k) : '–') + '</td>').join('') +
       '<td>' + pair(g, 'fgm', 'fga') + '</td><td>' + pair(g, 'fg3', 'fg3a') + '</td><td>' + pair(g, 'ftm', 'fta') + '</td>' + ['tov', 'stl', 'blk'].map(k => '<td>' + (val(g, k) != null ? val(g, k) : '–') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></div>';
 }
 function playerSheet(id, date, back) {
@@ -6920,7 +6920,7 @@ function playerSheet(id, date, back) {
   // por partes: Resumo (esperado, usos, fixar/tirar, ao vivo, lesão), Porquê (em que se baseia) e Últimos jogos
   // as cartas que tens dele (em cada conta), em que noites cada conta o usa e o mercado: para ver se compensa outra
   const cardsH = momentsBlock(id) + cardsBlock(id), cardsAll = cardsH ? cardsH + mktBlock(id) : '';
-  const games = gamesTable(p.avg), PT = [['res', 'Summary'], ['porque', 'Why']].concat(cardsAll ? [['cartas', 'Cards']] : [], games ? [['jogos', cardsAll ? 'Games' : 'Last games']] : []);
+  const games = gamesTable(p.avg, id, p.team), PT = [['res', 'Summary'], ['porque', 'Why']].concat(cardsAll ? [['cartas', 'Cards']] : [], games ? [['jogos', cardsAll ? 'Games' : 'Last games']] : []);
   if (S.pTabId !== id) { S.pTab = 'res'; S.pTabId = id; } // outro jogador abre no Resumo
   const cur = PT.some(x => x[0] === S.pTab) ? S.pTab : 'res', part = (k, h) => '<div class="ptab stack" data-ptab="' + k + '"' + (k === cur ? '' : ' hidden') + '>' + h + '</div>';
   openSheet('<div class="who ph">' + face(id, 'lg') + '<div style="min-width:0"><h3>' + esc(p.name) + '</h3><div class="small muted">' + esc(p.team) + ' ' + esc(opp(p.team, day)) + ' · Day ' + (day.idx + 1) + ', ' + dShort(date) + '</div></div></div>' +
@@ -6955,7 +6955,7 @@ function rosterSheet(id) {
     injuryBlock(id, null, null) + cardsBlock(id) +
     (groupMode() ? '<div class="small muted">Uses left in each account</div>' : '') + usesRows + momentsBlock(id) + mktBlock(id) +
     (avg ? '<div><div class="label" style="margin-bottom:6px">Averages per game' + (c.gp ? ' (' + c.gp + ' games)' : '') + '</div><div class="kv sm">' + AVG_SHOW.map(k => { const a = FB.avgOf({ avg }, k); return a ? '<div><div class="label">' + STATS[k].short + (a.est ? '*' : '') + '</div><div class="v num">' + f1(a.v) + '</div></div>' : ''; }).join('') + '</div>' + (AVG_SHOW.some(k => (FB.avgOf({ avg }, k) || {}).est) ? '<div class="small muted" style="margin-top:6px">* estimated from the other averages</div>' : '') + '</div>' : '<div class="note info">No averages yet.</div>') +
-    gamesTable(avg) +
+    gamesTable(avg, id, team) +
     '<button class="btn" type="button" data-action="remove-player" data-id="' + esc(id) + '">Remove from roster</button>');
 }
 // ---------- mercado do Top Shot (tarefa "Mercado", lido da blockchain): preço mais baixo à venda e últimas vendas ----------
@@ -8491,6 +8491,20 @@ async function liveFetch(quiet) {
 // na ficha}, fin: {jogo: true}, done: {equipa: true}}. Só lê os jogos das equipas que faltam; um jogo acabado não se relê.
 // estatísticas de um jogo (ficha da ESPN): as duas equipas, cada jogador com MIN, PTS, REB, AST, 3PT, STL, BLK, TO;
 // os teus jogadores em destaque. Lê de novo a cada abertura (e com «Atualizar»)
+// (17 dez) a ficha de um jogo que passou (Últimos jogos do jogador): procura o jogo no placar da ESPN desse dia (e do
+// seguinte, pela hora) pelo adversário e abre a ficha
+async function gamePastSheet(team, date, opp) {
+  openSheet('<h3>Game stats</h3><div id="gbProg" class="small muted">Looking for the game…</div>');
+  const tm = team ? espnAbbr(team) : '', next = d => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+  let g = null;
+  for (const d of [date, next(date)]) {
+    try { const bd = (await espnBoard(d)).filter(x => x.away === opp || x.home === opp); g = bd.find(x => !tm || x.away === tm || x.home === tm) || (bd.length === 1 ? bd[0] : null); } catch (e) {} // trocado de equipa: chega o adversário
+    if (g) break;
+  }
+  if (!$('gbProg')) return;
+  if (!g) { $('gbProg').outerHTML = '<div class="note">Couldn\'t find this game on ESPN.</div>'; return; }
+  return gameBoxSheet('espn:' + g.id);
+}
 async function gameBoxSheet(gid, pid, date) {
   const id = String(gid).replace(/^espn:/, '');
   openSheet('<h3>Game stats</h3><div id="gbProg" class="small muted">Reading the box score…</div>');
@@ -8504,7 +8518,7 @@ async function gameBoxSheet(gid, pid, date) {
   const tm = c => ({ t: espnAbbr(((c || {}).team || {}).abbreviation), sc: (c || {}).score });
   const away = tm(cs.find(c => c.homeAway === 'away')), home = tm(cs.find(c => c.homeAway === 'home'));
   const mine = new Map(Object.keys(S.mine.roster || {}).map(x => [norm(nameOf(x)), x])), v = view(), luIds = new Set(((v && v.days[0]) || {}).lineup || []);
-  const COLS = [['MIN', 'MIN'], ['PTS', 'PTS'], ['REB', 'REB'], ['AST', 'AST'], ['3PT', '3PT'], ['STL', 'STL'], ['BLK', 'BLK'], ['TO', 'TO']];
+  const COLS = [['MIN', 'MIN'], ['PTS', 'PTS'], ['REB', 'REB'], ['AST', 'AST'], ['3PT', '3PT'], ['STL', 'STL'], ['BLK', 'BLK'], ['TO', 'TO'], ['PF', 'PF'], ['+/-', '+/-']]; // (17 dez) faltas e +/-: ajudam a perceber poucos minutos
   const teamTbl = team => {
     const st = ((team || {}).statistics || [])[0] || {}, labels = (st.labels || []).map(l => String(l).toUpperCase()), t = espnAbbr(((team || {}).team || {}).abbreviation);
     const ix = COLS.map(([l]) => labels.indexOf(l));
@@ -8990,6 +9004,7 @@ document.addEventListener('click', async e => {
     case 'better-use': useBetter(); break;
     case 'lu-share': shareLineup(date); break;
     case 'game-box': e.preventDefault(); gameBoxSheet(b.dataset.gid, b.dataset.id, b.dataset.date); break;
+    case 'game-past': e.preventDefault(); gamePastSheet(b.dataset.team, b.dataset.date, b.dataset.opp); break;
     case 'share-go': shareGo(); break;
     case 'better-no': S.better = null; render(); break;
     case 'buy-detail': buyDetailSheet(b.dataset.src, id); break;
