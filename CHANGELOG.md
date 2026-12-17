@@ -3,6 +3,8 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-17
+- **João** — Historic: a hipótese mostrada é a de ficar nos prémios (top 20 desde a Run 3), não top 40. Leitor v57: lê o lineup de cada conta mesmo com muitos empates (antes ficava «lineup por ler»); é preciso atualizar o userscript.
 ## 2026-12-16
 - **João** — Cartas entre contas: só manda hoje o que é preciso hoje; os envios ficam para a véspera do dia em que a carta é precisa.
 ## 2026-12-15

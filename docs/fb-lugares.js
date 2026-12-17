@@ -382,8 +382,15 @@ async function readHist(withPx, oldRun) {
           if (!r.found) { (d.no = d.no || []).push(ak); continue; }
           const e = r.entry || {}, x = (d.mine = d.mine || {})[ak] = { rank: +e.rank, score: e.displayScore != null ? +e.displayScore : +e.score };
           const cur = btoa(JSON.stringify({ s: +e.score, t: +e.tiebreakerScore + 1, a: 0, u: '' })).replace(/=+$/, '');
-          const st = await call('GameEngineService/GetContestStandings', { contestId: c.id, limit: 2, cursor: cur });
-          const row = (st.rows || []).find(z => String(z.flowAddress || '').toLowerCase() === ak);
+          // (17 dez) no Historic há muitos empates (equipas iguais = mesmos pontos e desempate): com 2 linhas a conta
+          // ficava muitas vezes de fora («lineup por ler»). Agora 100 linhas e segue o marcador até a encontrar (até 5×)
+          let row = null, cu = cur;
+          for (let pg = 0; pg < 5 && !row && cu; pg++) {
+            const st = await call('GameEngineService/GetContestStandings', { contestId: c.id, limit: 100, cursor: cu });
+            row = (st.rows || []).find(z => String(z.flowAddress || '').toLowerCase() === ak) || null;
+            const rs = st.rows || [];
+            cu = st.hasMore && st.nextCursor && rs.length && rs.every(z => +z.score === +e.score) ? st.nextCursor : null;
+          }
           if (row) { x.lu = (row.lineup || []).slice().sort((p, q) => +p.slotIndex - +q.slotIndex).filter(z => z.playerId).map(z => String(z.playerId)); if (row.score != null) x.score = +row.score; }
         } catch (e) { d.mineErr = d.mineErr || String(e.message || e).slice(0, 60); }
       }
@@ -396,6 +403,7 @@ async function readHist(withPx, oldRun) {
           const lu = slots.slice().sort((p, q) => +p.slotIndex - +q.slotIndex).filter(z => z.playerId).map(z => String(z.playerId));
           const rk = +(pick(ce, /^rank$/i) || 0), sc = pick(ce, /^(display.?)?score$/i);
           if ((rk || lu.length) && !((d.mine || {})[ad] && d.mine[ad].rank)) (d.mine = d.mine || {})[ad] = Object.assign({ rank: rk || null, lu }, sc != null ? { score: +sc } : {});
+          else if (lu.length && d.mine && d.mine[ad] && !(d.mine[ad].lu || []).length) d.mine[ad].lu = lu; // o lugar veio, o lineup não
         } catch (e) {}
       }
     }
@@ -420,7 +428,7 @@ async function go() {
   // Sem job.do (links antigos): tudo
   const want = new Set(Array.isArray(job.do) && job.do.length ? job.do : ['ranks', 'picks', 'px', 'ed']);
   try {
-    const out = { v: 1, sv: 33, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
+    const out = { v: 1, sv: 34, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
     // trocas entre contas (A fazer do site): só depois de tocares em "Enviar"; manda cada Moment para a conta indicada
     if (want.has('tr') && Array.isArray(job.tr) && job.tr.length) { out.tr = await sendMoments(job.tr); if (!out.tr) { started = false; return; } }
     // lu = os lineups que cada conta levou em cada dia (vai também pelos lugares, que dão o marcador de cada um)

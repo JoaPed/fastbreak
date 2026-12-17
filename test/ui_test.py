@@ -1842,7 +1842,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 56 e o mesmo código:', '· ok' if '// @version      56' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 57 e o mesmo código:', '· ok' if '// @version      57' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
@@ -1960,6 +1960,10 @@ with sync_playwright() as pw:
             return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'contests': [{'id': 'run-fb-historic-2026-11-16-v2-d%d' % k, 'locksAt': '2026-11-1%dT02:00:00Z' % (6 + k), 'leaderboardId': 'lb-%d' % k} for k in (1, 2)]}))
         if m == 'GameEngineService/GetContest': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'contest': {'id': bd.get('contestId')}}))
         if m == 'LeaderboardService/GetSubjectRank': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'found': True, 'entry': {'rank': 40 + int(bd['leaderboardId'][-1]), 'score': 200, 'tiebreakerScore': 1}}))
+        # (17 dez) empates: a 1.ª página (100 linhas) é de outras contas com os mesmos pontos; a conta vem na 2.ª
+        if m == 'GameEngineService/GetContestStandings' and bd.get('cursor'):
+            if bd.get('cursor') != 'p2': return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'rows': [{'score': 200, 'flowAddress': 'outra%d' % k, 'lineup': []} for k in range(100)], 'hasMore': True, 'nextCursor': 'p2'}))
+            return r.fulfill(status=200, content_type='application/json', headers=H, body=json.dumps({'rows': [{'score': 200, 'flowAddress': A_, 'lineup': [{'slotIndex': k, 'playerId': str(900 + k)} for k in range(5)]}], 'hasMore': False}))
         if m in ('GameEngineService/GetGameBoxScores', 'GameEngineService/GetPlayerSlots', 'GameEngineService/GetContestStandings'): return r.fulfill(status=200, content_type='application/json', headers=H, body='{}')
         return r.fulfill(status=404, headers=H, body='{}')
     pg = b.new_page(); pg.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)))
@@ -1974,6 +1978,8 @@ with sync_playwright() as pw:
     rb6 = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))
     pg.close()
     ho6 = rb6.get('histOld') or {}; rk6 = [((d_.get('mine') or {}).get(A_) or {}).get('rank') for d_ in ho6.get('days') or []]
+    lu6 = [((d_.get('mine') or {}).get(A_) or {}).get('lu') for d_ in ho6.get('days') or []]
+    print('T6 lineup com empates (2.ª página):', lu6, '· ok' if lu6 and all(l_ == ['900', '901', '902', '903', '904'] for l_ in lu6) else '· ERRO')
     print('T6 run do Historic que acabou:', (ho6.get('run') or {}).get('name'), rk6, rb6.get('histErr') or '', '· ok' if (ho6.get('run') or {}).get('id') == 'run-fb-historic-2026-11-16-v2' and rk6 == [41, 42] and not rb6.get('hist') and not any(m_ == 'GameEngineService/ListActiveRuns' for m_, _ in t6) else '· ERRO')
     # O: Jornada → modo Historic (dados lidos no Top Shot): equipa sugerida, tirar, procurar, carta, outro dia
     HISTJ = (root / 'test' / 'fixtures' / 'historic.json').read_text()
