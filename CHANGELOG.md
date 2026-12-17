@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-17
+- **João** — Ficha do jogador → Últimos jogos: tocar num jogo abre a ficha desse jogo (as duas equipas, com faltas e +/-).
 - **João** — Historic: sai o cartão «Quem seguiu a sugestão» (as sugestões continuam guardadas).
 - **João** — Historic: o Topxota (já não usa a app) sai da rotação das equipas do grupo; continua nas classificações.
 - **João** — Site em inglês: «days» aparecia como «dias» em várias frases (ex.: «Quem seguiu a sugestão»).

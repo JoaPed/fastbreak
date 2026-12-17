@@ -2965,7 +2965,8 @@
    "part('porque', md.objs.length > 1 ? md.objs.map((x, k) => basisHtml(p, md.info[pi][k], x, md, id, true)).join('') : basisHtml(p, info, o, md, id)) + (cardsAll ?": false,
    "'<span class=\"ps\">' + teamTag((S.players.get(String(x.id)) || {}).team) + ' · sem o ' + esc(lastName(x.a)) + ' (' + plural(x.n, 'jogo', 'jogos') + '): ' + f1(t.": true,
    "'<div class=\"ps\">' + teamTag(p.team) + ' · ' + plural(f.left.length, 'jogo', 'jogos') + ' até ao fim</div>' + (nextTxt ? '<div class=\"ps\">' + nextTxt + '</div>'": true,
-   "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false
+   "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false,
+   "const games = gamesTable(p.avg, id, p.team), PT = [['res', 'Resumo'], ['porque', 'Porquê']].concat(cardsAll ? [['cartas', 'Cartas']] : [], games ? [['jogos', ca": false
   }
  },
  "usos": {
@@ -4142,5 +4143,9 @@
  " já estavas nos prémios": " you were already in the prizes",
  " · <b class=\"c-good\">nos prémios em ": " · <b class=\"c-good\">in the prizes on ",
  " pts</b><span class=\"small muted\"> · top ": null,
- "topxota": null
+ "topxota": null,
+ "\" tabindex=\"0\" role=\"button\" aria-label=\"Ficha do jogo de ": "\" tabindex=\"0\" role=\"button\" aria-label=\"Box score of the game on ",
+ "<h3>Estatísticas do jogo</h3><div id=\"gbProg\" class=\"small muted\">A procurar o jogo…</div>": "<h3>Game stats</h3><div id=\"gbProg\" class=\"small muted\">Looking for the game…</div>",
+ "<div class=\"note\">Não encontrei este jogo na ESPN.</div>": "<div class=\"note\">Couldn't find this game on ESPN.</div>",
+ "PF": null
 }

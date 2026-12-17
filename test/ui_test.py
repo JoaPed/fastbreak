@@ -1007,6 +1007,26 @@ with sync_playwright() as pw:
     print('E próximos lineups publicados:', store(pg, 'Object.keys((__FAKE_DB.tables.user_runs[0].plan.next || {}).main || {})'))
     pg.locator('#tab-hoje .basis-day button[data-action="player"]').first.click(); pg.wait_for_timeout(300)
     print('E ficha (partes):', ' | '.join(pg.locator('#sheetPanel .ptabs button').all_inner_texts()), '· resumo visível:', pg.locator('#sheetPanel .ptab[data-ptab="res"]').is_visible(), '· foto:', pg.locator('#sheetPanel .face').count())
+    # (17 dez) Últimos jogos: tocar num jogo abre a ficha desse jogo (ESPN: placar do dia → jogo pelo adversário)
+    if pg.locator('#sheetPanel button[data-action="ptab"][data-v="jogos"]').count():
+        pg.click('#sheetPanel button[data-action="ptab"][data-v="jogos"]'); pg.wait_for_timeout(200)
+        gr_ = pg.locator('#sheetPanel tr[data-action="game-past"]').first
+        gd_, go_, gt_ = gr_.get_attribute('data-date'), gr_.get_attribute('data-opp'), gr_.get_attribute('data-team')
+        def espn_past(r):
+            u_ = r.request.url; H_ = {'access-control-allow-origin': '*'}
+            if 'scoreboard' in u_:
+                evs = [{'id': '777', 'status': {'type': {'state': 'post'}}, 'competitions': [{'competitors': [{'homeAway': 'away', 'team': {'abbreviation': go_}, 'score': '120'}, {'homeAway': 'home', 'team': {'abbreviation': gt_}, 'score': '90'}]}]}] if 'dates=' + gd_.replace('-', '') in u_ else []
+                return r.fulfill(status=200, content_type='application/json', headers=H_, body=json.dumps({'events': evs}))
+            summ = {'header': {'competitions': [{'competitors': [{'homeAway': 'away', 'team': {'abbreviation': go_}, 'score': '120'}, {'homeAway': 'home', 'team': {'abbreviation': gt_}, 'score': '90'}], 'status': {'type': {'state': 'post'}}}]},
+                    'boxscore': {'players': [{'team': {'abbreviation': gt_}, 'statistics': [{'labels': ['MIN', 'PTS', 'REB', 'AST', 'PF'], 'athletes': [{'athlete': {'displayName': 'Fulano', 'shortName': 'F. Fulano'}, 'stats': ['20', '5', '2', '4', '5']}]}]}]}}
+            return r.fulfill(status=200, content_type='application/json', headers=H_, body=json.dumps(summ))
+        pg.route('https://site.api.espn.com/**', espn_past)  # por cima da rota normal (sai a seguir)
+        gr_.click(); pg.wait_for_timeout(800)
+        gb_ = pg.locator('#sheetPanel').inner_text().replace('\n', ' ')
+        print('E ficha do jogo (Últimos jogos):', gd_, go_, gt_, '|', gb_[:160], '· ok' if 'F. Fulano' in gb_ and '120' in gb_ and 'PF' in gb_ else '· ERRO')
+        pg.unroute('https://site.api.espn.com/**', espn_past)
+        pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(300)
+        pg.locator('#tab-hoje .basis-day button[data-action="player"]').first.click(); pg.wait_for_timeout(300)
     pg.click('#sheetPanel button[data-action="ptab"][data-v="porque"]'); pg.wait_for_timeout(200)
     print('E ficha (em que se baseia):', pg.locator('#sheetPanel .basis').inner_text().replace('\n', ' | ')[:700])
     pg.screenshot(path=str(shots / 'ficha-baseia.png'), full_page=True)
