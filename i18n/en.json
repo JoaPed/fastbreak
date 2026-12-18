@@ -4149,5 +4149,10 @@
  "<div class=\"note\">Não encontrei este jogo na ESPN.</div>": "<div class=\"note\">Couldn't find this game on ESPN.</div>",
  "PF": null,
  ", lidas ": ", read ",
- " (lidas ": " (read "
+ " (lidas ": " (read ",
+ " · <span class=\"use-pct\" title=\"No Top Shot, a % dos lineups deste dia que o levam\">": " · <span class=\"use-pct\" title=\"On Top Shot, the % of this day's lineups that include him\">",
+ "% dos lineups</span>": "% of lineups</span>",
+ "<span class=\"use-pct\" title=\"No Top Shot, a % dos lineups deste dia que o levam\">": "<span class=\"use-pct\" title=\"On Top Shot, the % of this day's lineups that include him\">",
+ " fixado": " locked",
+ " · % na cara: lineups do Top Shot, lida ": " · % on the face: Top Shot lineups, read "
 }

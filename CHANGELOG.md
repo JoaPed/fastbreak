@@ -4,6 +4,8 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-17
+- **João** — Mais usados do Top Shot: a % dos lineups do dia que levam cada jogador aparece num selo na cara do jogador, na Jornada e em Grupo → Lineups (com a hora da leitura). Lê-se ao ler a classificação (leitor v58; é preciso atualizar o userscript). Grupo → Lineups: nome inteiro, quem o leva por baixo, sem o Topxota.
+- **João** — Jornada: ao lado de cada jogador do lineup, a % dos lineups do dia que o levam no Top Shot («Most Used Players»). Leitor v58: lê-a ao atualizar os lugares; é preciso atualizar o userscript.
 - **João** — Sonda nova (`sonda-usados.html`) para descobrir de onde vem a lista «Most Used Players» do Top Shot.
 - **João** — Ficha do jogador → Porquê: as odds dizem há quanto tempo foram lidas (como o relatório de lesões).
 - **João** — Ficha do jogador → Últimos jogos: tocar num jogo abre a ficha desse jogo (as duas equipas, com faltas e +/-).
