@@ -1225,7 +1225,8 @@ with sync_playwright() as pw:
         'use': {'jjohnson': [dates[7]], 'gobert': [dates[1], dates[8]], 'mobley': [dates[1]]},
         'lineups': {dates[1]: ['gobert', 'mobley', 'curry', 'jokic', 'sabonis'], dates[2]: ['curry', 'jokic']},
         # (17 dez) os mais usados do Top Shot, lidos pelo Rui (pelo nome, como vêm do leitor)
-        'tsuse': {'at': '2026-10-21T14:00:00Z', 'days': [{'date': d_, 'n': 1722, 'p': {tsn(p_['name']): 84.2 if k_ == 0 else 3.1 for k_, p_ in enumerate(T['nba_players'])}} for d_ in dates]}}
+        # (18 dez) '_m' como vinha do resumo/localStorage (o Map virado {}): já não pode partir o Grupo
+        'tsuse': {'at': '2026-10-21T14:00:00Z', 'days': [{'date': d_, 'n': 1722, '_m': {'n': len(T['nba_players']), 'm': {}}, 'p': {tsn(p_['name']): 84.2 if k_ == 0 else 3.1 for k_, p_ in enumerate(T['nba_players'])}} for d_ in dates]}}
     pg = new_page(b, db)
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
