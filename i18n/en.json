@@ -4158,5 +4158,11 @@
  "<span class=\"small muted\">ninguém de nós</span>": "<span class=\"small muted\">none of us</span>",
  " · à direita: % dos lineups do Top Shot (lida ": " · on the right: % of Top Shot lineups (read ",
  " Mais usados: não deu (": " Most used: failed (",
- "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"use\">Mais usados</button><span class=\"small muted\">Só a % dos lineups do Top Shot com cada jogador (hoje e ontem). Uns segundos; também vem no «Dia a dia».</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"use\">Most used</button><span class=\"small muted\">Only the % of Top Shot lineups with each player (today and yesterday). A few seconds; also comes with «Daily».</span></div>"
+ "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"use\">Mais usados</button><span class=\"small muted\">Só a % dos lineups do Top Shot com cada jogador (hoje e ontem). Uns segundos; também vem no «Dia a dia».</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"use\">Most used</button><span class=\"small muted\">Only the % of Top Shot lineups with each player (today and yesterday). A few seconds; also comes with «Daily».</span></div>",
+ "<p class=\"small muted use-note\">No Top Shot: <b class=\"num\">": "<p class=\"small muted use-note\">On Top Shot: <b class=\"num\">",
+ "%</b> dos lineups deste dia": "%</b> of this day's lineups",
+ " · lida ": " · read ",
+ "<div class=\"card\"><h3>Isto falhou a desenhar</h3><p class=\"small\">": "<div class=\"card\"><h3>This failed to draw</h3><p class=\"small\">",
+ "</p><p class=\"small muted\">Manda um print disto ao João.</p></div>": "</p><p class=\"small muted\">Send a screenshot of this to João.</p></div>",
+ "Erro: ": "Error: "
 }
