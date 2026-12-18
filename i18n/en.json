@@ -4156,5 +4156,7 @@
  " fixado": " locked",
  " · % na cara: lineups do Top Shot, lida ": " · % on the face: Top Shot lineups, read ",
  "<span class=\"small muted\">ninguém de nós</span>": "<span class=\"small muted\">none of us</span>",
- " · à direita: % dos lineups do Top Shot (lida ": " · on the right: % of Top Shot lineups (read "
+ " · à direita: % dos lineups do Top Shot (lida ": " · on the right: % of Top Shot lineups (read ",
+ " Mais usados: não deu (": " Most used: failed (",
+ "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"use\">Mais usados</button><span class=\"small muted\">Só a % dos lineups do Top Shot com cada jogador (hoje e ontem). Uns segundos; também vem no «Dia a dia».</span></div>": "<div class=\"ts-read\"><button class=\"btn\" type=\"button\" data-action=\"ranks-go\" data-do=\"use\">Most used</button><span class=\"small muted\">Only the % of Top Shot lineups with each player (today and yesterday). A few seconds; also comes with «Daily».</span></div>"
 }

@@ -346,6 +346,28 @@ async function readPacks(test) {
   });
   return { v: 1, at: new Date().toISOString(), n: all.length, list, diag, test: !!test };
 }
+// (17 dez) os mais usados («Most Used Players»: GetContestStats) dos dias a ±36 h: % de lineups com cada jogador.
+// Vai com a classificação («Dia a dia») ou sozinho («Mais usados», rápido: só a run do Classic e estes pedidos)
+async function readUse(out, csAll) {
+  try {
+    if (!csAll) {
+      let runs = []; try { runs = (await call('GameEngineService/ListActiveRuns', { product: 'nba' })).runs || []; } catch (err) {}
+      const run = runs.find(r => r.mode === 'RUN_MODE_CLASSIC' && !/historic|pro/i.test(r.id + ' ' + (r.name || ''))) || (job.tsRun ? { id: job.tsRun } : null);
+      if (!run) throw new Error('não encontrei a run do Classic');
+      csAll = (await call('GameEngineService/SearchContests', { product: 'nba', runId: run.id })).contests || [];
+    }
+    const near = csAll.filter(c => c.locksAt && Math.abs(Date.parse(c.locksAt) - Date.now()) < 36 * 3600e3);
+    out.use = { at: new Date().toISOString(), days: [] };
+    // o site liga os jogadores pelo nome (como nos lineups): id da NBA → nome
+    const nmOf = {}; if (near.length) try { Object.entries(await tsPlayers()).forEach(([n, id]) => { if (!nmOf[id]) nmOf[id] = n; }); } catch (err) {}
+    for (const c of near) {
+      say('A ler os mais usados…');
+      const st = await call('GameEngineService/GetContestStats', { contestId: c.id }), p = {};
+      (st.playerUsage || []).forEach(u => { if (+u.lineupPct >= 0.3 && nmOf[String(u.playerId)]) p[nmOf[String(u.playerId)]] = Math.round(+u.lineupPct * 10) / 10; });
+      out.use.days.push({ date: (String(c.id).match(/(\d{4}-\d{2}-\d{2})$/) || [])[1] || etDay(c.locksAt), id: c.id, n: +st.submissions || 0, p });
+    }
+  } catch (err) { out.useErr = String(err.message || err).slice(0, 60); }
+}
 async function readHist(withPx, oldRun) {
   say('A ler o Historic…');
   let runs = [], run = null;
@@ -428,11 +450,12 @@ async function go() {
   // Sem job.do (links antigos): tudo
   const want = new Set(Array.isArray(job.do) && job.do.length ? job.do : ['ranks', 'picks', 'px', 'ed']);
   try {
-    const out = { v: 1, sv: 35, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
+    const out = { v: 1, sv: 36, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
     // trocas entre contas (A fazer do site): só depois de tocares em "Enviar"; manda cada Moment para a conta indicada
     if (want.has('tr') && Array.isArray(job.tr) && job.tr.length) { out.tr = await sendMoments(job.tr); if (!out.tr) { started = false; return; } }
     // lu = os lineups que cada conta levou em cada dia (vai também pelos lugares, que dão o marcador de cada um)
     if (want.has('ranks') || want.has('lu')) await readRanks(out, want.has('lu'));
+    else if (want.has('use')) await readUse(out);
     // a classificação do Pro (só as contas principais jogam o Pro): lugar na run e em cada dia já fechado
     if (want.has('ranks')) { try { out.proranks = await readProRanks(); } catch (err) { out.proRanksErr = String(err.message || err).slice(0, 80); } }
     // a run (dias, objetivos de cada dia e prémios): para criar/completar a run no site se a blockchain falhar
@@ -650,18 +673,7 @@ async function readRanks(out, withLu) {
       const csP = call('GameEngineService/SearchContests', { product: 'nba', runId: run.id });
       if (namesP) await namesP;
       const csAll = (await csP).contests || [];
-      // (17 dez) os mais usados («Most Used Players»: GetContestStats) do dia de hoje e de ontem: % de lineups com cada jogador
-      try {
-        const near = csAll.filter(c => c.locksAt && Math.abs(Date.parse(c.locksAt) - Date.now()) < 36 * 3600e3);
-        out.use = { at: new Date().toISOString(), days: [] };
-        // o site liga os jogadores pelo nome (como nos lineups): id da NBA → nome
-        const nmOf = {}; if (near.length) try { Object.entries(await tsPlayers()).forEach(([n, id]) => { if (!nmOf[id]) nmOf[id] = n; }); } catch (err) {}
-        for (const c of near) {
-          const st = await call('GameEngineService/GetContestStats', { contestId: c.id }), p = {};
-          (st.playerUsage || []).forEach(u => { if (+u.lineupPct >= 0.3 && nmOf[String(u.playerId)]) p[nmOf[String(u.playerId)]] = Math.round(+u.lineupPct * 10) / 10; });
-          out.use.days.push({ date: (String(c.id).match(/(\d{4}-\d{2}-\d{2})$/) || [])[1] || etDay(c.locksAt), id: c.id, n: +st.submissions || 0, p });
-        }
-      } catch (err) { out.useErr = String(err.message || err).slice(0, 60); }
+      await readUse(out, csAll);
       const cs = csAll
         .filter(c => c.locksAt && Date.parse(c.locksAt) <= Date.now() && !(job.known || []).includes(c.id))
         .sort((a, b) => String(a.locksAt).localeCompare(String(b.locksAt)));
