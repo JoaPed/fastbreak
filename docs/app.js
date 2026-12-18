@@ -1042,7 +1042,8 @@ try { S.useMine = JSON.parse(localStorage.getItem('fb-use') || 'null'); } catch 
 // a leitura mais recente dos mais usados (do grupo): para dizer há quanto tempo foi
 function useAt() { return [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at).map(u => u.at).sort().pop() || null; }
 // o dia lido mais recente: { n: lineups no Top Shot, m: Map(id do site → %) } ou null
-function useDay(date) {
+function useDay(date) { try { return useDay0(date); } catch (e) { console.error(e); return null; } } // (18 dez) nunca deixa a página presa
+function useDay0(date) {
   const docs = [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at && Array.isArray(u.days));
   let best = null;
   docs.forEach(u => { const d = u.days.find(x => x.date === date); if (d && (!best || u.at > best.at)) best = { at: u.at, d }; });
@@ -2998,6 +2999,7 @@ function histTake(h) {
   if (!h.px && o && o.px && o.run && h.run && o.run.id === h.run.id) { h.px = o.px; h.pxAt = o.pxAt; }
   // (18 dez) dias que o leitor saltou (fechados e já lidos): ficam os que tínhamos
   if (o && o.run && h.run && o.run.id === h.run.id) h.days = (h.days || []).map(d => d.skip ? ((o.days || []).find(x => x.id === d.id && !x.skip) || d) : d);
+  h.days = (h.days || []).filter(d => !d.skip); // um dia saltado que não tínhamos (não devia acontecer) não entra
   S.histMine = h; S.histMemo = null; S.histCache = {};
   try { localStorage.setItem('fb-hist', JSON.stringify(h)); } catch (e) {}
   const nd = (h.days || []).find(d => d.players && d.players.length && Date.parse(d.locks) > Date.now());
