@@ -1042,15 +1042,20 @@ function adoptMine() {
 try { S.useMine = JSON.parse(localStorage.getItem('fb-use') || 'null'); } catch (e) { S.useMine = null; }
 // a leitura mais recente dos mais usados (do grupo): para dizer há quanto tempo foi
 function useAt() { return [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at).map(u => u.at).sort().pop() || null; }
-function useOf(date, id) {
+// o dia lido mais recente: { n: lineups no Top Shot, m: Map(id do site → %) } ou null
+function useDay(date) {
   const docs = [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at && Array.isArray(u.days));
   let best = null;
   docs.forEach(u => { const d = u.days.find(x => x.date === date); if (d && (!best || u.at > best.at)) best = { at: u.at, d }; });
   if (!best) return null;
   // vêm pelo nome do Top Shot (como os lineups lidos): passa a id do site uma vez por leitura
   if (!best.d._m || best.d._m.n !== S.players.size) { const m = new Map(); Object.entries(best.d.p || {}).forEach(([nm, v]) => { const pid = tsIdOf(nm); if (pid) m.set(pid, v); }); best.d._m = { n: S.players.size, m }; }
-  const v = best.d._m.m.get(id);
-  return v != null ? v : best.d.n > 0 ? 0 : null;
+  return { n: +best.d.n || 0, m: best.d._m.m };
+}
+function useOf(date, id) {
+  const u = useDay(date); if (!u) return null;
+  const v = u.m.get(id);
+  return v != null ? v : u.n > 0 ? 0 : null;
 }
 
 // ---------- lugares na run do Top Shot (script "FB lugares" na página do Fast Break, com a sessão de quem o corre) ----------
@@ -5972,7 +5977,10 @@ function lineupsHtml() {
         if (ids.length) people.push({ uid: s.user_id, key: s.user_id + ':' + k, name: x.label || (accs[k] || {}).label || k, smurf: true, at: s.updated_at, ids, lk: new Set((x.lk || {})[day.date] || []) }); });
     });
     const by = new Map(); people.forEach(p => p.ids.forEach(id => { (by.get(id) || by.set(id, []).get(id)).push(p); }));
-    const list = [...by.entries()].sort((a, b) => (b[1].length - a[1].length) || ((a[1][0].uid === me ? 0 : 1) - (b[1][0].uid === me ? 0 : 1)) || String(lastName(a[0])).localeCompare(String(lastName(b[0]))));
+    // (18 dez) com a leitura do Top Shot: entram também os que lá são levados (≥ 2%) e ninguém de nós leva; ordena pela %
+    const ud = useDay(day.date);
+    if (ud) ud.m.forEach((v, id) => { if (v >= 2 && !by.has(id)) by.set(id, []); });
+    const list = [...by.entries()].sort((a, b) => (ud ? ((ud.m.get(b[0]) || 0) - (ud.m.get(a[0]) || 0)) : 0) || (b[1].length - a[1].length) || ((a[1].length && a[1][0].uid === me ? 0 : 1) - (b[1].length && b[1][0].uid === me ? 0 : 1)) || String(lastName(a[0])).localeCompare(String(lastName(b[0]))));
     const myLu = new Set(mine);
     if (S.luView === 'pessoa') {
       // por pessoa: o lineup de cada um; em destaque os jogadores que também estão no teu
@@ -5985,13 +5993,14 @@ function lineupsHtml() {
       return '<div class="card"><div class="list-head"><h2>Day ' + (day.idx + 1) + ' · ' + esc(objsText(day)) + '</h2><span class="small muted">' + dWeek(day.date) + ', ' + dShort(day.date) + '</span></div><ul class="list">' + people.map(prow).join('') + '</ul></div>';
     }
     // (17 dez) a cara com a % dos lineups do Top Shot; quem o leva numa linha por baixo do nome (o nome já não fica cortado)
-    const rows = list.map(([id, ps]) => '<li' + (myLu.has(id) ? ' class="lu-mine"' : '') + '><button class="row lu-pl" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + useFace(id, day.date, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(id)) + '</span> <span class="ps lu-team">' + esc(((S.players.get(String(canon(id))) || {}).team) || '') + '</span></div>' +
-      '<span class="lu-who">' + ps.map(p => '<span class="lu-av' + (p.lk.has(id) ? ' lk' : '') + '" title="' + esc(p.key === me ? 'You' : p.name) + (p.lk.has(id) ? ' (locked)' : '') + '">' + avatar(p.key, p.name) + (p.lk.has(id) ? '<i>' + icoLock + '</i>' : '') + '</span>').join('') + '</span></div></span><b class="lu-n num">' + ps.length + '</b></button></li>').join('');
+    const rows = list.map(([id, ps]) => '<li' + (myLu.has(id) ? ' class="lu-mine"' : '') + '><button class="row lu-pl" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + face(id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + esc(nameOf(id)) + '</span> <span class="ps lu-team">' + esc(((S.players.get(String(canon(id))) || {}).team) || '') + '</span></div>' +
+      '<span class="lu-who">' + ps.map(p => '<span class="lu-av' + (p.lk.has(id) ? ' lk' : '') + '" title="' + esc(p.key === me ? 'You' : p.name) + (p.lk.has(id) ? ' (locked)' : '') + '">' + avatar(p.key, p.name) + (p.lk.has(id) ? '<i>' + icoLock + '</i>' : '') + '</span>').join('') + (ps.length ? '' : '<span class="small muted">none of us</span>') + '</span></div></span>' +
+      (ud ? (v => '<span class="lu-ts"><b class="num">' + (v >= 1 ? Math.round(v) : v > 0 ? '<1' : '0') + '%</b><small>' + Math.round(v * ud.n / 100) + ' of ' + ud.n + '</small></span>')(ud.m.get(id) || 0) : '') + '</button></li>').join('');
     return '<div class="card"><div class="list-head"><h2>Day ' + (day.idx + 1) + ' · ' + esc(objsText(day)) + '</h2><span class="small muted">' + dWeek(day.date) + ', ' + dShort(day.date) + '</span></div>' + (rows ? '<ul class="list">' + rows + '</ul>' : '<div class="row small muted">Nobody has a lineup for this day.</div>') + '</div>';
   });
   const pv = S.luView === 'pessoa';
   return '<div class="seg pl-seg lu-seg" role="group" aria-label="How to view lineups">' + [['jogador', 'By player'], ['pessoa', 'By person']].map(([k, l]) => '<button type="button" data-action="lu-view" data-v="' + k + '" aria-pressed="' + ((k === 'pessoa') === pv) + '">' + l + '</button>').join('') + '</div>' +
-    '<div class="sec-head"><span class="small muted">' + (pv ? 'Each person’s lineup · <span class="lp-ring" aria-hidden="true"></span> also in yours' : 'Who takes each player · <span class="lu-mine-key">highlighted</span>: in your lineup') + ' · ' + icoLock + ' locked' + (!pv && useAt() ? ' · % on the face: Top Shot lineups, read ' + esc(ago(useAt())) : '') + '</span>' + helpBtn('lineups') + '</div>' +
+    '<div class="sec-head"><span class="small muted">' + (pv ? 'Each person’s lineup · <span class="lp-ring" aria-hidden="true"></span> also in yours' : 'Who takes each player · <span class="lu-mine-key">highlighted</span>: in your lineup') + ' · ' + icoLock + ' locked' + (!pv && useAt() ? ' · on the right: % of Top Shot lineups (read ' + esc(ago(useAt())) + ')' : '') + '</span>' + helpBtn('lineups') + '</div>' +
     (shared.length ? '' : '<div class="note info">Nobody in the group has shared their plan yet.</div>') + cards.join('') +
     (hidden.length ? '<p class="small muted" style="margin:0 4px">No shared plan: ' + hidden.map(m => esc(groupName(m.user_id))).join(', ') + '.</p>' : '');
 }

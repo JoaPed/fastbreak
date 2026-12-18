@@ -4154,5 +4154,7 @@
  "% dos lineups</span>": "% of lineups</span>",
  "<span class=\"use-pct\" title=\"No Top Shot, a % dos lineups deste dia que o levam\">": "<span class=\"use-pct\" title=\"On Top Shot, the % of this day's lineups that include him\">",
  " fixado": " locked",
- " · % na cara: lineups do Top Shot, lida ": " · % on the face: Top Shot lineups, read "
+ " · % na cara: lineups do Top Shot, lida ": " · % on the face: Top Shot lineups, read ",
+ "<span class=\"small muted\">ninguém de nós</span>": "<span class=\"small muted\">none of us</span>",
+ " · à direita: % dos lineups do Top Shot (lida ": " · on the right: % of Top Shot lineups (read "
 }
