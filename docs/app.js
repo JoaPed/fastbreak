@@ -1048,6 +1048,7 @@ try { S.useMine = JSON.parse(localStorage.getItem('fb-use') || 'null'); } catch 
 // a leitura mais recente dos mais usados (do grupo): para dizer há quanto tempo foi
 function useAt() { return [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at).map(u => u.at).sort().pop() || null; }
 // o dia lido mais recente: { n: lineups no Top Shot, m: Map(id do site → %) } ou null
+const useMemo = new WeakMap();
 function useDay(date) { try { return useDay0(date); } catch (e) { console.error(e); return null; } } // (18 dez) nunca deixa a página presa
 function useDay0(date) {
   const docs = [S.useMine].concat(((S.group || {}).summaries || []).map(x => x.share && x.share.tsuse)).filter(u => u && u.at && Array.isArray(u.days));
@@ -1055,8 +1056,10 @@ function useDay0(date) {
   docs.forEach(u => { const d = u.days.find(x => x.date === date); if (d && (!best || u.at > best.at)) best = { at: u.at, d }; });
   if (!best) return null;
   // vêm pelo nome do Top Shot (como os lineups lidos): passa a id do site uma vez por leitura
-  if (!best.d._m || best.d._m.n !== S.players.size) { const m = new Map(); Object.entries(best.d.p || {}).forEach(([nm, v]) => { const pid = tsIdOf(nm); if (pid) m.set(pid, v); }); best.d._m = { n: S.players.size, m }; }
-  return { n: +best.d.n || 0, m: best.d._m.m };
+  // (18 dez) a cache fica fora do dia: dentro, ia para o localStorage/resumo e voltava sem o Map (o telemóvel ficava preso)
+  let c = useMemo.get(best.d);
+  if (!c || c.n !== S.players.size) { const m = new Map(); Object.entries(best.d.p || {}).forEach(([nm, v]) => { const pid = tsIdOf(nm); if (pid) m.set(pid, v); }); c = { n: S.players.size, m }; useMemo.set(best.d, c); }
+  return { n: +best.d.n || 0, m: c.m };
 }
 function useOf(date, id) {
   const u = useDay(date); if (!u) return null;
