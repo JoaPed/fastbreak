@@ -1257,8 +1257,10 @@ with sync_playwright() as pw:
     pg.click('#tab-grupo button[data-action="sub"][data-sub="lineups"]'); pg.wait_for_timeout(400)
     print('G lineups do grupo:', ' // '.join(x.replace('\n', ' | ')[:220] for x in pg.locator('#tab-grupo .card').all_inner_texts()[:2]))
     print('G jogadores em comum sublinhados:', pg.locator('#tab-grupo .card').first.locator('.lu-same').count())
-    ux_ = pg.locator('#tab-grupo .card').first.locator('.use-pct').all_inner_texts()
-    print('G mais usados (% dos lineups na cara):', len(ux_), ux_[:3], '· ok' if ux_ and all(re.match(r'^(84|3)%$', x) for x in ux_) and uh_ > 0 and 'lida há' in pg.locator('#tab-grupo .sec-head').first.inner_text() else '· ERRO')
+    # (18 dez) à direita a % dos lineups do Top Shot (do maior para o menor) e também quem ninguém de nós leva
+    ux_ = pg.locator('#tab-grupo .card').first.locator('.lu-ts b').all_inner_texts()
+    nn_ = pg.locator('#tab-grupo .card').first.get_by_text('ninguém de nós').count()
+    print('G mais usados (% do Top Shot à direita):', len(ux_), ux_[:3], 'sem ninguém de nós:', nn_, '· ok' if ux_ and ux_[0] == '84%' and nn_ > 0 and uh_ > 0 and 'lida há' in pg.locator('#tab-grupo .sec-head').first.inner_text() and pg.locator('#tab-grupo .lu-n').count() == 0 else '· ERRO')
     pg.screenshot(path=str(shots / 'grupo-lineups.png'), full_page=True)
     pg.click('#tab-grupo button[data-action="sub"][data-sub="emprestimos"]'); pg.wait_for_timeout(300)
     print('G empréstimos (antes):', pg.locator('#tab-grupo .card.panel').inner_text().replace('\n', ' | ')[:300])
