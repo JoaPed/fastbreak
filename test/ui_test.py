@@ -1230,6 +1230,7 @@ with sync_playwright() as pw:
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
+    uh_ = pg.locator('#tab-hoje .use-pct').count()  # (17 dez) a % na cara também na Jornada
     print('G previsões guardadas:', store(pg, 'Object.keys(__FAKE_DB.tables.user_runs[0].plan.proj).sort()'), '· reais de ontem:', store(pg, '__FAKE_DB.tables.user_runs[0].plan.proj["' + d1 + '"].act'))
     snap = pg.evaluate('JSON.stringify(Object.entries(__FAKE_DB.tables.user_runs[0].plan.proj).filter(([d]) => d > "' + d1 + '").map(([d, x]) => [d, x.P, x.lineup.length, Object.keys(x.pl).length, x.o])[0])')
     print('G previsão do dia 2:', snap)
@@ -1257,7 +1258,7 @@ with sync_playwright() as pw:
     print('G lineups do grupo:', ' // '.join(x.replace('\n', ' | ')[:220] for x in pg.locator('#tab-grupo .card').all_inner_texts()[:2]))
     print('G jogadores em comum sublinhados:', pg.locator('#tab-grupo .card').first.locator('.lu-same').count())
     ux_ = pg.locator('#tab-grupo .card').first.locator('.use-pct').all_inner_texts()
-    print('G mais usados (% dos lineups na cara):', len(ux_), ux_[:3], '· ok' if ux_ and all(re.match(r'^(84|3)%$', x) for x in ux_) and pg.locator('#tab-hoje .use-pct').count() > 0 and 'lida há' in pg.locator('#tab-grupo .sec-head').first.inner_text() else '· ERRO')
+    print('G mais usados (% dos lineups na cara):', len(ux_), ux_[:3], '· ok' if ux_ and all(re.match(r'^(84|3)%$', x) for x in ux_) and uh_ > 0 and 'lida há' in pg.locator('#tab-grupo .sec-head').first.inner_text() else '· ERRO')
     pg.screenshot(path=str(shots / 'grupo-lineups.png'), full_page=True)
     pg.click('#tab-grupo button[data-action="sub"][data-sub="emprestimos"]'); pg.wait_for_timeout(300)
     print('G empréstimos (antes):', pg.locator('#tab-grupo .card.panel').inner_text().replace('\n', ' | ')[:300])
