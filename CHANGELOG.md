@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-18
+- **João** — iPhone: a barra de baixo deixa de ser «fixa» e passa a ir colada ao fim do ecrã (voltava a ficar a meio ao fazer scroll).
 - **João** — Corrigido: o Grupo ficava preso no telemóvel depois de ler a % do Top Shot (a leitura guardada voltava estragada).
 - **João** — A % dos lineups do Top Shot sai da cara na Jornada e passa para a ficha do jogador (Resumo); no Grupo fica como estava. Forma sem «últimos 5:». Se um separador falhar a desenhar, aparece o erro em vez de ficar preso em «A carregar…».
 - **João** — Leitura mais rápida (leitor v60): os dias do Historic fechados e os do Pro acabados que o site já tem não se leem outra vez.
