@@ -634,6 +634,12 @@ try { const h = JSON.parse(localStorage.getItem('fb-heads') || 'null'); if (h &&
 const headWant = new Set(); let headTimer = null, headBusy = false;
 function espnIdOf(id) { const c = S.players.get(String(canon(id))) || {}; return (c.avg && c.avg.espn) || HEADS.m[norm(nameOf(id))] || null; }
 // a cara com a % dos lineups do dia que o levam no Top Shot (os mais usados), num selo em baixo
+// (18 dez) na ficha do jogador (Resumo): a % dos lineups do dia no Top Shot que o levam
+function useNote(id, date) {
+  const u = useDay(date); if (!u) return '';
+  const v = u.m.get(id) || 0;
+  return '<p class="small muted use-note">No Top Shot: <b class="num">' + (v >= 1 ? Math.round(v) : v > 0 ? '<1' : '0') + '%</b> dos lineups deste dia' + (u.n ? ' (' + Math.round(v * u.n / 100) + ' de ' + u.n + ')' : '') + ' · lida ' + esc(ago(useAt())) + '.</p>';
+}
 function useFace(id, date, cls) {
   const uz = useOf(date, id);
   if (uz == null) return face(id, cls);
@@ -2179,7 +2185,16 @@ function benchSheet(date) {
 // ---------- render ----------
 // não redesenhar uma secção enquanto alguém está a escrever num campo dela
 function typingIn(id) { const ae = document.activeElement; return !!(ae && $(id).contains(ae) && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(ae.tagName)); }
+// (18 dez) se desenhar um separador falhar, mostra o erro em vez de ficar preso (ex.: «A carregar…» no telemóvel)
 function render() {
+  try { render0(); } catch (e) {
+    console.error(e);
+    const el = $('tab-' + S.tab); if (el) el.innerHTML = '<div class="card"><h3>Isto falhou a desenhar</h3><p class="small">' + esc(String((e && e.message) || e).slice(0, 200)) + '</p><p class="small muted">' + esc(String((e && e.stack) || '').split('\n').slice(0, 3).join(' · ').slice(0, 300)) + '</p><p class="small muted">Manda um print disto ao João.</p></div>';
+  }
+}
+window.addEventListener('error', e => { try { if (/ResizeObserver|Script error/i.test(String(e.message || ''))) return; toast('Erro: ' + String(e.message || e).slice(0, 120)); } catch (x) {} });
+window.addEventListener('unhandledrejection', e => { try { toast('Erro: ' + String((e.reason && e.reason.message) || e.reason || '').slice(0, 120)); } catch (x) {} });
+function render0() {
   if ($('app').hidden) return;
   renderHeader();
   if (S.tab === 'hoje') renderHoje();
@@ -3619,7 +3634,7 @@ function renderJornada(el) {
       rl = bz ? '' : '<div class="risk-sub">se não jogar: ' + (sb ? '<b>' + esc(lastName(sb.id)) + '</b> (hoje ' + pct(sb.P) + ')' : 'não há troca depois do jogo dele') + '</div>'; }
     // ao vivo, com o jogo já começado: tocar abre as estatísticas do jogo
     const gid = live && /^(jogo\??|fim)$/.test(info.liveState || '') ? ((FB.gameOf(nd, p.team) || [])[3] || '') : '';
-    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + useFace(id, nd.date) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
+    return '<li><button class="row" type="button" ' + (/^espn:/.test(gid) ? 'data-action="game-box" data-gid="' + esc(gid) + '"' : 'data-action="player"') + ' data-id="' + esc(id) + '" data-date="' + nd.date + '"><span class="who">' + face(id) + '<div style="min-width:0"><div class="pn">' + (locks.has(id) ? icoLock : '') + '<span class="nm">' + esc(p.name) + '</span>' + stp + '</div><div class="ps">' + ps + '</div>' + rl + (live ? '' : fxHtml(id, nd, [...new Set(md.objs.map(x => x.stat))])) + '</div></span>' + pvHtml(objVals(md, pi, live), live ? '' : formMark(p, o)) + '</button></li>';
   }).join('');
   const allFinal = live && d.live.submitted.length && d.live.submitted.every(id => ((lp[id] || {}).state) === 'fim');
   // antes dos jogos: Mudar (fixar, tirar e pôr jogadores um a um, com o que muda face à sugestão)
@@ -5218,7 +5233,7 @@ function formaHtml() {
   const rowOf = (id, extra, dl) => { // dl: {pc, lab} para trocar o «vs época» (na procura: vs modelo)
     const p = playerObj(id), f = formPct(id, st0), fd = formDay(id, stats), pc = dl ? dl.pc : fd == null ? null : Math.round(fd * 100);
     return '<li><button class="frow" type="button" data-action="pform" data-id="' + esc(id) + '"><span class="who">' + face(id, 'sm') + '<span style="min-width:0"><span class="pn"><span class="nm">' + esc(p.name) + '</span>' + (lu.has(id) ? '<span class="pill prov">no plano</span>' : '') + '</span>' +
-      '<span class="ps">' + teamTag(p.team) + ' ' + esc(opp(p.team, day)) + '</span>' + (f ? '<span class="ps">últimos 5: <b class="num">' + f1(f.l5) + '</b> ' + u + ' <span style="white-space:nowrap">(época ' + f1(f.season) + ')</span></span>' : '') + (extra || '') + '</span></span>' +
+      '<span class="ps">' + teamTag(p.team) + ' ' + esc(opp(p.team, day)) + '</span>' + (f ? '<span class="ps"><b class="num">' + f1(f.l5) + '</b> ' + u + ' <span style="white-space:nowrap">(época ' + f1(f.season) + ')</span></span>' : '') + (extra || '') + '</span></span>' +
       sparkSvg(((p.avg || {}).form || {}).games, st0, p.avg, f ? f.season : null) +
       '<span class="delta ' + (pc >= 8 ? 'up' : pc <= -8 ? 'down' : '') + ' num">' + (pc == null ? '—' : (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + '%') + '<small>' + (dl ? dl.lab : 'vs época') + '</small></span></button></li>';
   };
@@ -6974,6 +6989,7 @@ function playerSheet(id, date, back) {
   openSheet('<div class="who ph">' + face(id, 'lg') + '<div style="min-width:0"><h3>' + esc(p.name) + '</h3><div class="small muted">' + esc(p.team) + ' ' + esc(opp(p.team, day)) + ' · Dia ' + (day.idx + 1) + ', ' + dShort(date) + '</div></div></div>' +
     '<div class="seg ptabs" role="tablist" aria-label="Partes da ficha">' + PT.map(([k, l]) => '<button type="button" role="tab" data-action="ptab" data-v="' + k + '" aria-selected="' + (k === cur) + '" aria-pressed="' + (k === cur) + '">' + l + '</button>').join('') + '</div>' +
     part('res', '<div class="kv"><div><div class="label">Esperado</div><div class="v num">' + (md.objs.length > 1 ? md.objs.map((x, k) => f1((md.info[pi][k] || {}).mu || 0)).join('<small> / </small>') : f1(info.mu)) + '</div><div class="small muted">' + (md.objs.length > 1 ? md.objs.map(x => esc(statShort(x.stat))).join(' / ') : esc(statShort(o.stat))) + '</div></div><div><div class="label">Usos</div><div class="v num">' + (p.uses || 0) + '</div><div class="small muted">restantes</div></div><div><div class="label">No plano</div><div class="v num">' + inPlan.length + '</div><div class="small muted">' + (inPlan.length ? 'dias ' + inPlan.join(', ') : '—') + '</div></div></div>' +
+    useNote(id, date) +
     '<div class="btns">' + (locked ? '<button class="btn" type="button" data-action="unlock" data-id="' + esc(id) + '" data-date="' + date + '">Deixar de fixar</button>' : '<button class="btn primary" type="button" data-action="lock" data-id="' + esc(id) + '" data-date="' + date + '">Fixar neste dia</button>') +
     '<button class="btn" type="button" data-action="ban" data-id="' + esc(id) + '" data-date="' + date + '">Tirar deste dia</button></div>' +
     liveHtml + injuryBlock(id, info.injury, date)) +

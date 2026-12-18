@@ -1230,7 +1230,12 @@ with sync_playwright() as pw:
     pg.clock.set_fixed_time('2026-10-21T15:00:00Z')
     pg.goto('https://site.test/'); pg.wait_for_timeout(500)
     pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
-    uh_ = pg.locator('#tab-hoje .use-pct').count()  # (17 dez) a % na cara também na Jornada
+    # (18 dez) na Jornada a % não vai na cara: vai na ficha do jogador (Resumo)
+    uh_ = 1 if pg.locator('#tab-hoje .use-pct').count() == 0 else 0
+    pg.locator('#tab-hoje button.row[data-action="player"]').first.click(); pg.wait_for_timeout(300)
+    un_ = pg.locator('#sheetPanel .use-note').inner_text() if pg.locator('#sheetPanel .use-note').count() else ''
+    print('G ficha com a % do Top Shot:', un_[:90], '· ok' if re.search(r'No Top Shot: (84|3)% dos lineups deste dia \(\d+ de 1722\)', un_) else '· ERRO')
+    pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(200)
     print('G previsões guardadas:', store(pg, 'Object.keys(__FAKE_DB.tables.user_runs[0].plan.proj).sort()'), '· reais de ontem:', store(pg, '__FAKE_DB.tables.user_runs[0].plan.proj["' + d1 + '"].act'))
     snap = pg.evaluate('JSON.stringify(Object.entries(__FAKE_DB.tables.user_runs[0].plan.proj).filter(([d]) => d > "' + d1 + '").map(([d, x]) => [d, x.P, x.lineup.length, Object.keys(x.pl).length, x.o])[0])')
     print('G previsão do dia 2:', snap)
