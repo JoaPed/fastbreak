@@ -1854,6 +1854,19 @@ with sync_playwright() as pw:
     print('T2 run acabada:', (rback.get('run') or {}).get('id'), rback.get('accs'), lbs, '· ok' if lbs == ['run:run-nba-classic-2026-10-20'] and rback['accs'][0]['rank'] == 7 else '· ERRO')
     ub = ((rback.get('use') or {}).get('days') or [{}])[0]
     print('T2 mais usados:', ub.get('n'), ub.get('p'), '· ok' if ub.get('n') == 1722 and ub.get('p') == {'nickeil alexander walker': 84.2} and ub.get('date') else '· ERRO')
+    # (18 dez) «Mais usados» sozinho: rápido, sem a classificação (nem lugares nem lineups)
+    rcalls.clear(); pg2 = b.new_page()
+    pg2.route('https://nbatopshot.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html><body>ts</body></html>'))
+    pg2.route('https://site.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html>site</html>'))
+    pg2.route('https://api.production.atlas.dapperlabs.com/**', rapi)
+    ujob = {'do': ['use'], 'back': 'https://site.test/', 'accs': [{'a': A_, 'uid': 'u-eu', 'acc': 'main'}], 'tsRun': 'run-nba-classic-2026-10-20'}
+    pg2.goto('https://nbatopshot.com/fastbreak?league=nba#fbsync=' + base64.urlsafe_b64encode(json.dumps(ujob).encode()).decode().rstrip('='))
+    pg2.evaluate((docs / 'fb-lugares.js').read_text()); pg2.evaluate("new Headers().set('authorization', 'Bearer x')")
+    pg2.wait_for_url('https://site.test/**', timeout=30000)
+    uback = json.loads(base64.urlsafe_b64decode(pg2.url.split('fbranks=')[1] + '=='))
+    um_ = sorted(set(m for m, bd in rcalls))
+    print('T2 só os mais usados:', um_, '· ok' if (uback.get('use') or {}).get('days') and 'LeaderboardService/GetSubjectRank' not in um_ and 'GameEngineService/GetContestStandings' not in um_ else '· ERRO')
+    pg2.close()
     pg.close()
     # T2b: preços com a oferta mais alta (leitor v35): por jogador, [3 preços, 3 ofertas] da edição mais barata de cada
     # escalão; uma oferta que não seja abaixo do preço fica de fora
@@ -1878,7 +1891,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 58 e o mesmo código:', '· ok' if '// @version      58' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 59 e o mesmo código:', '· ok' if '// @version      59' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
