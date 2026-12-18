@@ -386,6 +386,8 @@ async function readHist(withPx, oldRun) {
   const now = Date.now(), out = { v: 1, at: new Date().toISOString(), run: { id: run.id, name: run.name || null }, keys: H_KEYS, days: [] };
   for (const c of cs) {
     const d = { id: c.id, locks: c.locksAt, open: Date.parse(c.locksAt) > now };
+    // (18 dez) dias fechados que o site já tem completos: não se leem outra vez (o site junta-os com os que já tinha)
+    if (!d.open && !oldRun && (job.hKnown || []).includes(c.id)) { d.skip = 1; out.days.push(d); continue; }
     say('A ler o Historic… dia ' + String(c.id).split('-').pop());
     let ce = null;
     try { const g = (await call('GameEngineService/GetContest', { contestId: c.id })).contest || {}; ce = g.callerEntry || null; d.games = (g.slateGames || []).map(x => [x.gameId, x.homeTeamId, x.awayTeamId, x.scheduledAt]); if (!out.rubric) { out.rubric = (g.scoringRubric || {}).entries || null; out.budget = g.rosterBudget || null; } d.bands = ((g.reward || {}).bands || []).map(b => [+b.rankLow, +b.rankHigh, +b.amount]); d.entries = +g.totalEntries || null; } catch (e) { d.err = String(e.message).slice(0, 60); }
@@ -450,7 +452,7 @@ async function go() {
   // Sem job.do (links antigos): tudo
   const want = new Set(Array.isArray(job.do) && job.do.length ? job.do : ['ranks', 'picks', 'px', 'ed']);
   try {
-    const out = { v: 1, sv: 36, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
+    const out = { v: 1, sv: 37, do: [...want], at: new Date().toISOString(), accs: [], bands: [], cut: {} };
     // trocas entre contas (A fazer do site): só depois de tocares em "Enviar"; manda cada Moment para a conta indicada
     if (want.has('tr') && Array.isArray(job.tr) && job.tr.length) { out.tr = await sendMoments(job.tr); if (!out.tr) { started = false; return; } }
     // lu = os lineups que cada conta levou em cada dia (vai também pelos lugares, que dão o marcador de cada um)
@@ -620,7 +622,7 @@ async function readProRanks() {
   out.accs.push(...accOut);
   let cs = [], page = null;
   for (let i = 0; i < 6; i++) { const res = await call('GameEngineService/SearchContests', Object.assign({ product: 'nba', runId: run.id }, page ? { pageToken: page } : {})); cs = cs.concat(res.contests || []); page = res.nextPageToken || null; if (!page) break; }
-  cs = cs.filter(c => c.locksAt && Date.parse(c.locksAt) <= Date.now()).sort((a, b) => String(a.locksAt).localeCompare(String(b.locksAt)));
+  cs = cs.filter(c => c.locksAt && Date.parse(c.locksAt) <= Date.now() && !(job.proKnown || []).includes(c.id)).sort((a, b) => String(a.locksAt).localeCompare(String(b.locksAt))); // (18 dez) sem os dias acabados que o site já tem
   let k = 0; const dd = [], work = [];
   for (const c of cs) {
     const d = { id: c.id, date: (String(c.id).match(/(\d{4}-\d{2}-\d{2})$/) || [])[1] || null, final: /FINAL/.test(c.status || ''), bands: ((c.reward || {}).bands || []).map(b => [+b.rankLow, +b.rankHigh, +b.amount, b.label || '']), accs: {}, no: [] };

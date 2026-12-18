@@ -4,6 +4,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
 ## 2026-12-18
+- **João** — Leitura mais rápida (leitor v60): os dias do Historic fechados e os do Pro acabados que o site já tem não se leem outra vez.
 - **João** — Admin → Ler no Top Shot: botão «Mais usados», só a % dos lineups (uns segundos). Leitor v59.
 - **João** — Grupo → Lineups: à direita a % (e quantos) dos lineups do Top Shot que levam o jogador, ordenado por ela; entram também os que ninguém de nós leva; sai o número de quantos de nós o levam.
 ## 2026-12-17

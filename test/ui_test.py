@@ -1891,7 +1891,7 @@ with sync_playwright() as pw:
     pback = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '=='))['px']
     print('T2b preços com ofertas:', pback.get('p'), 'sem:', pback.get('miss'), '· ok' if pback['p'].get('jokic') == [300, 2000, 90000, 200, 1700, None] and pback['p'].get('luka') == [500, None, 100, None, None, None] and pback.get('miss') == ['zz'] else '· ERRO')
     us = (docs / 'fb-lugares.user.js').read_text()
-    print('T2b userscript: versão 59 e o mesmo código:', '· ok' if '// @version      59' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
+    print('T2b userscript: versão 60 e o mesmo código:', '· ok' if '// @version      60' in us and us.split('window.__fblUS = true;\n', 1)[1] == (docs / 'fb-lugares.js').read_text() else '· ERRO')
     pg.close()
     # T3: com a run 2 já a decorrer, o leitor lê a run do site (pelo 1.º dia), mesmo que o site tenha guardado a outra
     # run por engano; e com folga de dias quando o 1.º dia do site não é o mesmo do Top Shot
@@ -1940,19 +1940,25 @@ with sync_playwright() as pw:
     print('T3b Historic e Pro novos:', h3, p3, b3.get('histErr') or '', b3.get('proErr') or '', '· ok' if h3 == 'run-fb-historic-2026-11-16' and p3 == 'run-nba-pro-2026-11-16' else '· ERRO')
     pg.close()
     # os preços das lendas só vêm na leitura dos Preços (hpx); a do dia a dia (hist) fica sem eles
-    def hist_read(do_):
+    def hist_read(do_, extra=None, at='2026-11-16T18:00:00Z'):
         pg = b.new_page(); pg.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)))
-        pg.clock.set_fixed_time('2026-11-16T18:00:00Z')
+        pg.clock.set_fixed_time(at)
         pg.route('https://nbatopshot.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html><body>ts</body></html>'))
         pg.route('https://site.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html>site</html>'))
         pg.route('https://api.production.atlas.dapperlabs.com/**', rapi3b)
-        jb = {'do': do_, 'back': 'https://site.test/', 'accs': [{'a': A_, 'uid': 'u-eu', 'acc': 'main'}]}
+        jb = dict({'do': do_, 'back': 'https://site.test/', 'accs': [{'a': A_, 'uid': 'u-eu', 'acc': 'main'}]}, **(extra or {}))
         pg.goto('https://nbatopshot.com/fastbreak?league=nba#fbsync=' + base64.urlsafe_b64encode(json.dumps(jb).encode()).decode().rstrip('='))
         pg.evaluate((docs / 'fb-lugares.js').read_text()); pg.evaluate("new Headers().set('authorization', 'Bearer x')")
         pg.wait_for_url('https://site.test/**', timeout=30000)
         o = json.loads(base64.urlsafe_b64decode(pg.url.split('fbranks=')[1] + '==')); pg.close(); return o.get('hist') or {}
     hd, hp = hist_read(['hist']), hist_read(['hpx'])
     print('T3c preços das lendas só nos Preços:', 'pxAt' in hd, 'pxAt' in hp, '· ok' if 'pxAt' not in hd and 'pxAt' in hp else '· ERRO')
+    # (18 dez) os dias fechados que o site já tem (hKnown) não se leem outra vez
+    hd2 = hist_read(['hist'], None, '2026-11-25T18:00:00Z')
+    cl_ = [d_['id'] for d_ in hd2.get('days') or [] if not d_.get('open')]
+    hk = hist_read(['hist'], {'hKnown': cl_}, '2026-11-25T18:00:00Z')
+    sk_ = [d_['id'] for d_ in hk.get('days') or [] if d_.get('skip')]
+    print('T3c dias já lidos saltados:', len(cl_), len(sk_), '· ok' if cl_ and sk_ == cl_ and len(hk.get('days') or []) == len(hd2.get('days') or []) else '· ERRO')
     # T4: sem sessão (a página do Fast Break já não põe autorização): o leitor começa sozinho e lê pela API pública
     t4 = []
     def rapi4(r):

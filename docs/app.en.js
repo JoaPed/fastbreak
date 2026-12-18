@@ -1087,6 +1087,8 @@ function takeRanksHash() {
     }
     if (d && Array.isArray(d.do) && d.do.join() === 'tr') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return; } // só trocas: o resto não muda
     if (d && d.px && d.px.p) { pxTake(d.px); delete d.px; }
+    // (18 dez) os dias do Pro que o leitor saltou (já os tínhamos, acabados) ficam como estavam
+    if (d && d.proranks && Array.isArray(d.proranks.days) && S.proRanksMine && S.proRanksMine.run && d.proranks.run && S.proRanksMine.run.id === d.proranks.run.id) { const got = new Set(d.proranks.days.map(x => x.id)); d.proranks.days = (S.proRanksMine.days || []).filter(x => !got.has(x.id)).concat(d.proranks.days).sort((a, b) => String(a.locks || a.date || '').localeCompare(String(b.locks || b.date || ''))); }
     if (d && d.proranks && Array.isArray(d.proranks.accs)) { S.proRanksMine = d.proranks; try { localStorage.setItem('fb-proranks', JSON.stringify(d.proranks)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: ' + d.proranks.accs.filter(x => x.found).length + ' accounts in the standings.'; delete d.proranks; }
     if (d && d.pro && d.pro.p) { S.proMine = d.pro; S.proMemo = null; try { localStorage.setItem('fb-pro', JSON.stringify(d.pro)); } catch (e) {} S.pickNote = (S.pickNote || '') + ' Pro: prices for ' + Object.keys(d.pro.p).length + ' players' + (d.pro.err ? ' (' + d.pro.err + ')' : '') + '.'; delete d.pro; }
     // que script correu: sem "sv" (ou antigo) é o automático antigo, que não lê os picks
@@ -1197,7 +1199,11 @@ function rankJob(what) {
   });
   const R = groupRanks(), known = R ? (R.days || []).filter(d => d.final && (!want.includes('lu') || d.luv) && accs.every(x => (d.asked || []).includes(x.a))).map(d => d.id) : [];
   const H = groupHist();
-  return Object.assign({ accs, back: siteBase(), known, do: want, tsRun: R && R.run && R.run.id ? R.run.id : null, runStart: S.days.length ? S.days[0].date : null, hRun: H && H.run && H.run.id ? H.run.id : null }, want.includes('hold') && S.hOldWant ? { hOld: S.hOldWant } : {}, want.includes('px') ? { pl: pxWanted().map(id => [id, nameOf(id)]) } : {}, want.includes('ed') ? { cs: S.groupCards || [] } : {}, want.includes('pro') ? { pro: proWanted().map(id => [id, nameOf(id)]), prd: proRulesWanted() } : {});
+  // (18 dez) dias já lidos e acabados (Historic fechados com resultados e lugares; Pro acabados): o leitor salta-os
+  const nAcc = accs.length, Hm = S.histMine, PRm = S.proRanksMine;
+  const hKnown = Hm && Hm.run && H && H.run && Hm.run.id === H.run.id ? (Hm.days || []).filter(d => !d.skip && d.locks && Date.parse(d.locks) < Date.now() - 30 * 3600e3 && (d.lines || []).length && (d.top || []).length && Object.keys(d.mine || {}).length + (d.no || []).length >= nAcc).map(d => d.id) : [];
+  const proKnown = PRm && Array.isArray(PRm.days) ? PRm.days.filter(d => d.final && Object.keys(d.accs || {}).length + (d.no || []).length >= accs.filter(a => !a.acc || a.acc === 'main').length).map(d => d.id) : [];
+  return Object.assign({ accs, back: siteBase(), known, hKnown, proKnown, do: want, tsRun: R && R.run && R.run.id ? R.run.id : null, runStart: S.days.length ? S.days[0].date : null, hRun: H && H.run && H.run.id ? H.run.id : null }, want.includes('hold') && S.hOldWant ? { hOld: S.hOldWant } : {}, want.includes('px') ? { pl: pxWanted().map(id => [id, nameOf(id)]) } : {}, want.includes('ed') ? { cs: S.groupCards || [] } : {}, want.includes('pro') ? { pro: proWanted().map(id => [id, nameOf(id)]), prd: proRulesWanted() } : {});
 }
 // as cartas de todo o grupo (a minha coleção e as dos outros): por jogador, os sets que é preciso ver no Top Shot
 async function loadGroupCards() {
@@ -2991,6 +2997,8 @@ function histTake(h) {
   // (11 dez) mudou a run do Historic: a anterior fica guardada (e no resumo), para a Classificação dela não se perder
   if (o && o.run && h.run && o.run.id !== h.run.id && Array.isArray(o.days)) { S.histPrev = histSlim(o); try { localStorage.setItem('fb-hist-prev', JSON.stringify(S.histPrev)); } catch (e) {} }
   if (!h.px && o && o.px && o.run && h.run && o.run.id === h.run.id) { h.px = o.px; h.pxAt = o.pxAt; }
+  // (18 dez) dias que o leitor saltou (fechados e já lidos): ficam os que tínhamos
+  if (o && o.run && h.run && o.run.id === h.run.id) h.days = (h.days || []).map(d => d.skip ? ((o.days || []).find(x => x.id === d.id && !x.skip) || d) : d);
   S.histMine = h; S.histMemo = null; S.histCache = {};
   try { localStorage.setItem('fb-hist', JSON.stringify(h)); } catch (e) {}
   const nd = (h.days || []).find(d => d.players && d.players.length && Date.parse(d.locks) > Date.now());
