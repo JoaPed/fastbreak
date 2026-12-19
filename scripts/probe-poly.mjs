@@ -49,8 +49,8 @@ try { const spec = await get(D2 + '/openapi.json'); const ks = Object.keys(spec.
 let errs = [], todo = cand.filter(c => c.tok && c.gs).slice();
 async function hist(c) {
   const t = Math.floor(c.gs / 1000);
-  const tryU = [`${D2}/prices-history?market=${c.tok}&startTs=${t - 86400}&endTs=${t - 1800}&fidelity=5`, `${D2}/prices-history?market=${c.tok}&interval=max&fidelity=30`, `${D2}/prices-history?asset=${c.tok}&startTs=${t - 86400}&endTs=${t - 1800}`];
-  for (const u of tryU) { try { const h = await get(u, 1); if (!c._s && errs.length < 6) { c._s = 1; console.log('RESP ' + JSON.stringify(h).slice(0, 300)); } const hs = (h.history || h.data || h.prices || []).filter(x => (x.t ?? x.timestamp) <= t - 1800 && (x.t ?? x.timestamp) >= t - 86400); if (hs.length) { c.pre = +(hs[hs.length - 1].p ?? hs[hs.length - 1].price); return; } } catch (e) { if (errs.length < 4) errs.push(e.message); } }
+  const tryU = [`${D2}/prices-history?token_id=${c.tok}&start=${t - 6 * 3600}&end=${t - 1800}`, `${D2}/prices-history?token_id=${c.tok}&as_of=${t - 3600}`];
+  for (const u of tryU) { try { const h = await get(u, 1); if (!globalThis._nr || globalThis._nr < 3) { globalThis._nr = (globalThis._nr || 0) + 1; console.log('RESP ' + JSON.stringify(h).slice(0, 300)); } const hs = (h.history || h.data || h.prices || h.points || []).filter(x => (x.t ?? x.ts ?? x.timestamp ?? x.time) <= t - 1800 && (x.t ?? x.ts ?? x.timestamp ?? x.time) >= t - 86400); if (hs.length) { const z = hs[hs.length - 1]; c.pre = +(z.p ?? z.price ?? z.mid ?? z.value); return; } } catch (e) { if (errs.length < 4) errs.push(e.message); } }
 }
 async function worker() { while (todo.length && Date.now() - T0 < 16 * 60e3) await hist(todo.pop()); }
 await Promise.all(Array.from({ length: 8 }, worker));
