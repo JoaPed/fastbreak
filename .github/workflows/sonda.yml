@@ -6,10 +6,13 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm ci --omit=dev
       - run: if [ "${{ inputs.methods }}" = "poly" ]; then node scripts/probe-poly.mjs; else node scripts/probe-topshot.mjs "${{ inputs.methods }}"; fi
+      - if: inputs.methods == 'poly'
+        uses: actions/upload-artifact@v4
+        with: { name: poly, path: /tmp/poly.json, retention-days: 3 }

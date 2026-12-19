@@ -1,30 +1,35 @@
-// Sonda do Polymarket (só leitura, API pública, sem chave): que mercados da NBA há (jogos e jogadores), que
-// estatísticas, que linhas e quanto dinheiro. Escreve um resumo no registo da tarefa; não guarda nada.
-const BASE = 'https://gamma-api.polymarket.com';
-const get = async (path) => { const r = await fetch(BASE + path, { headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(r.status + ' ' + path); return r.json(); };
+// Sonda do Polymarket (só leitura, APIs públicas, sem chave). Junta os mercados de jogadores da NBA desta época:
+// linha, resultado e o preço ~1 h antes do jogo (histórico do CLOB), e os de hoje com liquidez. Grava em
+// /tmp/poly.json (artefacto da tarefa) para comparar com as casas; não mexe no site nem na base.
+import { writeFileSync } from 'node:fs';
+const G = 'https://gamma-api.polymarket.com', C = 'https://clob.polymarket.com';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const get = async (u, tries = 3) => { for (let i = 0; ; i++) { try { const r = await fetch(u, { headers: { accept: 'application/json' } }); if (r.ok) return r.json(); if (i >= tries || r.status < 429) throw new Error(r.status + ' ' + u); } catch (e) { if (i >= tries) throw e; } await sleep(800 * (i + 1)); } };
 const notice = (t, m) => console.log('::notice title=' + t + '::' + String(m).replace(/\n/g, ' ').slice(0, 900));
-let evs = [];
-for (const q of ['/events?tag_slug=nba&closed=false&limit=200', '/events?tag_slug=nba&active=true&closed=false&limit=200&offset=200']) {
-  try { const x = await get(q); evs = evs.concat(Array.isArray(x) ? x : (x.data || [])); } catch (e) { notice('Erro', e.message); }
+const PROP = /^(.+?):\s*(Points|Rebounds|Assists|3-Pointers Made|Threes|Steals|Blocks|Turnovers|Pts \+ Reb \+ Ast|Points \+ Rebounds \+ Assists)[^O]*O\/U\s*([\d.]+)/i;
+const SINCE = Date.parse('2026-10-20T00:00:00Z');
+const evs = new Map();
+for (const closed of ['true', 'false']) for (let off = 0; off < 6000; off += 100) {
+  let x; try { x = await get(`${G}/events?tag_slug=nba&closed=${closed}&limit=100&offset=${off}&order=startDate&ascending=false`); } catch (e) { notice('Erro eventos', e.message); break; }
+  const a = Array.isArray(x) ? x : (x.data || []); if (!a.length) break;
+  let old = 0; for (const e of a) { if (Date.parse(e.startDate || 0) < SINCE) old++; else evs.set(e.id, e); }
+  if (old === a.length) break;
 }
-const seen = new Set(); evs = evs.filter(e => !seen.has(e.id) && seen.add(e.id));
-notice('Eventos NBA abertos', evs.length);
-const now = Date.now(), soon = evs.filter(e => { const t = Date.parse(e.startDate || e.endDate || 0); return t && t - now < 3 * 86400e3 && t - now > -86400e3; });
-notice('Eventos nos próximos 3 dias', soon.length + ' · ' + soon.slice(0, 15).map(e => e.title).join(' | '));
-const stats = {}, players = new Set(), rows = [];
-const STAT = /(points|pts|rebounds|reb|assists|ast|threes|3-pointers|three|steals|blocks|turnovers|pra|pts\s*\+|double|triple|field goals|free throws)/i;
-for (const e of evs) for (const m of e.markets || []) {
-  const q = m.question || m.title || '';
-  const pr = (() => { try { return JSON.parse(m.outcomePrices || '[]').map(Number); } catch (x) { return []; } })();
-  const isProp = /:\s|o\/u|over|\+/i.test(q) && STAT.test(q) && !/win|champion|mvp|series|spread/i.test(q);
-  if (!isProp) continue;
-  const st = (q.match(STAT) || [''])[0].toLowerCase(), pl = (q.split(/[:(]/)[0] || '').trim();
-  stats[st] = (stats[st] || 0) + 1; players.add(pl);
-  rows.push({ q, ev: e.title, p: pr, vol: Math.round(+m.volume || 0), liq: Math.round(+m.liquidity || 0), bid: m.bestBid, ask: m.bestAsk, start: e.startDate });
+notice('Eventos NBA desde 20/10', evs.size);
+const props = [];
+for (const e of evs.values()) for (const m of e.markets || []) {
+  const k = PROP.exec(m.question || ''); if (!k) continue;
+  let tok = [], pr = [], outs = []; try { tok = JSON.parse(m.clobTokenIds || '[]'); pr = JSON.parse(m.outcomePrices || '[]').map(Number); outs = JSON.parse(m.outcomes || '[]'); } catch (x) { }
+  const gs = Date.parse(m.gameStartTime || e.gameStartTime || e.endDate || 0);
+  props.push({ q: m.question, ev: e.title, slug: e.slug, name: k[1].trim(), stat: k[2], line: +k[3], gs: gs ? new Date(gs).toISOString() : null, closed: !!m.closed, res: m.closed && pr.length === 2 && Math.max(...pr) > 0.98 ? (pr[0] > 0.5 ? outs[0] : outs[1]) : null, outs, tok: tok[0], vol: +m.volume || 0, liq: +m.liquidity || 0, bid: m.bestBid ?? null, ask: m.bestAsk ?? null, last: m.lastTradePrice ?? null });
 }
-notice('Mercados de jogadores', rows.length + ' · jogadores ' + players.size + ' · por estatística ' + JSON.stringify(stats));
-const vols = rows.map(r => r.vol).sort((a, b) => a - b), liqs = rows.map(r => r.liq).sort((a, b) => a - b), med = a => a.length ? a[Math.floor(a.length / 2)] : 0;
-notice('Dinheiro nos mercados de jogadores', 'volume mediano $' + med(vols) + ' · máximo $' + (vols[vols.length - 1] || 0) + ' · liquidez mediana $' + med(liqs) + ' · com spread (ask-bid) mediano ' + med(rows.filter(r => r.bid != null && r.ask != null).map(r => +(r.ask - r.bid).toFixed(3)).sort((a, b) => a - b)));
-rows.sort((a, b) => b.vol - a.vol).slice(0, 40).forEach((r, i) => console.log('PROP ' + i + ' ' + JSON.stringify(r)));
-// exemplos de títulos para perceber o formato
-console.log('TITULOS ' + JSON.stringify(evs.slice(0, 40).map(e => [e.title, (e.markets || []).length, (e.markets || []).slice(0, 4).map(m => m.question)])).slice(0, 8000));
+notice('Mercados de jogadores', props.length + ' · resolvidos ' + props.filter(p => p.res).length + ' · por estatística ' + JSON.stringify(props.reduce((a, p) => (a[p.stat] = (a[p.stat] || 0) + 1, a), {})));
+// preço antes do jogo: último ponto do histórico até 60 min antes do início (o 1.º resultado é o da 1.ª saída, "Over"/"Yes")
+let done = 0; const todo = props.filter(p => p.tok && p.gs);
+async function worker() { while (todo.length) { const p = todo.pop(); const t = Math.floor(Date.parse(p.gs) / 1000); try { const h = await get(`${C}/prices-history?market=${p.tok}&startTs=${t - 86400 * 2}&endTs=${t - 3600}&fidelity=10`, 2); const hs = (h.history || []).filter(x => x.t <= t - 3600); if (hs.length) { p.pre = +hs[hs.length - 1].p; p.preN = hs.length; p.preAt = hs[hs.length - 1].t; } } catch (e) { p.preErr = String(e.message).slice(0, 40); } done++; } }
+await Promise.all(Array.from({ length: 8 }, worker));
+notice('Preço antes do jogo', props.filter(p => p.pre != null).length + ' de ' + props.length + ' · erros ' + props.filter(p => p.preErr).length);
+const now = Date.now(), hoje = props.filter(p => !p.closed && p.gs && Date.parse(p.gs) > now - 3 * 3600e3 && Date.parse(p.gs) < now + 36 * 3600e3);
+const med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; };
+notice('Hoje', hoje.length + ' mercados · ' + new Set(hoje.map(p => p.name)).size + ' jogadores · jogos ' + [...new Set(hoje.map(p => p.ev))].join(' | ') + ' · liquidez mediana $' + Math.round(med(hoje.map(p => p.liq))) + ' · spread mediano ' + med(hoje.filter(p => p.bid != null && p.ask != null).map(p => p.ask - p.bid)).toFixed(3));
+writeFileSync('/tmp/poly.json', JSON.stringify({ at: new Date().toISOString(), props }));
