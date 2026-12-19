@@ -50,11 +50,12 @@ let errs = [], todo = cand.filter(c => c.tok && c.gs).slice();
 async function hist(c) {
   const t = Math.floor(c.gs / 1000);
   const tryU = [`${D2}/prices-history?token_id=${c.tok}&start=${t - 6 * 3600}&end=${t - 1800}`, `${D2}/prices-history?token_id=${c.tok}&as_of=${t - 3600}`];
-  for (const u of tryU) { try { const h = await get(u, 1); if (!globalThis._nr || globalThis._nr < 3) { globalThis._nr = (globalThis._nr || 0) + 1; console.log('RESP ' + JSON.stringify(h).slice(0, 300)); } const hs = (h.history || h.data || h.prices || h.points || []).filter(x => (x.t ?? x.ts ?? x.timestamp ?? x.time) <= t - 1800 && (x.t ?? x.ts ?? x.timestamp ?? x.time) >= t - 86400); if (hs.length) { const z = hs[hs.length - 1]; c.pre = +(z.p ?? z.price ?? z.mid ?? z.value); return; } } catch (e) { if (errs.length < 4) errs.push(e.message); } }
+  for (const u of tryU) { try { const h = await get(u, 1); if (!globalThis._nr || globalThis._nr < 3) { globalThis._nr = (globalThis._nr || 0) + 1; console.log('RESP ' + JSON.stringify(h).slice(0, 300)); } const hs = (h.history || h.data || h.prices || h.points || []).filter(x => (x.t ?? x.ts ?? x.timestamp ?? x.time) <= t - 1800 && (x.t ?? x.ts ?? x.timestamp ?? x.time) >= t - 86400); if (hs.length) { const z = hs[hs.length - 1]; c.pre = +(z.p ?? z.price ?? z.mid ?? z.value); c.preAt = new Date((z.t ?? z.ts ?? z.timestamp ?? z.time) * 1000).toISOString(); c.npts = hs.length; return; } } catch (e) { if (errs.length < 4) errs.push(e.message); } }
 }
 async function worker() { while (todo.length && Date.now() - T0 < 16 * 60e3) await hist(todo.pop()); }
 await Promise.all(Array.from({ length: 8 }, worker));
 if (errs.length) notice('Erros do histórico', errs.join(' || '));
+const wp = cand.filter(c => c.pre != null); const bins = [0, .02, .1, .3, .5, .7, .9, .98, 1.01]; notice('Distribuição', bins.slice(0, -1).map((b, i) => b + '-' + bins[i + 1] + ':' + wp.filter(c => c.pre >= b && c.pre < bins[i + 1]).length).join(' ') + ' · com volume>0: ' + wp.filter(c => c.vol > 0).length + ' · amostra extremos ' + JSON.stringify(wp.filter(c => c.pre <= .02 || c.pre >= .98).slice(0, 8).map(c => [c.q, c.date, c.pre, c.preAt, c.gs && new Date(c.gs).toISOString(), c.over, +c.book.toFixed(2), Math.round(c.vol)])));
 const ok = cand.filter(c => c.pre != null && c.pre > 0.02 && c.pre < 0.98);
 const ll = (p, y) => -(y ? Math.log(Math.min(Math.max(p, 1e-3), 1 - 1e-3)) : Math.log(1 - Math.min(Math.max(p, 1e-3), 1 - 1e-3)));
 function score(a, tag) {
