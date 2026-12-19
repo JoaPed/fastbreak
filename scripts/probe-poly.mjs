@@ -1,37 +1,83 @@
-// Sonda do Polymarket (só leitura, APIs públicas, sem chave). Junta os mercados de jogadores da NBA desta época:
-// linha, resultado e o preço ~1 h antes do jogo (histórico do CLOB), e os de hoje com liquidez. Grava em
-// /tmp/poly.json (artefacto da tarefa) para comparar com as casas; não mexe no site nem na base.
-import { writeFileSync } from 'node:fs';
+// Sonda do Polymarket (só leitura, APIs públicas, sem chave). Compara os mercados de jogadores do Polymarket com a
+// média das casas (ficheiro do ramo dados-motor): mesmo jogador, estatística, linha e dia; preço ~1 h antes do jogo
+// e resultado. Escreve só no registo da tarefa; não mexe no site nem na base.
+import { gunzipSync } from 'node:zlib';
 const G = 'https://gamma-api.polymarket.com', C = 'https://clob.polymarket.com';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const get = async (u, tries = 3) => { for (let i = 0; ; i++) { try { const r = await fetch(u, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return r.json(); if (i >= tries || r.status < 429) throw new Error(r.status + ' ' + u); } catch (e) { if (i >= tries) throw e; } await sleep(800 * (i + 1)); } };
-const notice = (t, m) => console.log('::notice title=' + t + '::' + String(m).replace(/\n/g, ' ').slice(0, 900));
-const PROP = /^(.+?):\s*(Points|Rebounds|Assists|3-Pointers Made|Threes|Steals|Blocks|Turnovers|Pts \+ Reb \+ Ast|Points \+ Rebounds \+ Assists)[^O]*O\/U\s*([\d.]+)/i;
-const SINCE = Date.parse('2026-10-20T00:00:00Z');
-const evs = new Map(), T0 = Date.now();
-for (const closed of ['true', 'false']) for (let off = 0; off < 6000; off += 100) {
-  let x; try { x = await get(`${G}/events?tag_slug=nba&closed=${closed}&limit=100&offset=${off}&order=startDate&ascending=false`); } catch (e) { notice('Erro eventos', e.message); break; }
-  const a = Array.isArray(x) ? x : (x.data || []); if (!a.length) break;
+async function get(u, tries = 2) { for (let i = 0; ; i++) { let r; try { r = await fetch(u, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) }); if (r.ok) return r.json(); } catch (e) { if (i >= tries) throw e; } if (r && (i >= tries || (r.status < 429 && r.status !== 408))) throw new Error(r.status + ' ' + (await r.text()).slice(0, 120)); await sleep(800 * (i + 1)); } }
+const notice = (t, m) => console.log('::notice title=' + t + '::' + String(m).replace(/\n/g, ' ').slice(0, 1500));
+const T0 = Date.now();
+// 1) casas: dados-motor
+const raw = await fetch('https://raw.githubusercontent.com/JoaPed/fastbreak/dados-motor/dados.json.gz').then(r => r.arrayBuffer());
+const D = JSON.parse(gunzipSync(Buffer.from(raw)).toString());
+const books = D.books || {}, dates = Object.keys(books).sort();
+notice('Casas', dates.length + ' dias ' + dates[0] + ' a ' + dates[dates.length - 1]);
+const SINCE = Date.parse(dates[0]) - 3 * 86400e3;
+// 2) Polymarket: eventos de jogos desde aí
+const evs = new Map();
+for (let off = 0; off < 3000; off += 100) {
+  let a; try { a = await get(`${G}/events?tag_slug=nba&closed=true&limit=100&offset=${off}&order=startDate&ascending=false`); } catch (e) { notice('Erro eventos', e.message); break; }
+  a = Array.isArray(a) ? a : (a.data || []); if (!a.length) break;
   let old = 0; for (const e of a) { if (Date.parse(e.startDate || 0) < SINCE) old++; else evs.set(e.id, e); }
   if (old === a.length) break;
-  console.log('eventos', closed, off, a.length, old, a[a.length - 1]?.startDate);
-  if (Date.now() - T0 > 6 * 60e3) { notice('Aviso', 'tempo esgotado nos eventos'); break; }
 }
-notice('Eventos NBA desde 20/10', evs.size);
-const props = [];
+const first = [...evs.values()].find(e => (e.markets || []).some(m => / O\/U /.test(m.question || '')));
+if (first) { const m = first.markets.find(m => / O\/U /.test(m.question)); console.log('AMOSTRA evento', JSON.stringify({ ...first, markets: undefined }).slice(0, 1500)); console.log('AMOSTRA mercado', JSON.stringify(m).slice(0, 2500)); }
+const STAT = { 'points': 'pts', 'rebounds': 'reb', 'assists': 'ast', '3-pointers made': 'fg3', 'threes': 'fg3', 'steals': 'stl', 'blocks': 'blk' };
+const PROP = /^(.+?):\s*(Points|Rebounds|Assists|3-Pointers Made|Threes|Steals|Blocks)\s*O\/U\s*([\d.]+)\s*$/i;
+const slugify = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’]/g, '').replace(/\b(jr|sr|ii|iii|iv)\b/g, '').trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const etDate = ms => new Date(ms - 5 * 3600e3).toISOString().slice(0, 10);
+const cand = [];
+let nProps = 0;
 for (const e of evs.values()) for (const m of e.markets || []) {
-  const k = PROP.exec(m.question || ''); if (!k) continue;
+  const k = PROP.exec(m.question || ''); if (!k) continue; nProps++;
+  const gs = Date.parse(m.gameStartTime || e.gameStartTime || '') || null;
+  const sd = (e.slug || '').match(/\d{4}-\d{2}-\d{2}/); const date = sd ? sd[0] : gs ? etDate(gs) : null;
+  if (!date || !books[date]) continue;
+  const pl = slugify(k[1]), st = STAT[k[2].toLowerCase()], line = +k[3];
+  const bk = books[date]?.[pl]?.[st]; if (!bk) continue;
+  const same = Object.entries(bk).filter(([, v]) => v[0] === line); if (!same.length) continue;
   let tok = [], pr = [], outs = []; try { tok = JSON.parse(m.clobTokenIds || '[]'); pr = JSON.parse(m.outcomePrices || '[]').map(Number); outs = JSON.parse(m.outcomes || '[]'); } catch (x) { }
-  const gs = Date.parse(m.gameStartTime || e.gameStartTime || e.endDate || 0);
-  props.push({ q: m.question, ev: e.title, slug: e.slug, name: k[1].trim(), stat: k[2], line: +k[3], gs: gs ? new Date(gs).toISOString() : null, closed: !!m.closed, res: m.closed && pr.length === 2 && Math.max(...pr) > 0.98 ? (pr[0] > 0.5 ? outs[0] : outs[1]) : null, outs, tok: tok[0], vol: +m.volume || 0, liq: +m.liquidity || 0, bid: m.bestBid ?? null, ask: m.bestAsk ?? null, last: m.lastTradePrice ?? null });
+  if (!(pr.length === 2 && Math.max(...pr) > 0.98)) continue;
+  const overIdx = /over|yes/i.test(outs[0] || '') ? 0 : 1;
+  cand.push({ date, pl, st, line, gs, tok: tok[overIdx], over: pr[overIdx] > 0.5 ? 1 : 0, book: same.reduce((s, [, v]) => s + v[1], 0) / same.length, nb: same.length, vol: +m.volume || 0, q: m.question });
 }
-notice('Mercados de jogadores', props.length + ' · resolvidos ' + props.filter(p => p.res).length + ' · por estatística ' + JSON.stringify(props.reduce((a, p) => (a[p.stat] = (a[p.stat] || 0) + 1, a), {})));
-// preço antes do jogo: último ponto do histórico até 60 min antes do início (o 1.º resultado é o da 1.ª saída, "Over"/"Yes")
-let done = 0; const todo = props.filter(p => p.tok && p.gs);
-async function worker() { while (todo.length && Date.now() - T0 < 15 * 60e3) { if (done % 200 === 0) console.log('historico', done, todo.length); const p = todo.pop(); const t = Math.floor(Date.parse(p.gs) / 1000); try { const h = await get(`${C}/prices-history?market=${p.tok}&startTs=${t - 86400 * 2}&endTs=${t - 3600}&fidelity=10`, 2); const hs = (h.history || []).filter(x => x.t <= t - 3600); if (hs.length) { p.pre = +hs[hs.length - 1].p; p.preN = hs.length; p.preAt = hs[hs.length - 1].t; } } catch (e) { p.preErr = String(e.message).slice(0, 40); } done++; } }
+notice('Polymarket', evs.size + ' eventos · ' + nProps + ' mercados de jogadores · iguais às casas (mesma linha, resolvidos): ' + cand.length);
+// 3) preço antes do jogo
+let errs = [], todo = cand.filter(c => c.tok && c.gs).slice();
+async function hist(c) {
+  const t = Math.floor(c.gs / 1000);
+  const tryU = [`${C}/prices-history?market=${c.tok}&startTs=${t - 86400}&endTs=${t - 1800}&fidelity=5`, `${C}/prices-history?market=${c.tok}&interval=max&fidelity=30`];
+  for (const u of tryU) { try { const h = await get(u, 1); const hs = (h.history || []).filter(x => x.t <= t - 1800 && x.t >= t - 86400); if (hs.length) { c.pre = +hs[hs.length - 1].p; return; } } catch (e) { if (errs.length < 4) errs.push(e.message); } }
+}
+async function worker() { while (todo.length && Date.now() - T0 < 16 * 60e3) await hist(todo.pop()); }
 await Promise.all(Array.from({ length: 8 }, worker));
-notice('Preço antes do jogo', props.filter(p => p.pre != null).length + ' de ' + props.length + ' · erros ' + props.filter(p => p.preErr).length);
-const now = Date.now(), hoje = props.filter(p => !p.closed && p.gs && Date.parse(p.gs) > now - 3 * 3600e3 && Date.parse(p.gs) < now + 36 * 3600e3);
+if (errs.length) notice('Erros do histórico', errs.join(' || '));
+const ok = cand.filter(c => c.pre != null && c.pre > 0.02 && c.pre < 0.98);
+const ll = (p, y) => -(y ? Math.log(Math.min(Math.max(p, 1e-3), 1 - 1e-3)) : Math.log(1 - Math.min(Math.max(p, 1e-3), 1 - 1e-3)));
+function score(a, tag) {
+  if (!a.length) return tag + ': 0';
+  const n = a.length, bP = a.reduce((s, c) => s + (c.pre - c.over) ** 2, 0) / n, bB = a.reduce((s, c) => s + (c.book - c.over) ** 2, 0) / n;
+  const lP = a.reduce((s, c) => s + ll(c.pre, c.over), 0) / n, lB = a.reduce((s, c) => s + ll(c.book, c.over), 0) / n;
+  const hit = f => Math.round(100 * a.filter(c => (f(c) > 0.5) === !!c.over).length / n);
+  // bootstrap simples da diferença do Brier
+  const d = a.map(c => (c.pre - c.over) ** 2 - (c.book - c.over) ** 2); let lo = 0; const B = 500, ms = [];
+  for (let b = 0; b < B; b++) { let s = 0; for (let i = 0; i < n; i++) s += d[(Math.random() * n) | 0]; ms.push(s / n); }
+  ms.sort((x, y) => x - y);
+  return `${tag}: n=${n} · Brier Poly ${bP.toFixed(4)} vs casas ${bB.toFixed(4)} (dif. IC95% ${ms[12].toFixed(4)} a ${ms[487].toFixed(4)}) · logloss ${lP.toFixed(4)} vs ${lB.toFixed(4)} · acerto lado favorito ${hit(c => c.pre)}% vs ${hit(c => c.book)}%`;
+}
+notice('Resultado (todos)', score(ok, 'todos') + ' · preço obtido em ' + cand.filter(c => c.pre != null).length + ' de ' + cand.length);
+for (const st of ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk']) console.log('::notice title=Por estatística ' + st + '::' + score(ok.filter(c => c.st === st), st));
+notice('Com dinheiro (volume ≥ $500)', score(ok.filter(c => c.vol >= 500), 'vol≥500'));
+const dis = ok.filter(c => Math.abs(c.pre - c.book) >= 0.05);
+notice('Quando discordam ≥5%', `n=${dis.length} · Poly mais perto em ${dis.filter(c => Math.abs(c.pre - c.over) < Math.abs(c.book - c.over)).length} · casas mais perto em ${dis.filter(c => Math.abs(c.pre - c.over) > Math.abs(c.book - c.over)).length}`);
+// mistura: média 50/50
+const mix = ok.map(c => ({ ...c, pre: (c.pre + c.book) / 2 }));
+notice('Média Poly+casas vs casas', score(mix, 'mistura'));
+console.log('EXEMPLOS ' + JSON.stringify(ok.slice(0, 15).map(c => [c.date, c.q, c.pre, +c.book.toFixed(3), c.over, Math.round(c.vol)])));
+// 4) hoje: o que há aberto e com que liquidez
+const today = etDate(Date.now()); let ab = [];
+for (let off = 0; off < 400; off += 100) { let a; try { a = await get(`${G}/events?tag_slug=nba&closed=false&limit=100&offset=${off}`); } catch (e) { break; } a = Array.isArray(a) ? a : (a.data || []); if (!a.length) break; ab = ab.concat(a.filter(e => (e.slug || '').includes(today))); }
+const hm = ab.flatMap(e => (e.markets || []).filter(m => PROP.test(m.question || '')).map(m => ({ ev: e.title, q: m.question, liq: +m.liquidity || 0, bid: +m.bestBid || 0, ask: +m.bestAsk || 1 })));
 const med = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; };
-notice('Hoje', hoje.length + ' mercados · ' + new Set(hoje.map(p => p.name)).size + ' jogadores · jogos ' + [...new Set(hoje.map(p => p.ev))].join(' | ') + ' · liquidez mediana $' + Math.round(med(hoje.map(p => p.liq))) + ' · spread mediano ' + med(hoje.filter(p => p.bid != null && p.ask != null).map(p => p.ask - p.bid)).toFixed(3));
-writeFileSync('/tmp/poly.json', JSON.stringify({ at: new Date().toISOString(), props }));
+notice('Hoje (' + today + ')', ab.length + ' jogos · ' + hm.length + ' mercados de jogadores · ' + new Set(hm.map(m => m.q.split(':')[0])).size + ' jogadores · liquidez mediana $' + Math.round(med(hm.map(m => m.liq))) + ' · spread mediano ' + med(hm.map(m => m.ask - m.bid)).toFixed(3) + ' · com spread ≤ 4%: ' + hm.filter(m => m.ask - m.bid <= 0.04).length);
