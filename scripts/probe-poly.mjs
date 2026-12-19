@@ -43,12 +43,14 @@ for (const e of evs.values()) for (const m of e.markets || []) {
   cand.push({ date, pl, st, line, gs, tok: tok[overIdx], over: pr[overIdx] > 0.5 ? 1 : 0, book: same.reduce((s, [, v]) => s + v[1], 0) / same.length, nb: same.length, vol: +m.volume || 0, q: m.question });
 }
 notice('Polymarket', evs.size + ' eventos · ' + nProps + ' mercados de jogadores · iguais às casas (mesma linha, resolvidos): ' + cand.length);
-// 3) preço antes do jogo
+// 3) preço antes do jogo (o histórico do CLOB passou para a Data API v2)
+const D2 = 'https://data-api.polymarket.com/v2';
+try { const spec = await get(D2 + '/openapi.json'); const ks = Object.keys(spec.paths || {}).filter(k => /hist/i.test(k)); console.log('SPEC ' + JSON.stringify(ks.map(k => [k, spec.paths[k]])).slice(0, 4000)); } catch (e) { notice('Spec', e.message); }
 let errs = [], todo = cand.filter(c => c.tok && c.gs).slice();
 async function hist(c) {
   const t = Math.floor(c.gs / 1000);
-  const tryU = [`${C}/prices-history?market=${c.tok}&startTs=${t - 86400}&endTs=${t - 1800}&fidelity=5`, `${C}/prices-history?market=${c.tok}&interval=max&fidelity=30`];
-  for (const u of tryU) { try { const h = await get(u, 1); const hs = (h.history || []).filter(x => x.t <= t - 1800 && x.t >= t - 86400); if (hs.length) { c.pre = +hs[hs.length - 1].p; return; } } catch (e) { if (errs.length < 4) errs.push(e.message); } }
+  const tryU = [`${D2}/prices-history?market=${c.tok}&startTs=${t - 86400}&endTs=${t - 1800}&fidelity=5`, `${D2}/prices-history?market=${c.tok}&interval=max&fidelity=30`, `${D2}/prices-history?asset=${c.tok}&startTs=${t - 86400}&endTs=${t - 1800}`];
+  for (const u of tryU) { try { const h = await get(u, 1); if (!c._s && errs.length < 6) { c._s = 1; console.log('RESP ' + JSON.stringify(h).slice(0, 300)); } const hs = (h.history || h.data || h.prices || []).filter(x => (x.t ?? x.timestamp) <= t - 1800 && (x.t ?? x.timestamp) >= t - 86400); if (hs.length) { c.pre = +(hs[hs.length - 1].p ?? hs[hs.length - 1].price); return; } } catch (e) { if (errs.length < 4) errs.push(e.message); } }
 }
 async function worker() { while (todo.length && Date.now() - T0 < 16 * 60e3) await hist(todo.pop()); }
 await Promise.all(Array.from({ length: 8 }, worker));
