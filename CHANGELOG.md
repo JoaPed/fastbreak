@@ -3,6 +3,8 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-19
+- **João** — Ao vivo: o botão de atualizar lê também o placar dos jogos em baixo.
 ## 2026-12-18
 - **João** — iPhone: a barra de baixo deixa de ser «fixa» e passa a ir colada ao fim do ecrã (voltava a ficar a meio ao fazer scroll).
 - **João** — Corrigido: o Grupo ficava preso no telemóvel depois de ler a % do Top Shot (a leitura guardada voltava estragada).

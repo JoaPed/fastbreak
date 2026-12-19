@@ -268,7 +268,9 @@ with sync_playwright() as pw:
     print('B ao vivo:', store(pg, 'Object.values(__FAKE_DB.tables.user_runs[0].plan.live)[0].players'))
     print('B placar ao vivo:', pg.locator('.hero .lv-sub').first.inner_text().replace('\n', ' '))
     rf_ = pg.locator('.hero button.live-rf')
+    sb_ = []; pg.on('request', lambda rq: sb_.append(rq.url) if 'scoreboard' in rq.url else None)
     if rf_.count(): rf_.first.click(); pg.wait_for_timeout(1500)
+    print('B botão atualizar também lê o placar dos jogos:', len(sb_), '· ok' if len(sb_) >= 2 else '· ERRO')  # (19 dez) ao vivo + jogos em baixo
     chips_ = ' | '.join(pg.locator('.hero .lv-chip.on').all_inner_texts())
     print('B ao vivo sem canal no plantel:', pg.locator('.hero .lv-li .tv-tag').count(), '· ok' if pg.locator('.hero .lv-li .tv-tag').count() == 0 else '· ERRO')
     print('B botão atualizar ao vivo:', rf_.count(), chips_, '· ok' if rf_.count() == 1 and pg.locator('.hero button.live-rf[aria-busy="true"]').count() == 0 and 'Q2 5:12' in chips_ else '· ERRO')

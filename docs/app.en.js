@@ -8996,7 +8996,9 @@ document.addEventListener('click', async e => {
     case 'live-lu': S.luEdit = { date, ids: (((curPlan().live || {})[date] || {}).lineup || sheetLineup(date)).slice(), live: true }; luEditSheet(); break;
     case 'live-lu-save': await liveLuSave(); break;
     case 'top-view': S.topView = b.dataset.v; renderHoje(); break;
-    case 'live-refresh': if (S.liveBusy) break; S.liveBusy = true; S.liveAt = Date.now(); renderHoje(); try { await liveFetch(false); } finally { S.liveBusy = false; } schedule(); renderHoje(); break;
+    case 'live-refresh': if (S.liveBusy) break; S.liveBusy = true; S.liveAt = Date.now(); renderHoje();
+      // (19 dez) o botão atualiza também o placar dos jogos em baixo (antes só os números do lineup)
+      try { const nd0 = nextDay(); if (S.board) S.board.at = 0; await Promise.all([liveFetch(false), nd0 ? refreshBoard(nd0.date) : null]); } finally { S.liveBusy = false; } schedule(); renderHoje(); break;
     case 'past-lu-all': if (S.luEdit) { S.luEdit.all = true; luEditSheet(); } break;
     case 'undo-result': undoResult(date); closeSheet(); break;
     case 'swap-done': swapDone(); break;
