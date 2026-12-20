@@ -1289,7 +1289,7 @@ with sync_playwright() as pw:
     pg.click('#tab-grupo button[data-action="borrow-u"][data-u="3"]'); pg.wait_for_timeout(200)
     bf4_ = pg.locator('#borrowFind').inner_text().replace('\n', ' | ')
     pg.click('#tab-grupo button[data-action="borrow-u"][data-u="0"]'); pg.wait_for_timeout(200)
-    print('G quem tem (Gobert):', bf_[:300], '// 3+:', bf4_[:120], '· dias na faixa:', nd_, '· ok' if 'Rui' in bf_ and 'Rare · 2 usos' in bf_ and ('Livre' in bf_ or 'Sem dias livres' in bf_) and 'Ninguém' in bf4_ and '3+' in bf4_ and nd_ > 0 else '· ERRO')
+    print('G quem tem (Gobert):', bf_[:300], '// 3+:', bf4_[:120], '· dias na faixa:', nd_, '· ok' if 'Rui' in bf_ and 'Rare · 2 usos' in bf_ and '×' not in bf_ and ('Livre' in bf_ or 'Sem dias livres' in bf_) and 'Ninguém' in bf4_ and '3+' in bf4_ and nd_ > 0 else '· ERRO')
     pg.screenshot(path=str(shots / 'grupo-quem-tem.png'), full_page=True)
     print('G partilha publicada:', store(pg, 'Object.keys((__FAKE_DB.tables.summaries.find(s=>s.user_id==="u-eu")||{}).share||{})'), '· usos de um jogador:', store(pg, '((__FAKE_DB.tables.summaries.find(s=>s.user_id==="u-eu")||{}).share||{}).roster?.sga'))
     go_aj(pg); pg.wait_for_timeout(300)
