@@ -271,6 +271,12 @@ with sync_playwright() as pw:
     sb_ = []; pg.on('request', lambda rq: sb_.append(rq.url) if 'scoreboard' in rq.url else None)
     if rf_.count(): rf_.first.click(); pg.wait_for_timeout(1500)
     print('B botão atualizar também lê o placar dos jogos:', len(sb_), '· ok' if len(sb_) >= 2 else '· ERRO')  # (19 dez) ao vivo + jogos em baixo
+    # iPhone: depois do teclado o ecrã fica mais curto; a app volta a medir sem perder o scroll nem a página (20 dez)
+    vh_ = pg.evaluate("""() => { window.scrollTo(0, 200); const y = window.scrollY; const a = window.__vpHeal();
+      Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 300 });
+      const b = window.__vpHeal(); delete window.innerHeight; const app = document.getElementById('app');
+      return [a, b, window.scrollY === y, getComputedStyle(app).display !== 'none', !!document.querySelector('.tabbar')]; }""")
+    print('B iPhone volta a medir o ecrã depois do teclado:', vh_, '· ok' if vh_ == [False, True, True, True, True] else '· ERRO')
     chips_ = ' | '.join(pg.locator('.hero .lv-chip.on').all_inner_texts())
     print('B ao vivo sem canal no plantel:', pg.locator('.hero .lv-li .tv-tag').count(), '· ok' if pg.locator('.hero .lv-li .tv-tag').count() == 0 else '· ERRO')
     print('B botão atualizar ao vivo:', rf_.count(), chips_, '· ok' if rf_.count() == 1 and pg.locator('.hero button.live-rf[aria-busy="true"]').count() == 0 and 'Q2 5:12' in chips_ else '· ERRO')
