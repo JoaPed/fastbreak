@@ -3015,7 +3015,8 @@
    "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ASP alto: ' + usesTxt(t.U) + '\"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class=\"badge nth\">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class=\"badge new\">Novo</span>') + mktSpan(t.id, t.U);": "uses",
    "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "uses",
    "'<div class=\"small muted\">' + tierName(Math.min(4, o.U)) + ' (' + plural(o.U, 'uso', 'usos') + ')' + (mktSpan(o.id, Math.min(4, o.U)) ? ' · ' + mktSpan(o.id, Ma": true,
-   "'<div class=\"small\"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'uso', 'usos') + (z.copies > 1 ? ' por Moment (' + z.copies + ' Moments)' : '') ": true
+   "'<div class=\"small\"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'uso', 'usos') + (z.copies > 1 ? ' por Moment (' + z.copies + ' Moments)' : '') ": true,
+   "const tierPill = U => '<span class=\"pill bw-tier u' + Math.min(4, U) + '\">' + tierName(Math.min(4, U)) + ' · ' + plural(U, 'uso', 'usos') + '</span>';": true
   }
  },
  "uso": {
@@ -3061,7 +3062,8 @@
    "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ASP alto: ' + usesTxt(t.U) + '\"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class=\"badge nth\">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class=\"badge new\">Novo</span>') + mktSpan(t.id, t.U);": "use",
    "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "use",
    "'<div class=\"small muted\">' + tierName(Math.min(4, o.U)) + ' (' + plural(o.U, 'uso', 'usos') + ')' + (mktSpan(o.id, Math.min(4, o.U)) ? ' · ' + mktSpan(o.id, Ma": true,
-   "'<div class=\"small\"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'uso', 'usos') + (z.copies > 1 ? ' por Moment (' + z.copies + ' Moments)' : '') ": true
+   "'<div class=\"small\"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'uso', 'usos') + (z.copies > 1 ? ' por Moment (' + z.copies + ' Moments)' : '') ": true,
+   "const tierPill = U => '<span class=\"pill bw-tier u' + Math.min(4, U) + '\">' + tierName(Math.min(4, U)) + ' · ' + plural(U, 'uso', 'usos') + '</span>';": true
   }
  },
  "derrota": {
@@ -4188,5 +4190,19 @@
  "Quaisquer usos": "Any uses",
  "<div class=\"card panel\"><h2>Quem tem…</h2>": "<div class=\"card panel\"><h2>Who has…</h2>",
  "<input class=\"field\" id=\"borrowSearch\" type=\"search\" placeholder=\"Procurar jogador ou equipa…\" autocomplete=\"off\" aria-label=\"Procurar quem tem um jogador\" value=\"": "<input class=\"field\" id=\"borrowSearch\" type=\"search\" placeholder=\"Search player or team…\" autocomplete=\"off\" aria-label=\"Search who has a player\" value=\"",
- "<div class=\"chips\" role=\"group\" aria-label=\"Usos do Moment\">": "<div class=\"chips\" role=\"group\" aria-label=\"Moment uses\">"
+ "<div class=\"chips\" role=\"group\" aria-label=\"Usos do Moment\">": "<div class=\"chips\" role=\"group\" aria-label=\"Moment uses\">",
+ "<span>do <b>": "<span>from <b>",
+ "pick": null,
+ "busy": null,
+ "free": null,
+ "\" title=\"Dia ": "\" title=\"Day ",
+ "pedes": "you borrow",
+ "ele usa": "he uses it",
+ "livre": "free",
+ "<span class=\"bw-d pick\"></span>pedes ": "<span class=\"bw-d pick\"></span>you borrow ",
+ "<span class=\"bw-d free\"></span>livre <span class=\"bw-d busy\"></span>ele usa <span class=\"bw-d off\"></span>sem jogo</div>": "<span class=\"bw-d free\"></span>free <span class=\"bw-d busy\"></span>he uses it <span class=\"bw-d off\"></span>no game</div>",
+ "<span class=\"small muted\">×": null,
+ "Sem dias livres no resto da run": "No free days left in the run",
+ " Commons à venda por menos de ": " Commons for sale under ",
+ " (mais vale comprar).</p>": " (better to buy).</p>"
 }

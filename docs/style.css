@@ -1733,8 +1733,27 @@ body:has(#app:not([hidden])) { padding-bottom: 0; }
 #app:not([hidden]) { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 #app > .wrap { flex: 1 0 auto; width: 100%; padding-bottom: 20px; }
 .tabbar { position: sticky; bottom: 0; margin-inline: -16px; -webkit-transform: none; transform: none; will-change: auto; }
-/* Empréstimos → Quem tem… (20 dez) */
-.bw-list { margin-top: 4px; }
-.list .row.bw-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 0; }
-.bw-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.bw-top .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Empréstimos → Quem tem… e sugestões (20 dez) */
+#borrowFind { display: grid; gap: 10px; }
+.bw-p { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.bw-ph { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-2); }
+.bw-o { display: grid; gap: 6px; padding: 10px 12px; }
+.bw-o + .bw-o { border-top: 1px solid var(--rule); }
+.bw-oh { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.bw-oh .avatar { width: 24px; height: 24px; font-size: 10px; }
+.bw-on { margin-right: auto; }
+.bw-tier { font-size: 11.5px; }
+.bw-tier.u1 { background: var(--surface-2); color: var(--muted); }
+.bw-tier.u2 { background: var(--accent-soft); color: var(--accent); }
+.bw-tier.u3, .bw-tier.u4 { background: var(--warn-bg); color: var(--warn); }
+.bw-strip { display: flex; gap: 4px; flex-wrap: wrap; }
+.bw-d { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 7px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bw-d.free { background: var(--good-bg); color: var(--good); }
+.bw-d.busy { background: var(--surface-2); color: var(--faint); text-decoration: line-through; }
+.bw-d.off { background: transparent; color: var(--faint); border: 1px dashed var(--line); }
+.bw-d.pick { background: var(--accent); color: var(--accent-ink); }
+.bw-key { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.bw-key .bw-d { min-width: 12px; height: 12px; padding: 0; border-radius: 4px; margin-left: 6px; }
+.bw-key .bw-d:first-child { margin-left: 0; }
+.bw-ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bw-ch h2 { margin: 0; }

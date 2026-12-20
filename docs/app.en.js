@@ -6056,9 +6056,9 @@ function lineupsHtml() {
 }
 // Empréstimos: Moments dos amigos que podes pedir nos dias em que eles não os usam
 S.borrow = { results: null, busy: false, q: '', u: 0 };
-// (20 dez) não sugere pedir o que se compra por quase nada: o mais barato com esses usos a ≤ BORROW_CHEAP dólares
-const BORROW_CHEAP = 2;
-const borrowCheap = o => { const p = mktOf(o.id, Math.min(4, o.U)); return !!(p && p.ask != null && p.ask <= BORROW_CHEAP); };
+// (20 dez) não sugere pedir Commons (1 uso) que se compram por menos de BORROW_CHEAP dólares; Rare ou mais conta sempre
+const BORROW_CHEAP = 5;
+const borrowCheap = o => { if (o.U > 1) return false; const p = mktOf(o.id, 1); return !!(p && p.ask != null && p.ask < BORROW_CHEAP); };
 function borrowOffers() {
   const r = mainResult(), me = S.session.user.id; if (!r) return [];
   const open = r.model.days.filter(md => md.objs.length).map(md => md.day);
@@ -6122,11 +6122,25 @@ function borrowCard(z, base, i) {
     return '<li><b>Day ' + (day ? S.days.indexOf(day) + 1 : '?') + '</b> · ' + dWeek(d) + ' ' + dShort(d) + ' · ' + esc(objsText(day)) + ' — win ' + (b ? pct(b.P) : '–') + ' → <b>' + (a ? pct(a.P) : '–') + '</b></li>'; }).join('');
   const msg = 'Borrow <b>' + esc(nameOf(o.id)) + '</b> from <b>' + esc(o.from) + '</b> for ' + (used.length === 1 ? 'day ' : 'days ') + spans(dn(used)) + '.';
   const safe = o.busy.length ? 'O ' + esc(o.from) + ' uses it ' + (o.busy.length === 1 ? 'on day ' : 'on days ') + spans(dn(o.busy)) + (between.length ? ': give it back before day ' + dn(between)[0] + ' and ask again.' : after.length ? ': give it back by day ' + dn(after)[0] + '.' : '.') : 'The plan of ' + esc(o.from) + ' doesn\'t use it in the rest of the run.';
-  return '<div class="card panel buy-card"><div class="list-head" style="padding:0"><h2>' + (i + 1) + '. ' + esc(nameOf(o.id)) + '</h2><span class="small muted">' + teamTag((S.players.get(o.id) || {}).team) + ' · from ' + esc(o.from) + '</span></div>' +
+  const mk = mktSpan(o.id, Math.min(4, o.U));
+  return '<div class="card panel buy-card bw-card"><div class="bw-ch"><h2>' + (i + 1) + '. ' + esc(nameOf(o.id)) + '</h2>' + tierPill(o.U) + '</div>' +
+    '<div class="bw-oh small">' + avatar(o.uid, o.from) + '<span>from <b>' + esc(o.from) + '</b> · ' + teamTag((S.players.get(o.id) || {}).team) + (mk ? ' · ' + mk : '') + '</span></div>' +
     '<div>' + msg + '</div><div class="buy-gain">' + gain + (pp != null && pp > 0 ? ' <small>+' + pp + '%</small>' : '') + '</div>' +
+    bwKey(true) + bwStrip((S.players.get(o.id) || {}).team, o.busy, used) +
     (days ? '<ul class="small buy-days">' + days + '</ul>' : '') +
-    '<div class="small muted">' + tierName(Math.min(4, o.U)) + ' (' + plural(o.U, 'use', 'uses') + ')' + (mktSpan(o.id, Math.min(4, o.U)) ? ' · ' + mktSpan(o.id, Math.min(4, o.U)) : '') + '. Expected wins: ' + f1(mainResult().wins + base.res.expected) + ' → ' + f1(mainResult().wins + ev.res.expected) + '. ' + safe + (o.others.length ? ' Also has him: ' + o.others.map(esc).join(', ') + '.' : '') + '</div></div>';
+    '<div class="small muted">Expected wins: ' + f1(mainResult().wins + base.res.expected) + ' → ' + f1(mainResult().wins + ev.res.expected) + '. ' + safe + (o.others.length ? ' Also has him: ' + o.others.map(esc).join(', ') + '.' : '') + '</div></div>';
 }
+// faixa dos dias da run que faltam para um Moment de um amigo: livre (a equipa joga, ele não o usa), ele usa, sem jogo;
+// pick = dias em que o teu plano novo o usa
+function bwStrip(team, busy, pick) {
+  const r = mainResult(); if (!r) return '';
+  const cells = r.model.days.filter(md => md.objs.length).map(md => { const d = md.day, n = S.days.findIndex(x => x.date === d.date) + 1, plays = !!team && FB.teamsOn(d).has(team);
+    const k = (pick || []).includes(d.date) ? 'pick' : !plays ? 'off' : busy.includes(d.date) ? 'busy' : 'free';
+    return '<span class="bw-d ' + k + '" title="Day ' + n + ' · ' + ({ pick: 'you borrow', off: 'no game', busy: 'he uses it', free: 'free' })[k] + '">' + n + '</span>'; });
+  return cells.length ? '<div class="bw-strip" aria-hidden="true">' + cells.join('') + '</div>' : '';
+}
+const bwKey = pick => '<div class="bw-key small muted">' + (pick ? '<span class="bw-d pick"></span>you borrow ' : '') + '<span class="bw-d free"></span>free <span class="bw-d busy"></span>he uses it <span class="bw-d off"></span>no game</div>';
+const tierPill = U => '<span class="pill bw-tier u' + Math.min(4, U) + '">' + tierName(Math.min(4, U)) + ' · ' + plural(U, 'use', 'uses') + '</span>';
 // (20 dez) «Quem tem…»: procura um jogador nos plantéis partilhados dos amigos; cada um com os usos do Moment, os
 // dias da run em que está livre (a equipa joga e o plano dele não o usa) e os dias em que ele o usa
 function borrowFindHtml() {
@@ -6142,15 +6156,17 @@ function borrowFindHtml() {
       const total = +x[1] || 0, copies = Math.max(1, +x[2] || 1), U = Math.max(1, Math.ceil(total / copies));
       if (total <= 0 || U < umin) return;
       const busy = ((s.share.use || {})[id]) || [], plays = open.filter(d => c.team && FB.teamsOn(d).has(c.team));
-      rows.push({ id, from: groupName(s.user_id), U, copies, free: plays.filter(d => !busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), busy: plays.filter(d => busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), mine: !!(S.mine.roster || {})[id] });
+      rows.push({ id, uid: s.user_id, busyD: busy, from: groupName(s.user_id), U, copies, free: plays.filter(d => !busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), busy: plays.filter(d => busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), mine: !!(S.mine.roster || {})[id] });
     });
   });
   if (!rows.length) return '<div class="note info">Nobody in the group has this player' + (umin ? ' with ' + umin + '+ uses' : '') + ' (only shared plans count).</div>';
-  rows.sort((a, b) => nameOf(a.id).localeCompare(nameOf(b.id)) || b.U - a.U || b.free.length - a.free.length);
-  return '<ul class="list bw-list">' + rows.slice(0, 40).map(z => '<li class="row bw-row"><div class="bw-top"><span class="who">' + face(z.id, 'sm') + '<span><b>' + esc(nameOf(z.id)) + '</b> <span class="small muted">' + teamTag((S.players.get(String(z.id)) || {}).team) + (z.mine ? ' · you have him too' : '') + '</span></span></span><span class="small"><b>' + esc(z.from) + '</b></span></div>' +
-    '<div class="small"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'use', 'uses') + (z.copies > 1 ? ' per Moment (' + z.copies + ' Moments)' : '') + '</div>' +
-    '<div class="small">' + (z.free.length ? 'Free ' + (z.free.length === 1 ? 'on day ' : 'on days ') + '<b>' + spans(z.free) + '</b>' : '<span class="muted">No free days left in the run</span>') + (z.busy.length ? ' <span class="muted">· he uses it ' + (z.busy.length === 1 ? 'on day ' : 'on days ') + spans(z.busy) + '</span>' : '') + '</div></li>').join('') + '</ul>' +
-    (rows.length > 40 ? '<div class="small muted">And ' + (rows.length - 40) + ' more. Type more letters.</div>' : '');
+  const byP = new Map(); rows.forEach(z => { if (!byP.has(z.id)) byP.set(z.id, []); byP.get(z.id).push(z); });
+  const ids = [...byP.keys()].sort((x, y) => nameOf(x).localeCompare(nameOf(y))).slice(0, 12);
+  return bwKey(false) + ids.map(id => { const c = S.players.get(String(id)) || {}, L = byP.get(id).sort((x, y) => y.U - x.U || y.free.length - x.free.length);
+    return '<div class="bw-p"><div class="bw-ph">' + face(id, 'sm') + '<div style="min-width:0"><b>' + esc(nameOf(id)) + '</b><div class="small muted">' + teamTag(c.team) + (L[0].mine ? ' · you have him too' : '') + '</div></div></div>' +
+      L.map(z => '<div class="bw-o"><div class="bw-oh">' + avatar(z.uid, z.from) + '<b class="bw-on">' + esc(z.from) + '</b>' + tierPill(z.U) + (z.copies > 1 ? '<span class="small muted">×' + z.copies + '</span>' : '') + '</div>' +
+        bwStrip(c.team, z.busyD, null) + '<div class="small' + (z.free.length ? '' : ' muted') + '">' + (z.free.length ? 'Free ' + (z.free.length === 1 ? 'on day ' : 'on days ') + '<b>' + spans(z.free) + '</b>' : 'No free days left in the run') + '</div></div>').join('') + '</div>'; }).join('') +
+    (byP.size > 12 ? '<div class="small muted">And ' + (byP.size - 12) + ' more. Type more letters.</div>' : '');
 }
 function emprestimosHtml() {
   const r = mainResult(), B = S.borrow.results;
@@ -6161,8 +6177,8 @@ function emprestimosHtml() {
   else if (B && B.err) out = '<div class="note">Error: ' + esc(B.err) + '</div>';
   else if (B && B.none) out = '<div class="note info">None of your friends’ Moments helps right now.</div>';
   else if (B) out = (B.list.length ? B.list.map((z, i) => borrowCard(z, B.base, i)).join('') : '<div class="note info">None of the ' + B.n + ' available Moments improves your run.</div>');
-  if (B && !S.borrow.busy && B.cheap) out += '<p class="small muted" style="margin:0 4px">Left out: ' + plural(B.cheap, 'Moment', 'Moments') + ' for sale at ' + usd(BORROW_CHEAP) + ' or less (better to buy).</p>';
-  const uc = [[0, 'Any uses'], [2, '2+'], [4, '4+']];
+  if (B && !S.borrow.busy && B.cheap) out += '<p class="small muted" style="margin:0 4px">Left out: ' + B.cheap + ' Commons for sale under ' + usd(BORROW_CHEAP) + ' (better to buy).</p>';
+  const uc = [[0, 'Any uses'], [2, '2+'], [3, '3+'], [4, '4+']];
   return '<div class="card panel"><h2>Who has…</h2>' +
     '<input class="field" id="borrowSearch" type="search" placeholder="Search player or team…" autocomplete="off" aria-label="Search who has a player" value="' + esc(S.borrow.q || '') + '">' +
     '<div class="chips" role="group" aria-label="Moment uses">' + uc.map(([u, l]) => '<button type="button" class="chip" data-action="borrow-u" data-u="' + u + '" aria-pressed="' + ((S.borrow.u || 0) === u) + '">' + l + '</button>').join('') + '</div>' +
