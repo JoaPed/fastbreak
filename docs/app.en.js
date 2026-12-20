@@ -6164,7 +6164,7 @@ function borrowFindHtml() {
   const ids = [...byP.keys()].sort((x, y) => nameOf(x).localeCompare(nameOf(y))).slice(0, 12);
   return bwKey(false) + ids.map(id => { const c = S.players.get(String(id)) || {}, L = byP.get(id).sort((x, y) => y.U - x.U || y.free.length - x.free.length);
     return '<div class="bw-p"><div class="bw-ph">' + face(id, 'sm') + '<div style="min-width:0"><b>' + esc(nameOf(id)) + '</b><div class="small muted">' + teamTag(c.team) + (L[0].mine ? ' · you have him too' : '') + '</div></div></div>' +
-      L.map(z => '<div class="bw-o"><div class="bw-oh">' + avatar(z.uid, z.from) + '<b class="bw-on">' + esc(z.from) + '</b>' + tierPill(z.U) + (z.copies > 1 ? '<span class="small muted">×' + z.copies + '</span>' : '') + '</div>' +
+      L.map(z => '<div class="bw-o"><div class="bw-oh">' + avatar(z.uid, z.from) + '<b class="bw-on">' + esc(z.from) + '</b>' + tierPill(z.U) + '</div>' +
         bwStrip(c.team, z.busyD, null) + '<div class="small' + (z.free.length ? '' : ' muted') + '">' + (z.free.length ? 'Free ' + (z.free.length === 1 ? 'on day ' : 'on days ') + '<b>' + spans(z.free) + '</b>' : 'No free days left in the run') + '</div></div>').join('') + '</div>'; }).join('') +
     (byP.size > 12 ? '<div class="small muted">And ' + (byP.size - 12) + ' more. Type more letters.</div>' : '');
 }
