@@ -6071,7 +6071,7 @@ function borrowOffers() {
       const busy = ((s.share.use || {})[id]) || [];
       const dates = open.filter(d => !busy.includes(d.date) && FB.teamsOn(d).has(c.team)).map(d => d.date);
       if (!dates.length) return;
-      const o = { id, uid: s.user_id, from: groupName(s.user_id), U: Math.max(1, Math.ceil(total / copies)), dates, busy: busy.filter(d => open.some(x => x.date === d)).sort(), at: s.updated_at, others: [] };
+      const o = { id, uid: s.user_id, from: groupName(s.user_id), U: Math.max(1, total), dates, busy: busy.filter(d => open.some(x => x.date === d)).sort(), at: s.updated_at, others: [] };
       const cur = offers.get(id), w = z => Math.min(z.U, z.dates.length) * 100 + z.dates.length;
       if (!cur) offers.set(id, o); else if (w(o) > w(cur)) { o.others = cur.others.concat([cur.from]); offers.set(id, o); } else cur.others.push(o.from);
     });
@@ -6152,7 +6152,7 @@ function borrowFindHtml() {
     Object.entries(s.share.roster || {}).forEach(([id, x]) => {
       const c = S.players.get(String(id)) || {}, nm = norm(c.name || nameOf(id));
       if (!nm.includes(q) && norm(c.team || '') !== q) return;
-      const total = +x[1] || 0, copies = Math.max(1, +x[2] || 1), U = Math.max(1, Math.ceil(total / copies));
+      const total = +x[1] || 0, copies = Math.max(1, +x[2] || 1), U = Math.max(1, total); // usos da melhor carta (não se dividem pelos Moments)
       if (total <= 0 || U < umin) return;
       const busy = ((s.share.use || {})[id]) || [], plays = open.filter(d => c.team && FB.teamsOn(d).has(c.team));
       rows.push({ id, uid: s.user_id, busyD: busy, from: groupName(s.user_id), U, copies, free: plays.filter(d => !busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), busy: plays.filter(d => busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), mine: !!(S.mine.roster || {})[id] });

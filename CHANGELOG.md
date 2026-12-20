@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-20
 
+- **João** — Empréstimos: os usos de um Moment de um amigo já não se dividem pelo n.º de Moments que ele tem (o Giannis de 2 usos aparecia como 1 e não saía no filtro 2+) (#37)
 - **João** — Empréstimos com outro aspeto: cada jogador num bloco, cada dono com a raridade e uma faixa dos dias que faltam (livre, ele usa, sem jogo; nas sugestões também os dias em que pedes); filtro também de 3+ usos; só ficam de fora os Commons à venda por menos de $5. Testes do GitHub de novo a passar (#36)
 - **João** — Grupo → Empréstimos: «Quem tem…» procura um jogador nos plantéis dos amigos, com os usos do Moment e os dias em que está livre (filtro 2+ / 4+ usos); as sugestões já não incluem Moments que não entram no plano, que quase não ajudam ou que se compram por $2 ou menos (#35)
 - **João** — iPhone: a barra de baixo já não fica a meio do ecrã depois de escrever (o teclado deixava o ecrã mais curto) (#34)
