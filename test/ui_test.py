@@ -1229,7 +1229,7 @@ with sync_playwright() as pw:
     T['chain_runs'] = [{'id': 'old0', 'name': 'Classic - Run 30', 'run_start': 1772323200, 'run_end': 1773187200}, {'id': 'old1', 'name': 'Classic - Run 31', 'run_start': 1774915200, 'run_end': 1775779200}] + T['chain_runs']
     # o Rui partilha o plano: tem o Jalen Johnson (só o usa no dia 8), o Gobert (usa-o nos dias 2 e 9) e o Mobley
     dates = [d['date'] for d in run['days']]
-    T['summaries'][0]['share'] = {'roster': {'jjohnson': [2, 2, 1], 'gobert': [2, 2, 1], 'mobley': [1, 1, 1], 'curry': [3, 3, 1]},
+    T['summaries'][0]['share'] = {'roster': {'jjohnson': [2, 2, 1], 'gobert': [2, 2, 2], 'mobley': [1, 1, 1], 'curry': [3, 3, 1]},
         'use': {'jjohnson': [dates[7]], 'gobert': [dates[1], dates[8]], 'mobley': [dates[1]]},
         'lineups': {dates[1]: ['gobert', 'mobley', 'curry', 'jokic', 'sabonis'], dates[2]: ['curry', 'jokic']},
         # (17 dez) os mais usados do Top Shot, lidos pelo Rui (pelo nome, como vêm do leitor)
@@ -1281,7 +1281,8 @@ with sync_playwright() as pw:
     pg.click('#tab-grupo button[data-action="borrow-run"]'); pg.wait_for_selector('#borrowProg', state='detached', timeout=90000); pg.wait_for_timeout(300)
     print('G empréstimos:', ' // '.join(x.replace('\n', ' | ')[:420] for x in pg.locator('#borrowOut .card').all_inner_texts()) or pg.locator('#borrowOut').inner_text())
     pg.screenshot(path=str(shots / 'grupo-emprestimos.png'), full_page=True)
-    # (20 dez) «Quem tem…»: procura um jogador nos plantéis dos amigos, com os usos e os dias livres; o filtro de usos
+    # (20 dez) «Quem tem…»: procura um jogador nos plantéis dos amigos, com os usos e os dias livres; o filtro de usos.
+    # O Rui tem 2 Moments do Gobert: continua a ter 2 usos (os da melhor carta; antes dividia pelos Moments e dava 1)
     pg.fill('#borrowSearch', 'gobert'); pg.wait_for_timeout(300)
     bf_ = pg.locator('#borrowFind').inner_text().replace('\n', ' | ')
     nd_ = pg.locator('#borrowFind .bw-o .bw-d').count()
