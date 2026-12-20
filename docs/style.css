@@ -1733,3 +1733,8 @@ body:has(#app:not([hidden])) { padding-bottom: 0; }
 #app:not([hidden]) { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 #app > .wrap { flex: 1 0 auto; width: 100%; padding-bottom: 20px; }
 .tabbar { position: sticky; bottom: 0; margin-inline: -16px; -webkit-transform: none; transform: none; will-change: auto; }
+/* Empréstimos → Quem tem… (20 dez) */
+.bw-list { margin-top: 4px; }
+.list .row.bw-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 0; }
+.bw-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bw-top .who { display: flex; align-items: center; gap: 8px; min-width: 0; }

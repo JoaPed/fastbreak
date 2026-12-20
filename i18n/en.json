@@ -3013,7 +3013,9 @@
    "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "uses",
    "const PL_SORTS = [['dia', 'Valor no dia'], ['plano', 'No plano'], ['forma', 'Forma'], ['usos', 'Usos'], ['jogos', 'Jogos'], ['nome', 'Nome']];": false,
    "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ASP alto: ' + usesTxt(t.U) + '\"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class=\"badge nth\">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class=\"badge new\">Novo</span>') + mktSpan(t.id, t.U);": "uses",
-   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "uses"
+   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "uses",
+   "'<div class=\"small muted\">' + tierName(Math.min(4, o.U)) + ' (' + plural(o.U, 'uso', 'usos') + ')' + (mktSpan(o.id, Math.min(4, o.U)) ? ' · ' + mktSpan(o.id, Ma": true,
+   "'<div class=\"small\"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'uso', 'usos') + (z.copies > 1 ? ' por Moment (' + z.copies + ' Moments)' : '') ": true
   }
  },
  "uso": {
@@ -3057,7 +3059,9 @@
    "const parts = ['<b>' + (noUses ? esc(usesTxt(tb.top)) : !u0 ? 'sem usos' : u0 >= UNL ? 'usos ilimitados' : plural(u0, 'uso', 'usos')) + '</b>'];": "use",
    "plSel('buyUsesSel', 'Escalão do Moment', (pxReady() ? [['0', 'Qualquer escalão']] : []).concat((pxUses() ? [1, 2, 3, 4] : [1, 2, 4]).map(n => [String(n), tierNa": "use",
    "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ASP alto: ' + usesTxt(t.U) + '\"' : '') + '>' + (band ? 'Common · ' + band : tn) + '</span>' + (own ? '<span class=\"badge nth\">' + momentNth(t.id, t.U) + (g > 0 ? ' · +' + plural(g, 'uso', 'usos') : '') + '</span>' : '<span class=\"badge new\">Novo</span>') + mktSpan(t.id, t.U);": "use",
-   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "use"
+   "const tn = band || tierName(t.U), pu = perUsdTxt(t), badge = '<span class=\"tpill t-' + (band ? 'c' : (TIER_CLS[tn] || 'r')) + '\"' + (band ? ' title=\"Common com ": "use",
+   "'<div class=\"small muted\">' + tierName(Math.min(4, o.U)) + ' (' + plural(o.U, 'uso', 'usos') + ')' + (mktSpan(o.id, Math.min(4, o.U)) ? ' · ' + mktSpan(o.id, Ma": true,
+   "'<div class=\"small\"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'uso', 'usos') + (z.copies > 1 ? ' por Moment (' + z.copies + ' Moments)' : '') ": true
   }
  },
  "derrota": {
@@ -4164,5 +4168,25 @@
  " · lida ": " · read ",
  "<div class=\"card\"><h3>Isto falhou a desenhar</h3><p class=\"small\">": "<div class=\"card\"><h3>This failed to draw</h3><p class=\"small\">",
  "</p><p class=\"small muted\">Manda um print disto ao João.</p></div>": "</p><p class=\"small muted\">Send a screenshot of this to João.</p></div>",
- "Erro: ": "Error: "
+ "Erro: ": "Error: ",
+ ". Vitórias esperadas: ": ". Expected wins: ",
+ "<div class=\"small muted\">Escreve pelo menos 2 letras do nome ou a equipa (ex.: LAL).</div>": "<div class=\"small muted\">Type at least 2 letters of the name, or the team (e.g. LAL).</div>",
+ "<div class=\"note info\">Ninguém do grupo tem esse jogador": "<div class=\"note info\">Nobody in the group has this player",
+ "+ usos": "+ uses",
+ " (só contam os planos partilhados).</div>": " (only shared plans count).</div>",
+ " · também tens": " · you have him too",
+ " por Moment (": " per Moment (",
+ " Moments)": " Moments)",
+ "Livre ": "Free ",
+ "<span class=\"muted\">Sem dias livres no resto da run</span>": "<span class=\"muted\">No free days left in the run</span>",
+ " <span class=\"muted\">· ele usa ": " <span class=\"muted\">· he uses it ",
+ "<div class=\"small muted\">E mais ": "<div class=\"small muted\">And ",
+ ". Escreve mais letras.</div>": " more. Type more letters.</div>",
+ "<p class=\"small muted\" style=\"margin:0 4px\">De fora: ": "<p class=\"small muted\" style=\"margin:0 4px\">Left out: ",
+ " à venda por ": " for sale at ",
+ " ou menos (mais vale comprar).</p>": " or less (better to buy).</p>",
+ "Quaisquer usos": "Any uses",
+ "<div class=\"card panel\"><h2>Quem tem…</h2>": "<div class=\"card panel\"><h2>Who has…</h2>",
+ "<input class=\"field\" id=\"borrowSearch\" type=\"search\" placeholder=\"Procurar jogador ou equipa…\" autocomplete=\"off\" aria-label=\"Procurar quem tem um jogador\" value=\"": "<input class=\"field\" id=\"borrowSearch\" type=\"search\" placeholder=\"Search player or team…\" autocomplete=\"off\" aria-label=\"Search who has a player\" value=\"",
+ "<div class=\"chips\" role=\"group\" aria-label=\"Usos do Moment\">": "<div class=\"chips\" role=\"group\" aria-label=\"Moment uses\">"
 }

@@ -6055,7 +6055,10 @@ function lineupsHtml() {
     (hidden.length ? '<p class="small muted" style="margin:0 4px">No shared plan: ' + hidden.map(m => esc(groupName(m.user_id))).join(', ') + '.</p>' : '');
 }
 // Empréstimos: Moments dos amigos que podes pedir nos dias em que eles não os usam
-S.borrow = { results: null, busy: false };
+S.borrow = { results: null, busy: false, q: '', u: 0 };
+// (20 dez) não sugere pedir o que se compra por quase nada: o mais barato com esses usos a ≤ BORROW_CHEAP dólares
+const BORROW_CHEAP = 2;
+const borrowCheap = o => { const p = mktOf(o.id, Math.min(4, o.U)); return !!(p && p.ask != null && p.ask <= BORROW_CHEAP); };
 function borrowOffers() {
   const r = mainResult(), me = S.session.user.id; if (!r) return [];
   const open = r.model.days.filter(md => md.objs.length).map(md => md.day);
@@ -6080,8 +6083,8 @@ const borrowEntry = o => { const c = S.players.get(String(o.id)) || {}; return {
 async function borrowRun() {
   if (S.borrow.busy) return;
   const out = $('borrowOut'); if (!out) return;
-  const offers = borrowOffers();
-  if (!offers.length) { S.borrow.results = { list: [], none: true }; renderGrupo(); return; }
+  const all = borrowOffers(), offers = all.filter(o => !borrowCheap(o)), cheap = all.length - offers.length;
+  if (!offers.length) { S.borrow.results = { list: [], none: true, cheap }; renderGrupo(); return; }
   S.borrow.busy = true; out.innerHTML = '<div class="small muted" id="borrowProg">Choosing among ' + plural(offers.length, 'Moment', 'Moments') + ' from friends…</div>';
   await tick(30);
   try {
@@ -6099,7 +6102,9 @@ async function borrowRun() {
       try { list.push({ o, ev: await planWithAsync(pl => { pl[o.id] = borrowEntry(o); }) }); } catch (e) { console.warn(e); }
     }
     list.sort((a, b) => b.ev.total - a.ev.total);
-    S.borrow.results = { list: list.filter(z => z.ev.total > base.total + 1e-6), base, at: Date.now(), n: offers.length };
+    // só o que o plano novo usa mesmo e que ganha alguma coisa (≥ 1% num prémio ou +0,05 vitórias esperadas)
+    const P = r.prizes || [], gain = z => Math.max(z.ev.res.expected - base.res.expected, ...P.map((p, j) => (z.ev.res.prizeProbs[j] - base.res.prizeProbs[j]) * 5));
+    S.borrow.results = { list: list.filter(z => z.ev.res.days.some(d => d.lineup.includes(z.o.id)) && gain(z) >= 0.05), base, at: Date.now(), n: offers.length, cheap };
   } catch (e) { console.error(e); S.borrow.results = { list: [], err: errText(e) }; }
   S.borrow.busy = false;
   if (S.tab === 'grupo') renderGrupo();
@@ -6120,7 +6125,32 @@ function borrowCard(z, base, i) {
   return '<div class="card panel buy-card"><div class="list-head" style="padding:0"><h2>' + (i + 1) + '. ' + esc(nameOf(o.id)) + '</h2><span class="small muted">' + teamTag((S.players.get(o.id) || {}).team) + ' · from ' + esc(o.from) + '</span></div>' +
     '<div>' + msg + '</div><div class="buy-gain">' + gain + (pp != null && pp > 0 ? ' <small>+' + pp + '%</small>' : '') + '</div>' +
     (days ? '<ul class="small buy-days">' + days + '</ul>' : '') +
-    '<div class="small muted">Expected wins: ' + f1(mainResult().wins + base.res.expected) + ' → ' + f1(mainResult().wins + ev.res.expected) + '. ' + safe + (o.others.length ? ' Also has him: ' + o.others.map(esc).join(', ') + '.' : '') + '</div></div>';
+    '<div class="small muted">' + tierName(Math.min(4, o.U)) + ' (' + plural(o.U, 'use', 'uses') + ')' + (mktSpan(o.id, Math.min(4, o.U)) ? ' · ' + mktSpan(o.id, Math.min(4, o.U)) : '') + '. Expected wins: ' + f1(mainResult().wins + base.res.expected) + ' → ' + f1(mainResult().wins + ev.res.expected) + '. ' + safe + (o.others.length ? ' Also has him: ' + o.others.map(esc).join(', ') + '.' : '') + '</div></div>';
+}
+// (20 dez) «Quem tem…»: procura um jogador nos plantéis partilhados dos amigos; cada um com os usos do Moment, os
+// dias da run em que está livre (a equipa joga e o plano dele não o usa) e os dias em que ele o usa
+function borrowFindHtml() {
+  const q = norm(S.borrow.q || '').trim(), umin = S.borrow.u || 0, me = S.session.user.id, r = mainResult();
+  if (q.length < 2) return '<div class="small muted">Type at least 2 letters of the name, or the team (e.g. LAL).</div>';
+  const open = r ? r.model.days.filter(md => md.objs.length).map(md => md.day) : [];
+  const dn = d => S.days.findIndex(x => x.date === d) + 1, rows = [];
+  S.group.summaries.forEach(s => {
+    if (s.user_id === me || !sharing(s) || !S.group.members.some(m => m.user_id === s.user_id)) return;
+    Object.entries(s.share.roster || {}).forEach(([id, x]) => {
+      const c = S.players.get(String(id)) || {}, nm = norm(c.name || nameOf(id));
+      if (!nm.includes(q) && norm(c.team || '') !== q) return;
+      const total = +x[1] || 0, copies = Math.max(1, +x[2] || 1), U = Math.max(1, Math.ceil(total / copies));
+      if (total <= 0 || U < umin) return;
+      const busy = ((s.share.use || {})[id]) || [], plays = open.filter(d => c.team && FB.teamsOn(d).has(c.team));
+      rows.push({ id, from: groupName(s.user_id), U, copies, free: plays.filter(d => !busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), busy: plays.filter(d => busy.includes(d.date)).map(d => dn(d.date)).filter(n => n > 0), mine: !!(S.mine.roster || {})[id] });
+    });
+  });
+  if (!rows.length) return '<div class="note info">Nobody in the group has this player' + (umin ? ' with ' + umin + '+ uses' : '') + ' (only shared plans count).</div>';
+  rows.sort((a, b) => nameOf(a.id).localeCompare(nameOf(b.id)) || b.U - a.U || b.free.length - a.free.length);
+  return '<ul class="list bw-list">' + rows.slice(0, 40).map(z => '<li class="row bw-row"><div class="bw-top"><span class="who">' + face(z.id, 'sm') + '<span><b>' + esc(nameOf(z.id)) + '</b> <span class="small muted">' + teamTag((S.players.get(String(z.id)) || {}).team) + (z.mine ? ' · you have him too' : '') + '</span></span></span><span class="small"><b>' + esc(z.from) + '</b></span></div>' +
+    '<div class="small"><b>' + tierName(Math.min(4, z.U)) + '</b> · ' + plural(z.U, 'use', 'uses') + (z.copies > 1 ? ' per Moment (' + z.copies + ' Moments)' : '') + '</div>' +
+    '<div class="small">' + (z.free.length ? 'Free ' + (z.free.length === 1 ? 'on day ' : 'on days ') + '<b>' + spans(z.free) + '</b>' : '<span class="muted">No free days left in the run</span>') + (z.busy.length ? ' <span class="muted">· he uses it ' + (z.busy.length === 1 ? 'on day ' : 'on days ') + spans(z.busy) + '</span>' : '') + '</div></li>').join('') + '</ul>' +
+    (rows.length > 40 ? '<div class="small muted">And ' + (rows.length - 40) + ' more. Type more letters.</div>' : '');
 }
 function emprestimosHtml() {
   const r = mainResult(), B = S.borrow.results;
@@ -6130,8 +6160,14 @@ function emprestimosHtml() {
   if (S.borrow.busy) out = '<div class="small muted" id="borrowProg">Calculating…</div>';
   else if (B && B.err) out = '<div class="note">Error: ' + esc(B.err) + '</div>';
   else if (B && B.none) out = '<div class="note info">None of your friends’ Moments helps right now.</div>';
-  else if (B) out = B.list.length ? B.list.map((z, i) => borrowCard(z, B.base, i)).join('') : '<div class="note info">None of the ' + B.n + ' available Moments improves your run.</div>';
-  return '<div class="card panel"><h2>Borrow ' + helpBtn('emprestimos') + '</h2>' +
+  else if (B) out = (B.list.length ? B.list.map((z, i) => borrowCard(z, B.base, i)).join('') : '<div class="note info">None of the ' + B.n + ' available Moments improves your run.</div>');
+  if (B && !S.borrow.busy && B.cheap) out += '<p class="small muted" style="margin:0 4px">Left out: ' + plural(B.cheap, 'Moment', 'Moments') + ' for sale at ' + usd(BORROW_CHEAP) + ' or less (better to buy).</p>';
+  const uc = [[0, 'Any uses'], [2, '2+'], [4, '4+']];
+  return '<div class="card panel"><h2>Who has…</h2>' +
+    '<input class="field" id="borrowSearch" type="search" placeholder="Search player or team…" autocomplete="off" aria-label="Search who has a player" value="' + esc(S.borrow.q || '') + '">' +
+    '<div class="chips" role="group" aria-label="Moment uses">' + uc.map(([u, l]) => '<button type="button" class="chip" data-action="borrow-u" data-u="' + u + '" aria-pressed="' + ((S.borrow.u || 0) === u) + '">' + l + '</button>').join('') + '</div>' +
+    '<div id="borrowFind">' + (S.borrow.q ? borrowFindHtml() : '') + '</div></div>' +
+    '<div class="card panel"><h2>Borrow ' + helpBtn('emprestimos') + '</h2>' +
     '<div class="small"><b>' + plural(n, 'Moment', 'Moments') + '</b> of ' + plural(new Set(borrowOffers().map(o => o.uid)).size, 'friend', 'friends') + ', on days they don’t use them.</div>' +
     '<button class="btn primary" type="button" data-action="borrow-run"' + (n && !S.borrow.busy ? '' : ' disabled') + '>See what\'s worth asking for</button></div>' +
     '<div id="borrowOut" class="stack">' + out + '</div>';
@@ -9108,6 +9144,7 @@ document.addEventListener('click', async e => {
     case 'pform': S.mine.roster[id] ? rosterSheet(id) : catalogSheet(id); break;
     case 'forma-day': S.forma.day = b.dataset.v; renderPlantel(); break;
     case 'borrow-run': b.disabled = true; await borrowRun(); break;
+    case 'borrow-u': S.borrow.u = +b.dataset.u || 0; document.querySelectorAll('[data-action="borrow-u"]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); { const el = $('borrowFind'); if (el && S.borrow.q) el.innerHTML = borrowFindHtml(); } break;
     case 'ap-color': { try { await saveAccPrefs({ [b.dataset.acc]: { color: b.dataset.v } }); } catch (err) { toast(errText(err)); } render(); break; }
     case 'share-plan': {
       const v = b.dataset.v === '1';
@@ -9221,6 +9258,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'formaSearch') { S.forma.q = e.target.value; const el = $('formaRes'); if (el) el.innerHTML = formaSearchHtml(); }
   if (e.target.id === 'sellSearch') { S.sellQ = e.target.value; sellFilter(); }
   if (e.target.id === 'hSearch') { S.hq = e.target.value; hFilter(); }
+  if (e.target.id === 'borrowSearch') { S.borrow.q = e.target.value; const el = $('borrowFind'); if (el) el.innerHTML = S.borrow.q ? borrowFindHtml() : ''; }
   if (e.target.id === 'benchSearch') benchFilter(false);
   if (e.target.id === 'injSearch') { S.injQ = e.target.value; injFilter(); }
   if (e.target.id === 'luSearch') { if (S.lu && $('luCount')) S.lu.q = e.target.value; if (S.luEdit && $('pastLu')) S.luEdit.q = e.target.value; luFilter(); }

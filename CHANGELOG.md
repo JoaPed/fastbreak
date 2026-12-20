@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-20
 
+- **João** — Grupo → Empréstimos: «Quem tem…» procura um jogador nos plantéis dos amigos, com os usos do Moment e os dias em que está livre (filtro 2+ / 4+ usos); as sugestões já não incluem Moments que não entram no plano, que quase não ajudam ou que se compram por $2 ou menos (#35)
 - **João** — iPhone: a barra de baixo já não fica a meio do ecrã depois de escrever (o teclado deixava o ecrã mais curto) (#34)
 
 ## 2026-12-19
