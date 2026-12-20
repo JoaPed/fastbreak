@@ -2198,6 +2198,27 @@ function render() {
 }
 window.addEventListener('error', e => { try { if (/ResizeObserver|Script error/i.test(String(e.message || ''))) return; toast('Error: ' + String(e.message || e).slice(0, 120)); } catch (x) {} });
 window.addEventListener('unhandledrejection', e => { try { toast('Error: ' + String((e.reason && e.reason.message) || e.reason || '').slice(0, 120)); } catch (x) {} });
+// iPhone (iOS 26, app no ecrã principal): depois de o teclado fechar, o ecrã fica mais curto e a barra de baixo
+// fica a meio. Se a altura não voltou ao máximo (ou o visualViewport ficou deslocado), esconde e mostra a app num
+// instante para o iOS voltar a medir o ecrã, e repõe o scroll.
+const vpFix = { max: window.innerHeight || 0, t: 0 };
+function vpHeal() {
+  try {
+    const vv = window.visualViewport, h = window.innerHeight;
+    if (h > vpFix.max) vpFix.max = h;
+    if (!(h < vpFix.max - 4 || (vv && vv.offsetTop > 1))) return false;
+    const app = document.getElementById('app'), y = window.scrollY;
+    if (!app || app.hidden) return false;
+    app.style.display = 'none'; void app.offsetHeight; app.style.display = '';
+    window.scrollTo(0, y);
+    return true;
+  } catch (x) { return false; }
+}
+window.addEventListener('resize', () => { if (window.innerHeight > vpFix.max && !document.activeElement?.matches?.('input,textarea,select')) vpFix.max = window.innerHeight; });
+window.addEventListener('orientationchange', () => { vpFix.max = 0; setTimeout(() => { vpFix.max = window.innerHeight; }, 400); });
+document.addEventListener('focusout', e => { if (!e.target?.matches?.('input,textarea,select')) return; clearTimeout(vpFix.t); vpFix.t = setTimeout(() => { if (!document.activeElement?.matches?.('input,textarea,select')) { vpHeal(); setTimeout(vpHeal, 400); } }, 150); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(vpHeal, 300); });
+window.__vpHeal = vpHeal;
 function render0() {
   if ($('app').hidden) return;
   renderHeader();
