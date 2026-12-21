@@ -5,7 +5,7 @@
 //   4) ressaltos ofensivos e defensivos, que só vêm na ficha de cada jogador (uma vez por época e quando joga mais jogos);
 //   5) forma: as estatísticas de cada jogo terminado (últimos 10 jogos de cada jogador);
 //   6) jogos da época passada de cada jogador (uma vez por época, aos bocados): regularidade e jogos seguidos.
-import { supa, must, fetchJson, addEspnSeason, addEspnCurrent, addEspnRoster, addEspnCore, parseEspnCoreStats, parseEspnBox, addBoxForm, addSplits, splitsOf, formOf, teamRows, espnTeam, blendedAverages, teamOf, getState, setState, pool, upsertChunks, etDate, addDays, parseEspnGamelog, histFromGames } from './lib.mjs';
+import { supa, must, fetchJson, addEspnSeason, addEspnCurrent, addEspnRoster, addEspnCore, parseEspnCoreStats, parseEspnBox, addBoxForm, addSplits, splitsOf, formOf, teamRows, espnTeam, blendedAverages, teamOf, getState, setState, pool, upsertChunks, etDate, addDays, parseEspnGamelog, histFromGames, mergeLog } from './lib.mjs';
 
 const ESPN_TEAMS = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams';
 const ESPN_ROSTER = id => 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + id + '/roster';
@@ -110,6 +110,25 @@ if (jobs.length) {
     state.boxDate = d;
   }
   console.log('Forma: ' + games + ' jogos terminados lidos (' + lines + ' linhas de jogadores)' + (stopped ? ' · parei em ' + stopped + ', a ESPN não respondeu (continua amanhã)' : ''));
+}
+
+// 5c) quem tem jogos nesta época mas menos na forma do que devia (jogou antes de a forma começar a ser lida, ou antes de
+// entrar no catálogo): lê o gamelog desta época da ESPN e junta os jogos que faltam (até 200 jogadores por dia)
+{
+  const want = Object.values(state.players).filter(p => inCatalog(p) && p.espnId && p.curAvg && p.curAvg.gp > 0 && ((p.log || []).length < Math.min(10, p.curAvg.gp)) && p.logTry !== today);
+  const batch = want.slice(0, +(process.env.LOGFILL_MAX || 200));
+  let ok = 0, miss = 0, stop = false;
+  await pool(batch, 8, async p => {
+    if (stop) return;
+    try {
+      const { json } = await fetchJson(ESPN_GAMELOG(curYear, p.espnId), {}, 2);
+      const before = (p.log || []).length, games = json ? parseEspnGamelog(json) : [];
+      if (games.length) p.log = mergeLog(p.log, games);
+      if ((p.log || []).length > before) ok++; else { p.logTry = today; miss++; }
+    } catch (e) { p.logTry = today; miss++; }
+    if (!ok && miss >= 25) stop = true;
+  });
+  if (want.length) console.log('Forma pelo gamelog (quem tinha menos jogos na forma do que na época):', ok, 'jogadores completados de', batch.length + (miss ? ' · ' + miss + ' sem jogos novos' : '') + (want.length > batch.length ? ' · faltam ' + (want.length - batch.length) + ' (amanhã)' : ''));
 }
 
 // 5b) baixas desde o início da época: os jogos antes da primeira leitura da forma, aos bocados (até 60 jogos por dia)
