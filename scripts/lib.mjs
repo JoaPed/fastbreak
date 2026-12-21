@@ -179,6 +179,16 @@ export function dropStaleCur(state, day) {
   }
   return n;
 }
+// (21 dez) quem ainda não jogou nesta época, com a época já a meio (30 dias depois do arranque), não se projeta: fica
+// sem médias (o motor não o usa nem o sugere nas compras). Exceção: um titular da época passada (≥ 40 jogos e ≥ 20 min),
+// que está quase sempre lesionado e conta para quando voltar (o relatório de lesões trata dele até lá).
+export function noGamesYet(p, today, curYear) {
+  if (today < (curYear - 1) + '-11-19') return false;
+  if (p.curAvg && p.curAvg.gp > 0) return false;
+  if ((p.log || []).some(g => g.date >= (curYear - 1) + '-10-01')) return false;
+  const pv = p.prevAvg || {};
+  return !(pv.gp >= 40 && pv.min >= 20);
+}
 // Equipa atual: plantel ESPN > equipa nos jogos desta época > último jogo da NBA > pré-época > época passada
 export function teamOf(p) { return p.rosterTeam || p.curTeam || p.boxTeam || p.preTeam || p.prevTeam || null; }
 // Média desta época puxada para a da época passada enquanto há poucos jogos
