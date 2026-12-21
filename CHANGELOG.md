@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-21
+
+- **João** — Nova página `sonda-lineups.html`: vê se o Top Shot mostra os lineups dos outros antes de o dia fechar (#39)
+
 ## 2026-12-20
 
 - **João** — Empréstimos → «Quem tem…»: sai o «×N» (quantos Moments do jogador cada um tem), que não importava (#38)
