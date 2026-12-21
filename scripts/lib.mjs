@@ -822,11 +822,19 @@ export function parseEspnGamelog(json) {
       const meta = evs[e.eventId] || {};
       if (!meta.gameDate) continue;
       const g = { date: etDate(meta.gameDate) };
+      const op = meta.opponent && (meta.opponent.abbreviation || meta.opponent.abbrev); if (op) g.opp = espnTeam(op);
       names.forEach((nm, i) => { const keys = GL_NAME[nm]; if (!keys) return; const parts = String(e.stats[i] == null ? '' : e.stats[i]).split('-'); keys.forEach((k, j) => { const x = parseFloat(parts[j]); if (isFinite(x)) g[k] = x; }); });
       if (g.min > 0) out.set(e.eventId, g);
     }
   }
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+// (21 dez) junta ao registo da forma (p.log, dos boxscores) os jogos do gamelog da ESPN que lá faltam: quem jogou antes
+// de a forma começar a ser lida (ou antes de entrar no catálogo) ficava sem «Últimos jogos». O boxscore ganha no mesmo dia.
+export function mergeLog(log, games) {
+  const m = new Map((games || []).filter(g => g && g.date && g.min > 0).map(g => [g.date, g]));
+  for (const g of log || []) m.set(g.date, g);
+  return [...m.values()].sort((x, y) => x.date.localeCompare(y.date)).slice(-10);
 }
 // Regularidade (variância ÷ média por jogo) e quanto rende no 2.º de dois jogos seguidos face aos outros jogos
 export function histFromGames(games) {

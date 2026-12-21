@@ -1,5 +1,5 @@
 // Tarefas automáticas: leitura do calendário, box scores, odds e respostas da blockchain (com exemplos no formato real).
-import { booksFromEvent, booksFromSGO, parseSchedule, finalGameIds, addBoxscore, addEspnSeason, addEspnCurrent, addEspnRoster, parseEspnScoreboard, parseEspnBox, addSplits, splitsOf, teamOf, playerKey, espnTeam, blendedAverages, consensusFromEvent, consensusFromSGO, matchPlayers, decodeCadence, mapStat, objectivesFromStats, etDate, minutes, norm, parseEspnCoreStats, addEspnCore, marketsForStat, addBoxForm, formOf, teamRows, GAME_KEYS, parseEspnInjuries, injuryStatus, buildAlerts, alertText, parseEspnGamelog, histFromGames } from '../scripts/lib.mjs';
+import { booksFromEvent, booksFromSGO, parseSchedule, finalGameIds, addBoxscore, addEspnSeason, addEspnCurrent, addEspnRoster, parseEspnScoreboard, parseEspnBox, addSplits, splitsOf, teamOf, playerKey, espnTeam, blendedAverages, consensusFromEvent, consensusFromSGO, matchPlayers, decodeCadence, mapStat, objectivesFromStats, etDate, minutes, norm, parseEspnCoreStats, addEspnCore, marketsForStat, addBoxForm, formOf, teamRows, GAME_KEYS, parseEspnInjuries, injuryStatus, buildAlerts, alertText, parseEspnGamelog, histFromGames, mergeLog } from '../scripts/lib.mjs';
 let fails = 0;
 const ok = (label, cond, info) => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FALHA') + ' ' + label + (cond ? '' : ' → ' + JSON.stringify(info))); };
 
@@ -332,6 +332,11 @@ ok('jogos da época passada: só a época regular, com lançamentos separados', 
 const hs = histFromGames(gl);
 ok('regularidade: dispersão dos pontos e jogos seguidos detetados', hs.n === 10 && hs.d.pts > 0 && hs.b2b && hs.b2b.n === 3 && hs.b2b.r.pts < 0.75 && hs.b2b.r.fg3 < 0.5, hs);
 ok('regularidade: poucos jogos não contam', histFromGames(gl.slice(0, 3)).d === undefined);
+// (21 dez) forma completada pelo gamelog: junta os jogos que faltam, o boxscore ganha no mesmo dia, ficam os últimos 10
+{ const box = [{ date: '2025-11-04', pts: 40, min: 30, opp: 'MIA' }];
+  const lg = mergeLog(box, gl), d4 = lg.find(g => g.date === '2025-11-04');
+  ok('forma pelo gamelog: últimos 10, sem repetir o dia, boxscore manda e com adversário', lg.length === 10 && new Set(lg.map(g => g.date)).size === 10 && d4.pts === 40 && lg[lg.length - 1].date === '2025-11-06' && lg[0].opp === 'BOS' && formOf({ log: lg }).games[0][1] === 'BOS', lg.slice(0, 2));
+  ok('forma pelo gamelog: sem jogos fica como estava', mergeLog(box, []).length === 1); }
 // arquivo do Historic: só dias acabados, junta sem repetir, refaz colunas se o leitor mudar a ordem
 {
   const { mergeRun, archive } = await import('../scripts/hist-archive.mjs');
