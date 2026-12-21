@@ -431,6 +431,15 @@ with sync_playwright() as pw:
     pg.click('#tab-hoje button[data-action="acc"][data-acc="s1"]'); pg.wait_for_timeout(500)
     print('C hoje smurf:', pg.locator('.hero').inner_text().replace('\n', ' | ')[:160], '// lineup:', ' / '.join(pg.locator('#tab-hoje .list .row .nm').all_inner_texts()))
     pg.screenshot(path=str(shots / 'smurf-hoje-s1.png'), full_page=True)
+    # (21 dez) «Porquê» da conta principal: quem joga nessa noite na smurf (com o único Moment) não aparece como troca
+    s1n_ = pg.locator('#tab-hoje .list .row .nm').all_inner_texts()
+    pg.click('#tab-hoje button[data-action="acc"][data-acc="main"]'); pg.wait_for_timeout(400)
+    pg.click('#tab-hoje button[data-action="sub"][data-sub="porque"]'); pg.wait_for_timeout(400)
+    fora_ = [x.replace('\n', ' ') for x in pg.locator('#tab-hoje .basis-day .row').filter(has_text='Fora:').all_inner_texts()]
+    bad_ = [f for f in fora_ if any(n in f for n in s1n_) and 'rende menos' in f]
+    print('C porquê com smurf:', fora_, '· smurf leva:', s1n_, '· ok' if not bad_ and any('joga na conta' in f and '0%' not in f for f in fora_) else '· ERRO')
+    pg.click('#tab-hoje button[data-action="sub"][data-sub="lineup"]'); pg.wait_for_timeout(300)
+    pg.click('#tab-hoje button[data-action="acc"][data-acc="s1"]'); pg.wait_for_timeout(400)
     go_run(pg); pg.wait_for_timeout(300); go_sub(pg, 'run', 'contas'); pg.wait_for_timeout(500)
     trc = pg.locator('#tab-run .card').filter(has_text='Transferências')
     print('C transferências:', trc.inner_text().replace('\n', ' | ')[:400] if trc.count() else 'sem cartão')

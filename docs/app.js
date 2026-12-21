@@ -3985,8 +3985,14 @@ function basisDayCard(r, v, d, md, nd) {
   const cx = rows.filter(x => x.info.ctx && Math.abs(x.info.ctx.f - 1) >= 0.02);
   if (cx.length) lines.splice(3, 0, ['Colegas', cx.map(x => '<b>' + esc(lastName(x.id)) + '</b> ' + (x.info.ctx.f >= 1 ? '+' : '−') + Math.round(Math.abs(x.info.ctx.f - 1) * 100) + '%').join(' · ') + ' pelas baixas na equipa']);
   // sem cada jogador do lineup, quanto cai a vitória do dia (entra o melhor que sobra com usos)
+  // (21 dez) quem já não pode entrar nem sair: o jogo dele já começou, ou joga nessa noite noutra conta tua (smurf) com
+  // todos os Moments dele; antes a conta de «Fora:» punha-os na mesma e mostrava trocas que não se podem fazer
+  const tipT = id => { const t = pTeam(id), g = (md.day.games || []).find(x => x[0] === t || x[1] === t), ms = g ? Date.parse(g[2]) : NaN; return isFinite(ms) ? ms : null; };
+  const started = id => { const t = tipT(id); return t != null && Date.now() >= t; };
+  const elsewhere = id => { if (!S.multi) return []; const ks = S.multi.keys.filter(k => k !== S.acc && (((S.multi.byKey[k] || {}).normal || {}).days || []).some(x => x.date === date && x.lineup.includes(id))); return ks.length >= Math.max(1, (collectionInfo(id) || {}).copies || 1) ? ks : []; };
   const inSet = new Set(d.lineup), bench = md.elig.filter(pi => !inSet.has(r.model.players[pi].id));
-  const withUses = bench.filter(pi => (r.model.uses[pi] || 0) > 0), P = d.P;
+  const free = pi => { const id = r.model.players[pi].id; return !started(id) && !elsewhere(id).length; };
+  const withUses = bench.filter(pi => (r.model.uses[pi] || 0) > 0 && free(pi)), P = d.P;
   const why = rows.map(x => {
     const rest = d.lineup.filter(y => y !== x.id);
     let best = lineupP(md, rest), sub = null;
@@ -3998,17 +4004,18 @@ function basisDayCard(r, v, d, md, nd) {
   const outs = bench.slice().sort((a, b) => weight(b) - weight(a)).slice(0, 3).map(pi => {
     const id = r.model.players[pi].id, info = md.info[pi][0], later = v.days.filter(x => x.date !== date && x.lineup.includes(id));
     let swapP = P, swapOut = null;
-    d.lineup.forEach(y => { const q2 = lineupP(md, d.lineup.filter(z => z !== y).concat([id])); if (q2 > swapP + 1e-12) { swapP = q2; swapOut = y; } });
-    const reason = !(r.model.uses[pi] > 0) ? 'sem usos' : later.length ? 'guardado para ' + (later.length > 1 ? 'os dias ' : 'o dia ') + later.map(x => x.idx + 1).join(', ') : info.pPlay < 1 ? pct(info.pPlay) + ' de jogar' : 'rende menos';
+    const ew = elsewhere(id), blocked = started(id) || ew.length > 0 || !(r.model.uses[pi] > 0);
+    if (!blocked) d.lineup.forEach(y => { if (started(y)) return; const q2 = lineupP(md, d.lineup.filter(z => z !== y).concat([id])); if (q2 > swapP + 1e-12) { swapP = q2; swapOut = y; } });
+    const reason = !(r.model.uses[pi] > 0) ? 'sem usos' : started(id) ? 'o jogo dele já começou' : ew.length ? 'joga na conta ' + ew.map(accLabel).join(', ') : later.length ? 'guardado para ' + (later.length > 1 ? 'os dias ' : 'o dia ') + later.map(x => x.idx + 1).join(', ') : info.pPlay < 1 ? pct(info.pPlay) + ' de jogar' : 'rende menos';
     return { id, info, reason, swapP, swapOut };
   });
   const pp = x => Math.round(x * 100), signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
-  const row = (id, name, sub, val) => '<li><button class="row" type="button" data-action="player" data-id="' + esc(id) + '" data-date="' + date + '"><span class="who">' + face(id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + name + '</span></div><div class="ps">' + sub + '</div></div></span><div class="pv"><div class="v num">' + val + '%</div></div></button></li>';
+  const row = (id, name, sub, val) => '<li><button class="row" type="button" data-action="player" data-id="' + esc(id) + '" data-date="' + date + '"><span class="who">' + face(id, 'sm') + '<div style="min-width:0"><div class="pn"><span class="nm">' + name + '</span></div><div class="ps">' + sub + '</div></div></span><div class="pv"><div class="v num">' + val + (val === '—' ? '' : '%') + '</div></div></button></li>';
   return '<div class="card basis-day"><div class="list-head"><h2>Em que se baseia ' + helpBtn('porque') + '</h2><span class="small muted">' + dWeek(date) + ', ' + dShort(date) + '</span></div>' +
     lines.map(([a, b]) => '<div class="status-line basis-line"><span class="bl">' + a + '</span><span>' + b + '</span></div>').join('') +
     '<div class="list-head sub-head"><h3>Quanto vale cada um</h3></div><ul class="list">' +
     why.map(w => row(w.id, esc(nameOf(w.id)), esc(srcShort(w.info)) + (w.info.pPlay < 1 ? ' · ' + pct(w.info.pPlay) + ' de jogar' : '') + ' · sem ele ' + pct(w.without) + (w.sub ? ' (entra ' + esc(lastName(w.sub)) + ')' : '') + (pp(w.without) > pp(P) ? ' · poupa outros' : ''), signed(pp(P) - pp(w.without)))).join('') +
-    outs.map(x => row(x.id, '<span class="muted">Fora:</span> ' + esc(nameOf(x.id)), esc(x.reason) + (x.swapOut ? ' · por ' + esc(lastName(x.swapOut)) + ': ' + pct(x.swapP) : ''), signed(x.swapOut ? pp(x.swapP) - pp(P) : 0))).join('') + '</ul></div>';
+    outs.map(x => row(x.id, '<span class="muted">Fora:</span> ' + esc(nameOf(x.id)), esc(x.reason) + (x.swapOut ? ' · por ' + esc(lastName(x.swapOut)) + ': ' + pct(x.swapP) : ''), x.swapOut ? signed(pp(x.swapP) - pp(P)) : '—')).join('') + '</ul></div>';
 }
 // várias contas: vitória de cada conta neste dia
 function groupLine(nd) {
