@@ -164,8 +164,18 @@ export function addEspnCurrent(state, json) {
   const n = addEspnSeason(tmp, json);
   for (const [key, t] of Object.entries(tmp.players)) {
     const p = entry(state, t.name); if (!p) continue;
-    p.curAvg = Object.assign(keepCore(p.curAvg, t.prevAvg.gp), t.prevAvg); p.curTeam = t.prevTeam || p.curTeam;
+    p.curAvg = Object.assign(keepCore(p.curAvg, t.prevAvg.gp), t.prevAvg, { seen: json.__day || undefined }); p.curTeam = t.prevTeam || p.curTeam;
     if (t.espnId) p.espnId = t.espnId;
+  }
+  return n;
+}
+// (21 dez) médias «desta época» de quem já não vem na lista desta época da ESPN (lida toda hoje): eram da época passada
+// (ficaram de quando a lista ainda não tinha jogos) e passavam por jogos desta época. Devolve quantos se limparam.
+export function dropStaleCur(state, day) {
+  let n = 0;
+  for (const p of Object.values(state.players || {})) {
+    if (!p.curAvg || p.curAvg.seen === day) continue;
+    delete p.curAvg; delete p.cur; n++;
   }
   return n;
 }

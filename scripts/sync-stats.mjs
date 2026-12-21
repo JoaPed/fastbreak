@@ -5,7 +5,7 @@
 //   4) ressaltos ofensivos e defensivos, que só vêm na ficha de cada jogador (uma vez por época e quando joga mais jogos);
 //   5) forma: as estatísticas de cada jogo terminado (últimos 10 jogos de cada jogador);
 //   6) jogos da época passada de cada jogador (uma vez por época, aos bocados): regularidade e jogos seguidos.
-import { supa, must, fetchJson, addEspnSeason, addEspnCurrent, addEspnRoster, addEspnCore, parseEspnCoreStats, parseEspnBox, addBoxForm, addSplits, splitsOf, formOf, teamRows, espnTeam, blendedAverages, teamOf, getState, setState, pool, upsertChunks, etDate, addDays, parseEspnGamelog, histFromGames, mergeLog } from './lib.mjs';
+import { supa, must, fetchJson, addEspnSeason, addEspnCurrent, addEspnRoster, addEspnCore, parseEspnCoreStats, parseEspnBox, addBoxForm, addSplits, splitsOf, formOf, teamRows, espnTeam, blendedAverages, teamOf, getState, setState, pool, upsertChunks, etDate, addDays, parseEspnGamelog, histFromGames, mergeLog, dropStaleCur } from './lib.mjs';
 
 const ESPN_TEAMS = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams';
 const ESPN_ROSTER = id => 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + id + '/roster';
@@ -28,14 +28,17 @@ const fmt = year => (year - 1) + '-' + String(year).slice(2);
 if (state.curSeason && state.curSeason !== fmt(curYear)) { for (const p of Object.values(state.players)) { delete p.curAvg; delete p.cur; delete p.log; delete p.off; } delete state.boxDate; delete state.teams; delete state.splitSeen; delete state.splitBack; }
 state.curSeason = fmt(curYear);
 
+let seasonFull = false; // a última lista lida veio inteira (todas as páginas)
 async function season(year, add) {
-  let page = 1, pages = 1, n = 0;
+  let page = 1, pages = 1, n = 0; seasonFull = false;
   do {
     let json = null;
     try { ({ json } = await fetchJson(ESPN_SEASON(year, page))); } catch (e) { console.log('ESPN falhou na página', page, e.message); }
     if (!json) break;
+    json.__day = today;
     n += add(state, json);
     pages = +((json.pagination || {}).pages || 1);
+    if (page >= pages) seasonFull = true;
     page++;
   } while (page <= pages && page <= 20);
   return n;
@@ -63,6 +66,8 @@ if (arg > 0 || state.prevSeason !== fmt(prevYear)) {
 // 3) esta época
 const nCur = await season(curYear, addEspnCurrent);
 console.log('Médias da época', fmt(curYear) + ':', nCur, 'jogadores', nCur ? '' : '(ainda sem jogos)');
+// quem não veio na lista desta época (lida inteira) não tem jogos nesta época: as médias «desta época» eram velhas
+if (nCur && seasonFull) { const nd = dropStaleCur(state, today); if (nd) console.log('Médias «desta época» velhas (sem jogos nesta época, eram da passada):', nd, 'jogadores limpos'); }
 
 // só jogadores num plantel atual (ou com jogos esta época): tira agentes livres e retirados da pesquisa
 const rostersLoaded = Object.values(state.players).some(p => p.rosterDate === today);
