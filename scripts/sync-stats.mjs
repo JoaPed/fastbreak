@@ -5,7 +5,7 @@
 //   4) ressaltos ofensivos e defensivos, que só vêm na ficha de cada jogador (uma vez por época e quando joga mais jogos);
 //   5) forma: as estatísticas de cada jogo terminado (últimos 10 jogos de cada jogador);
 //   6) jogos da época passada de cada jogador (uma vez por época, aos bocados): regularidade e jogos seguidos.
-import { supa, must, fetchJson, addEspnSeason, addEspnCurrent, addEspnRoster, addEspnCore, parseEspnCoreStats, parseEspnBox, addBoxForm, addSplits, splitsOf, formOf, teamRows, espnTeam, blendedAverages, teamOf, getState, setState, pool, upsertChunks, etDate, addDays, parseEspnGamelog, histFromGames, mergeLog, dropStaleCur } from './lib.mjs';
+import { supa, must, fetchJson, addEspnSeason, addEspnCurrent, addEspnRoster, addEspnCore, parseEspnCoreStats, parseEspnBox, addBoxForm, addSplits, splitsOf, formOf, teamRows, espnTeam, blendedAverages, teamOf, getState, setState, pool, upsertChunks, etDate, addDays, parseEspnGamelog, histFromGames, mergeLog, dropStaleCur, noGamesYet } from './lib.mjs';
 
 const ESPN_TEAMS = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams';
 const ESPN_ROSTER = id => 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + id + '/roster';
@@ -173,7 +173,7 @@ if (state.boxDate) {
 const rows = [], sem = splitsOf(state);
 for (const [id, p] of Object.entries(state.players)) {
   if (!inCatalog(p)) continue;
-  const b = blendedAverages(p), f = formOf(p);
+  const idle = noGamesYet(p, today, curYear), b = idle ? null : blendedAverages(p), f = idle ? null : formOf(p);
   const avg = b ? Object.assign({}, b.avg) : (f ? {} : null);
   if (avg) avg.gp = b ? b.gp : 0; // jogos desta época (o motor precisa para saber em quantos faltou cada colega)
   if (avg && f) avg.form = f; // últimos 5 e 10 jogos
@@ -194,6 +194,7 @@ if (tRows.length) {
   catch (e) { console.log('Aviso: corre o supabase/schema.sql novo para guardar os dados das equipas (' + e.message + ').'); }
 }
 await setState(sb, 'stats', state);
+console.log('Sem jogos nesta época (não se projetam):', rows.filter(r => !r.avg).length);
 console.log('Jogadores no catálogo:', rows.length, '· com equipa:', rows.filter(r => r.team).length, '· com médias:', rows.filter(r => r.avg).length,
   '· com ressaltos ofensivos:', rows.filter(r => r.avg && r.avg.oreb != null).length, '· com perdas de bola:', rows.filter(r => r.avg && r.avg.tov != null).length,
   '· com forma (últimos jogos):', rows.filter(r => r.avg && r.avg.form).length, '· com jogos da época passada:', rows.filter(r => r.avg && r.avg.hist).length);

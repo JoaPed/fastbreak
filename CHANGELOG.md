@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-21
 
+- **João** — Quem não jogou nenhum jogo nesta época (com a época já a meio) deixa de ser projetado e sugerido nas compras (ex.: Dariq Whitehead); os titulares da época passada lesionados continuam, para quando voltarem (#43)
 - **João** — Médias: quem ainda não jogou nesta época (ex.: Dariq Whitehead, Jared McCain) já não aparece com «N jogos esta época» nem é projetado como se tivesse jogado; os números eram da época passada e faziam-no surgir nas compras (#42)
 - **João** — «Últimos jogos» também para quem jogou antes de o site começar a ler os jogos (ou antes de entrar no catálogo, ex.: Dariq Whitehead): a tarefa das médias vai buscar os jogos que faltam ao histórico da ESPN; conta também para a forma (#41)
 - **João** — Jornada → Porquê: os «Fora:» já não mostram trocas impossíveis — quem joga nessa noite noutra conta tua (smurf) ou cujo jogo já começou aparece como tal, sem %; antes dizia «rende menos» e uma % que o plano nunca podia usar (#40)

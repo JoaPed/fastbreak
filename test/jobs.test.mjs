@@ -1,5 +1,5 @@
 // Tarefas automáticas: leitura do calendário, box scores, odds e respostas da blockchain (com exemplos no formato real).
-import { booksFromEvent, booksFromSGO, parseSchedule, finalGameIds, addBoxscore, addEspnSeason, addEspnCurrent, addEspnRoster, parseEspnScoreboard, parseEspnBox, addSplits, splitsOf, teamOf, playerKey, espnTeam, blendedAverages, consensusFromEvent, consensusFromSGO, matchPlayers, decodeCadence, mapStat, objectivesFromStats, etDate, minutes, norm, parseEspnCoreStats, addEspnCore, marketsForStat, addBoxForm, formOf, teamRows, GAME_KEYS, parseEspnInjuries, injuryStatus, buildAlerts, alertText, parseEspnGamelog, histFromGames, mergeLog, dropStaleCur } from '../scripts/lib.mjs';
+import { booksFromEvent, booksFromSGO, parseSchedule, finalGameIds, addBoxscore, addEspnSeason, addEspnCurrent, addEspnRoster, parseEspnScoreboard, parseEspnBox, addSplits, splitsOf, teamOf, playerKey, espnTeam, blendedAverages, consensusFromEvent, consensusFromSGO, matchPlayers, decodeCadence, mapStat, objectivesFromStats, etDate, minutes, norm, parseEspnCoreStats, addEspnCore, marketsForStat, addBoxForm, formOf, teamRows, GAME_KEYS, parseEspnInjuries, injuryStatus, buildAlerts, alertText, parseEspnGamelog, histFromGames, mergeLog, dropStaleCur, noGamesYet } from '../scripts/lib.mjs';
 let fails = 0;
 const ok = (label, cond, info) => { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FALHA') + ' ' + label + (cond ? '' : ' → ' + JSON.stringify(info))); };
 
@@ -337,6 +337,10 @@ ok('regularidade: poucos jogos não contam', histFromGames(gl.slice(0, 3)).d ===
   const lg = mergeLog(box, gl), d4 = lg.find(g => g.date === '2025-11-04');
   ok('forma pelo gamelog: últimos 10, sem repetir o dia, boxscore manda e com adversário', lg.length === 10 && new Set(lg.map(g => g.date)).size === 10 && d4.pts === 40 && lg[lg.length - 1].date === '2025-11-06' && lg[0].opp === 'BOS' && formOf({ log: lg }).games[0][1] === 'BOS', lg.slice(0, 2));
   ok('forma pelo gamelog: sem jogos fica como estava', mergeLog(box, []).length === 1); }
+// (21 dez) sem jogos nesta época a meio da época: não se projeta (salvo titular da época passada, quase sempre lesionado)
+ok('sem jogos nesta época: Whitehead (6 jogos na passada) fica de fora; titular lesionado e quem já jogou ficam; no início ainda conta',
+  noGamesYet({ prevAvg: { gp: 6, min: 28 } }, '2026-12-21', 2027) && !noGamesYet({ prevAvg: { gp: 70, min: 32 } }, '2026-12-21', 2027) &&
+  !noGamesYet({ curAvg: { gp: 3 } }, '2026-12-21', 2027) && !noGamesYet({ log: [{ date: '2026-12-19' }] }, '2026-12-21', 2027) && !noGamesYet({ prevAvg: { gp: 6 } }, '2026-11-01', 2027));
 // (21 dez) quem não vem na lista desta época perde as médias «desta época» (eram da passada)
 { const st = { players: { a: { curAvg: { gp: 20, pts: 10, seen: '2026-12-21' } }, b: { curAvg: { gp: 6, pts: 16 }, cur: { gp: 6 }, prevAvg: { gp: 6, pts: 16 } } } };
   ok('médias velhas desta época: limpa só quem não veio hoje', dropStaleCur(st, '2026-12-21') === 1 && st.players.a.curAvg && !st.players.b.curAvg && !st.players.b.cur && st.players.b.prevAvg.gp === 6); }
