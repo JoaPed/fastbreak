@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-21
 
+- **João** — Jornada → Porquê: os «Fora:» já não mostram trocas impossíveis — quem joga nessa noite noutra conta tua (smurf) ou cujo jogo já começou aparece como tal, sem %; antes dizia «rende menos» e uma % que o plano nunca podia usar (#40)
 - **João** — Nova página `sonda-lineups.html`: vê se o Top Shot mostra os lineups dos outros antes de o dia fechar (#39)
 
 ## 2026-12-20
