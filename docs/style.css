@@ -1710,7 +1710,7 @@ body.kb-search main, body.kb-search .sheet-panel { padding-bottom: 65vh; }
 @media (prefers-reduced-motion: reduce) { .pl-res i, .pl-res i::after { transition: none; } }
 
 /* (15 dez) mais espaço entre os usos e a primeira coluna da tabela */
-.hm-grid .mx-name { padding-right: 10px; }
+.hm-grid .mx-name { padding-right: 16px; } /* (22 dez) mais espaço entre os usos e o 1.º dia (com os dias passados escondidos ficava colado) */
 
 /* (17 dez) % dos lineups do Top Shot num selo por baixo da cara */
 .face-use { position: relative; flex: none; display: inline-grid; }
@@ -1757,3 +1757,9 @@ body:has(#app:not([hidden])) { padding-bottom: 0; }
 .bw-key .bw-d:first-child { margin-left: 0; }
 .bw-ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bw-ch h2 { margin: 0; }
+/* (22 dez) Jogadores → Tabela: no PC usa a largura toda (nome completo e dias mais largos); no telemóvel fica igual */
+@media (min-width: 720px) {
+  .hm-grid { --hm-name: 190px; --hm-name2: 200px; --hm-day: 58px; }
+  .mx-wrap .mx.hm-grid { width: 100%; }
+  .hm-grid .hm-head span small { font-size: 10px; }
+}

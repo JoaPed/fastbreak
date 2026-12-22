@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-22
+
+- **João** — Jogadores → Tabela: no PC usa a largura toda (nomes e dias mais largos); mais espaço entre os usos e o 1.º dia quando os dias passados estão escondidos (#44)
+
 ## 2026-12-21
 
 - **João** — Quem não jogou nenhum jogo nesta época (com a época já a meio) deixa de ser projetado e sugerido nas compras (ex.: Dariq Whitehead); os titulares da época passada lesionados continuam, para quando voltarem (#43)
