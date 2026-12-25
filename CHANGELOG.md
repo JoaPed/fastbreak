@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-25
+
+- **Marquês** — Várias contas: o plano já não põe numa conta um jogador cujos Moments estão trancados (lock) noutra; antes punha-o sem transferência, como se o Moment já lá estivesse. Se alguma vez não houver Moment que lá possa chegar, aparece um aviso na Jornada em vez de ficar calado (#45)
+
 ## 2026-12-22
 
 - **João** — Jogadores → Tabela: no PC usa a largura toda (nomes e dias mais largos); mais espaço entre os usos e o 1.º dia quando os dias passados estão escondidos (#44)

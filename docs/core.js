@@ -1186,25 +1186,38 @@
     // noites já fechadas numa conta mas ainda abertas noutra: a carta que essa conta usou (pelo número da jogada dela)
     // já está ocupada nessa noite
     const closedReq = new Map(); // p → Map(di → [k...])
-    models.forEach(m => {
+    models.forEach((m, a0) => {
       const byP = new Map();
-      Object.keys(m.played || {}).sort().forEach(dt => { const pl = m.played[dt]; if (!pl || !pl.done) return; (pl.lineup || []).forEach(id => { const k = m.pIndex.get(id); if (k == null) return; const n = (byP.get(k) || 0) + 1; byP.set(k, n); const di = dIdx.get(dt); if (di == null) return; const mp = closedReq.get(k) || closedReq.set(k, new Map()).get(k); (mp.get(di) || mp.set(di, []).get(di)).push(n); }); });
+      Object.keys(m.played || {}).sort().forEach(dt => { const pl = m.played[dt]; if (!pl || !pl.done) return; (pl.lineup || []).forEach(id => { const k = m.pIndex.get(id); if (k == null) return; const n = (byP.get(k) || 0) + 1; byP.set(k, n); const di = dIdx.get(dt); if (di == null) return; const mp = closedReq.get(k) || closedReq.set(k, new Map()).get(k); (mp.get(di) || mp.set(di, []).get(di)).push([n, a0]); }); });
     });
+    // (25 dez) cartas trancadas (lock): só jogam na conta onde estão. locked[p] = [[usos, conta], ...]. Antes o plano
+    // contava com elas noutra conta e as transferências não as podiam mandar: a carta «aparecia» sem ser mandada
+    const locked = opts.locked || null;
+    // numa noite, dá para dar a cada pedido [jogada k, conta] uma carta diferente com ≥ k usos (trancada só na conta dela)?
+    function fitNight(r, cd, lk) {
+      const cs = cd.map(u => ({ u, home: -1 }));
+      (lk || []).forEach(([u, a]) => { const c = cs.find(x => x.home < 0 && x.u === u); if (c) c.home = a; });
+      const rq = r.slice().sort((x, y) => y[0] - x[0]), busy = new Array(cs.length).fill(false);
+      const go = j => { if (j === rq.length) return true; const [k, a] = rq[j]; for (let i = 0; i < cs.length; i++) { if (busy[i] || cs[i].u < k || (cs[i].home >= 0 && cs[i].home !== a)) continue; busy[i] = true; if (go(j + 1)) return true; busy[i] = false; } return false; };
+      return rq.length <= cs.length && go(0);
+    }
     function tierOk(p, add, rem) {
-      if (!mixed(p)) return true;
-      const req = new Map(); (closedReq.get(p) || new Map()).forEach((r, di) => req.set(di, r.slice()));
+      const lk = locked && locked[p];
+      if (!mixed(p) && !(lk && lk.length)) return true;
+      const req = new Map(); (closedReq.get(p) || new Map()).forEach((r, di) => req.set(di, r.map(x => x.slice())));
       for (let a = 0; a < A; a++) {
         let k = past[a][p];
         for (const i of accSlots[a]) {
           const on = (plan[i].has(p) && !(rem && rem.includes(i))) || (add && add.includes(i));
-          if (on) { k++; const di = slots[i].di; (req.get(di) || req.set(di, []).get(di)).push(k); }
+          if (on) { k++; const di = slots[i].di; (req.get(di) || req.set(di, []).get(di)).push([k, a]); }
         }
       }
-      const cd = cards[p];
+      const cd = (cards && cards[p]) || new Array(cap(p)).fill(99);
       for (const r of req.values()) {
         if (r.length > cd.length) return false;
-        r.sort((x, y) => y - x);
-        for (let j = 0; j < r.length; j++) if (r[j] > cd[j]) return false;
+        if (lk && lk.length) { if (!fitNight(r, cd, lk)) return false; continue; }
+        const ks = r.map(x => x[0]).sort((x, y) => y - x);
+        for (let j = 0; j < ks.length; j++) if (ks[j] > cd[j]) return false;
       }
       return true;
     }
@@ -1482,13 +1495,16 @@
     let j = cost.indexOf(Math.min(...cost)); const path = [];
     for (let d = nights.length - 1; d >= 0; d--) { path[d] = j; j = back[d][j]; }
     const out = []; let prev = cards.map(c => c.home);
-    nights.forEach((n, d) => { const S = states[path[d]]; S.forEach((a, i) => { if (a !== prev[i]) out.push(Object.assign({ id, before: n.date, from: accs[prev[i]], to: accs[a] }, cards[i].u < 99 ? { uses: cards[i].u } : {})); }); prev = S; });
+    nights.forEach((n, d) => { const S = states[path[d]]; S.forEach((a, i) => { if (a !== prev[i]) out.push(Object.assign({ id, before: n.date, from: accs[prev[i]], to: accs[a] }, cards[i].u < 99 ? { uses: cards[i].u } : {})); });
+      // (25 dez) conta que joga nessa noite sem carta que chegue (nenhuma rota dá): fica registado em vez de calado
+      n.need.forEach(({ a, r }) => { if (!cards.some((c, i) => S[i] === a && c.u >= r)) out.push({ gap: true, id, date: n.date, acc: accs[a], r }); });
+      prev = S; });
     return out;
   }
   function transfersFor(keys, results, owners, copies, holds, past, pins) {
     const uses = {};
     keys.forEach(k => results[k].days.forEach(d => d.lineup.forEach(id => { (uses[id] = uses[id] || []).push({ date: d.date, acc: k }); })));
-    const out = [];
+    const out = [], gaps = [];
     Object.entries(uses).forEach(([id, list]) => {
       list.sort((x, y) => x.date.localeCompare(y.date));
       if ((copies[id] || 1) > 1) {
@@ -1502,7 +1518,7 @@
         // (15 dez) a run toda de uma vez: o menor número de envios que dá a cada conta, em cada noite, uma carta que chega
         // (antes era noite a noite e podia mandar uma Common que depois tinha de voltar, quando o Rare ia de vez)
         const best = cardRoutes(id, h, byDate, past, pin);
-        if (best) { out.push(...best); return; }
+        if (best) { best.forEach(x => (x.gap ? gaps : out).push(x)); return; }
         Object.keys(byDate).sort().forEach(date => {
           const users = byDate[date].map(acc => ({ acc, r: (cnt[acc] = (cnt[acc] != null ? cnt[acc] : ((past && past[acc] && past[acc][id]) || 0)) + 1) })).sort((x, y) => y.r - x.r);
           const busy = {}; // cartas já usadas nesta noite, por conta (índices)
@@ -1514,7 +1530,7 @@
               const donors = Object.keys(h).filter(k => k !== u.acc).sort((x, y) => (playing.has(x) ? 1 : 0) - (playing.has(y) ? 1 : 0));
               let from = null, fj = -1;
               for (const k of donors) { let q = -1; const arr = h[k] || []; for (let j2 = 0; j2 < arr.length; j2++) if (arr[j2] >= u.r && !(busy[k] || []).includes(j2) && free(k, j2)) { q = j2; break; } if (q >= 0 && (fj < 0 || h[k][q] < h[from][fj])) { from = k; fj = q; } }
-              if (!from) return;
+              if (!from) { gaps.push({ gap: true, id, date, acc: u.acc, r: u.r }); return; }
               const card = h[from].splice(fj, 1)[0]; (busy[from] || []).forEach((x, n, arr) => { if (x > fj) arr[n] = x - 1; });
               h[u.acc] = (h[u.acc] || []).concat([card]).sort((x, y) => x - y);
               j = h[u.acc].lastIndexOf(card);
@@ -1530,7 +1546,9 @@
       let at = owners[id];
       list.forEach(u => { if (u.acc !== at) { out.push({ id, before: u.date, from: at, to: u.acc }); at = u.acc; } });
     });
-    return out.sort((x, y) => x.before.localeCompare(y.before) || String(x.id).localeCompare(String(y.id)));
+    const sorted = out.sort((x, y) => x.before.localeCompare(y.before) || String(x.id).localeCompare(String(y.id)));
+    sorted.gaps = gaps; // noites em que uma conta joga com ele sem Moment que lá possa estar (trancado, ou cartas a menos)
+    return sorted;
   }
 
   // Plano conjunto de várias contas. accounts: [{key, roster, plan}] (o mesmo plantel, com os usos de cada conta).
@@ -1543,7 +1561,9 @@
     const copies = players.map(p => Math.max(1, Math.floor(+p.copies || 1)));
     const owners = players.map(p => keys.indexOf(p.owner));
     const cards = players.map(p => (Array.isArray(p.cards) && p.cards.length ? p.cards.map(Number).sort((a, b) => b - a) : null));
-    const base = Object.assign({}, opts, { owners, cards: cards.some(Boolean) ? cards : null, W: keys.map(k => +((opts.accWeights || {})[k]) || 1) });
+    // cartas trancadas de cada jogador: [[usos, conta], ...] (só com vários Moments; o Moment único trancado já fica na conta dele)
+    const locked = players.map(p => { if (!p.pin || Math.max(1, Math.floor(+p.copies || 1)) < 2) return null; const l = []; Object.entries(p.pin).forEach(([k, v]) => { const a = keys.indexOf(k); if (a >= 0) (Array.isArray(v) ? v : []).forEach(u => l.push([+u, a])); }); return l.length ? l : null; });
+    const base = Object.assign({}, opts, { owners, cards: cards.some(Boolean) ? cards : null, locked: locked.some(Boolean) ? locked : null, W: keys.map(k => +((opts.accWeights || {})[k]) || 1) });
     // Moments já usados em dias fechados de cada conta: nessa noite não podem jogar por outra
     const taken = {};
     models.forEach(m => m.allDays.forEach(d => { const pl = m.played[d.date]; if (pl && pl.done) (pl.lineup || []).forEach(id => { const i = m.pIndex.get(id); if (i != null) (taken[d.date] = taken[d.date] || []).push(i); }); }));
@@ -1638,6 +1658,8 @@
       const req = ks.map(k => nth(keys.indexOf(k), id, date)).sort((x, y) => y - x);
       if (req.some((r, j) => r > (cd[j] || 0))) clashes.push({ date, id, accounts: ks, tier: true, req, cards: cd });
     });
+    // (25 dez) quem joga numa conta sem Moment que lá possa chegar (as rotas não dão): aviso, como os outros
+    (transfers.gaps || []).forEach(g => { if (!clashes.some(c => c.date === g.date && c.id === g.id)) clashes.push({ date: g.date, id: g.id, accounts: [g.acc], route: true }); });
     return { keys, byKey, transfers, clashes, objective: best.total, quick: !!quick };
   }
 

@@ -687,6 +687,22 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   // trancado: o Rare do Té não sai; o JP fica sem carta para a 2.ª jogada (não há outra que chegue)
   const t2 = FB.transfersFor(['ganda', 'te', 'jp'], res, {}, { dm: 3 }, { dm: { te: [2, 1], ganda: [1] } }, {}, { dm: { te: [2] } });
   ok('cartas: carta trancada nunca sai', !t2.some(x => x.from === 'te' && x.uses === 2), t2);
+  // (25 dez) e o JP sem carta para a 2.ª jogada fica registado (antes ficava calado e a carta «aparecia» lá)
+  ok('cartas: noite sem carta que chegue fica registada', (t2.gaps || []).some(g => g.id === 'dm' && g.acc === 'jp' && g.date === 'd10'), t2.gaps);
+}
+// (25 dez) Marquês: Commons todos trancados na principal → o plano não os põe na smurf (antes punha, sem transferência)
+{
+  const star = Object.entries(roster.players).map(([id, p]) => [id, run.days.filter(d => d.games.some(g => g.includes(p.team))).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const ro = JSON.parse(JSON.stringify(roster)); Object.values(ro.players).forEach(p => { p.uses = 0; });
+  Object.assign(ro.players[star], { uses: 1, avg: { pts: 60, reb: 20, ast: 15, fg3: 8, stl: 4, blk: 4 }, copies: 2, cards: [1, 1], hold: { main: [1, 1] }, pin: { main: [1, 1] } });
+  const g = FB.planGroup(run, [{ key: 'main', roster: ro, plan: {} }, { key: 's1', roster: ro, plan: {} }], odds, { now: NOW });
+  const inS1 = g.byKey.s1.normal.days.some(d => d.lineup.includes(star)), inMain = g.byKey.main.normal.days.some(d => d.lineup.includes(star));
+  ok('trancados: Commons trancados na principal só jogam na principal (nem na smurf, nem avisos de rota)', !inS1 && inMain && !g.clashes.some(c => c.route), [inS1, inMain, g.clashes]);
+  // livres: a smurf pode jogá-lo e há transferência de um Common
+  const ro2 = JSON.parse(JSON.stringify(ro)); delete ro2.players[star].pin;
+  const g2 = FB.planGroup(run, [{ key: 'main', roster: ro2, plan: {} }, { key: 's1', roster: ro2, plan: {} }], odds, { now: NOW });
+  const s1Plays = g2.byKey.s1.normal.days.some(d => d.lineup.includes(star));
+  ok('trancados: livres, se a smurf o joga há transferência para lá', !s1Plays || g2.transfers.some(t => t.id === star && t.to === 's1'), [s1Plays, g2.transfers.filter(t => t.id === star)]);
 }
 // (16 dez) não mandar hoje o que só é preciso daqui a dias: Rare no Té, Fandom no JP, Common na ganda;
 // hoje (d03) jogam a ganda e o JP com as suas cartas; o 1.º envio só antes do d05

@@ -3605,7 +3605,9 @@ function renderJornada(el) {
   // avisos curtos
   const note = (txt, info) => html.push('<div class="note' + (info ? ' info' : '') + '">' + txt + '</div>');
   if (S.multi) {
-    const cl = S.multi.clashes.filter(c => c.date === nd.date && !c.tier); if (cl.length) note('Locked in two accounts: ' + cl.map(c => esc(nameOf(c.id)) + ' (' + c.accounts.map(accLabel).map(esc).join(', ') + ')').join(' · ') + '. He only plays for one.');
+    // (25 dez) numa conta sem Moment que lá possa chegar (trancado noutra conta, ou cartas a menos): antes ficava calado
+    S.multi.clashes.filter(c => c.date === nd.date && c.route).forEach(c => note('<b>' + esc(nameOf(c.id)) + '</b> on ' + esc(accLabel(c.accounts[0])) + ': none of his Moments can be there today (locked in another account, or already used that night). Take him out of this account or send one by hand.'));
+    const cl = S.multi.clashes.filter(c => c.date === nd.date && !c.tier && !c.route); if (cl.length) note('Locked in two accounts: ' + cl.map(c => esc(nameOf(c.id)) + ' (' + c.accounts.map(accLabel).map(esc).join(', ') + ')').join(' · ') + '. He only plays for one.');
     // cartas que não chegam: ex. 2.ª jogada nas duas contas com um só Rare
     S.multi.clashes.filter(c => c.date === nd.date && c.tier).forEach(c => { const top = c.req[0], n = c.cards.filter(u => u >= top).length;
       note('<b>' + esc(nameOf(c.id)) + '</b> today in ' + c.accounts.map(accLabel).map(esc).join(' + ') + ': this needs ' + c.req.length + ' cards with at least ' + top + ' uses and you have ' + n + ' (his cards: ' + c.cards.map(usesN).join(' · ') + '). Remove him or unlock him in one of the accounts.'); });
@@ -5076,7 +5078,7 @@ function plHeatHtml(ctx) {
   const { r, planned, played } = ctx, days = plDaysShown(ctx.days), nd = ctx.sd || ctx.nd, { rows, counts, fk } = plFilter(ctx), feito = S.plView.mode === 'feito';
   const mdOf = new Map(r.model.days.map(m => [m.day.date, m]));
   const size = ((r.model.days[0] || {}).size) || 5, par = 1 / size;
-  const cols = 'minmax(90px,106px) repeat(' + days.length + ', 25px)';
+  const cols = 'minmax(90px,var(--hm-name,106px)) repeat(' + days.length + ', minmax(25px,var(--hm-day,25px)))'; // (22 dez) no PC alarga (style.css)
   const dCls = d => (feito ? plDayCls(d, played) : ''); // (15 dez) cores do dia só com «Resultados»
   const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Player' + plHideBtn() + '</span>' + days.map(d => { const os = (d.objectives || []).filter(o => o && o.stat), i = S.days.indexOf(d);
     return '<span class="' + (nd && nd.date === d.date ? 'nx' : '') + '"><b class="hd-n' + dCls(d) + '">' + dayNo(d.date) + '</b>' + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>'; // (2 dez) uma categoria por linha
@@ -5148,7 +5150,7 @@ function plAllData() {
 function plHeatAllHtml() {
   const D = plAllData(); if (!D) return '';
   const { sd, list, shOf, dayOf, usesTxt, keyL, tools, size, ring, names } = D, par = 1 / size, days = plDaysShown(D.days), feito = false; // (15 dez) «Resultados» só com uma conta
-  const cols = 'minmax(100px,116px) repeat(' + days.length + ', 25px)';
+  const cols = 'minmax(100px,var(--hm-name2,116px)) repeat(' + days.length + ', minmax(25px,var(--hm-day,25px)))';
   const head = '<div class="mx-row head hm-head" style="grid-template-columns:' + cols + '"><span style="text-align:left" class="hm-pl">Player' + plHideBtn() + '</span>' + days.map((d, i) => { const os = (d.objectives || []).filter(o => o && o.stat);
     return '<span class="' + (sd && sd.date === d.date ? 'nx' : '') + '">' + dayNo(d.date) + (os.length ? os.slice(0, 2).map(o => '<small>' + esc(statShort(o.stat).slice(0, 3)) + '</small>').join('') : '<small>–</small>') + '</span>'; }).join('') + '</div>';
   const body = list.map(o => {

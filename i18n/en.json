@@ -4206,5 +4206,10 @@
  " Commons à venda por menos de ": " Commons for sale under ",
  " (mais vale comprar).</p>": " (better to buy).</p>",
  "o jogo dele já começou": "his game has started",
- "joga na conta ": "plays on account "
+ "joga na conta ": "plays on account ",
+ "</b> na ": "</b> on ",
+ ": nenhum Moment dele pode lá estar hoje (trancado noutra conta, ou já usado nessa noite). Tira-o desta conta ou manda um à mão.": ": none of his Moments can be there today (locked in another account, or already used that night). Take him out of this account or send one by hand.",
+ "minmax(90px,var(--hm-name,106px)) repeat(": null,
+ ", minmax(25px,var(--hm-day,25px)))": null,
+ "minmax(100px,var(--hm-name2,116px)) repeat(": null
 }
