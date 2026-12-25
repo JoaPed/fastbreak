@@ -3604,7 +3604,9 @@ function renderJornada(el) {
   // avisos curtos
   const note = (txt, info) => html.push('<div class="note' + (info ? ' info' : '') + '">' + txt + '</div>');
   if (S.multi) {
-    const cl = S.multi.clashes.filter(c => c.date === nd.date && !c.tier); if (cl.length) note('Fixado em duas contas: ' + cl.map(c => esc(nameOf(c.id)) + ' (' + c.accounts.map(accLabel).map(esc).join(', ') + ')').join(' · ') + '. Só joga por uma.');
+    // (25 dez) numa conta sem Moment que lá possa chegar (trancado noutra conta, ou cartas a menos): antes ficava calado
+    S.multi.clashes.filter(c => c.date === nd.date && c.route).forEach(c => note('<b>' + esc(nameOf(c.id)) + '</b> na ' + esc(accLabel(c.accounts[0])) + ': nenhum Moment dele pode lá estar hoje (trancado noutra conta, ou já usado nessa noite). Tira-o desta conta ou manda um à mão.'));
+    const cl = S.multi.clashes.filter(c => c.date === nd.date && !c.tier && !c.route); if (cl.length) note('Fixado em duas contas: ' + cl.map(c => esc(nameOf(c.id)) + ' (' + c.accounts.map(accLabel).map(esc).join(', ') + ')').join(' · ') + '. Só joga por uma.');
     // cartas que não chegam: ex. 2.ª jogada nas duas contas com um só Rare
     S.multi.clashes.filter(c => c.date === nd.date && c.tier).forEach(c => { const top = c.req[0], n = c.cards.filter(u => u >= top).length;
       note('<b>' + esc(nameOf(c.id)) + '</b> hoje em ' + c.accounts.map(accLabel).map(esc).join(' + ') + ': para isto são precisas ' + c.req.length + ' cartas com pelo menos ' + top + ' usos e tens ' + n + ' (cartas dele: ' + c.cards.map(usesN).join(' · ') + '). Tira-o ou solta o cadeado numa das contas.'); });
