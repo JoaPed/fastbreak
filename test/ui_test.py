@@ -878,6 +878,14 @@ with sync_playwright() as pw:
     if xc.count(): xc.first.screenshot(path=str(shots / 'x10.png'))
     print('C5 x10 do dia:', xt[:160], '· ok' if 'x10 do dia' in xt and '4 apostas' in xt and '9,85' in xt and 'BOS' in xt and 'Baterem todas' in xt and after else '· ERRO')
     pg.close()
+    # (26 dez) ao vivo (já começou o 1.º jogo) as apostas do dia continuam lá, no fim
+    pg = new_page(b, db); pg.set_viewport_size({'width': 390, 'height': 844})
+    pg.clock.set_fixed_time('2026-10-22T00:20:00Z')
+    pg.goto('https://site.test/'); pg.wait_for_timeout(500)
+    pg.fill('#auEmail', 'eu@x.pt'); pg.fill('#auPass', 'segredo1'); pg.click('#auSubmit'); pg.wait_for_timeout(3500)
+    lvb_ = [pg.locator('#tab-hoje .lv-list').count(), pg.locator('#tab-hoje .db-card:not(.x10-card)').count(), pg.locator('#tab-hoje .x10-card').count()]
+    print('C5 apostas ao vivo (ao vivo, dobradinha, x10):', lvb_, '· ok' if lvb_[0] > 0 and lvb_[1] == 1 and lvb_[2] == 1 else '· ERRO')
+    pg.close()
 
     # ---------- D: admin apaga as runs de teste ----------
     db = seeded(); T = db['tables']
