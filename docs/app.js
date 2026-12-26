@@ -3683,6 +3683,8 @@ function renderJornada(el) {
   html.push(liveGamesCard(r, md, nd, live && d.live ? d.live.submitted : d.lineup, live, false));
   if (live) html.push(topLineupCard(r, nd, d.live ? d.live.submitted : d.lineup, true));
   html.push(todayPlayersCard(r, md, nd, isCur));
+  // (26 dez) ao vivo as apostas do dia também aparecem (no fim, depois dos jogos)
+  if (isCur && live) html.push(dobraCard(nd.date) + x10Card(nd.date) + picksCard());
   if (isCur) html.push(betterCard(), buyLine());
   el.innerHTML = html.join('');
 }
