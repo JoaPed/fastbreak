@@ -697,6 +697,13 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   // (25 dez) e o JP sem carta para a 2.ª jogada fica registado (antes ficava calado e a carta «aparecia» lá)
   ok('cartas: noite sem carta que chegue fica registada', (t2.gaps || []).some(g => g.id === 'dm' && g.acc === 'jp' && g.date === 'd10'), t2.gaps);
 }
+// (28 dez) o JP tem 2 Mitchell e o ganda 1; o Té joga com ele hoje: manda-se um dos do JP (todos ficam com um)
+{ const tr = FB.transfersFor(['ganda', 'te', 'jp'], { ganda: { days: [] }, te: { days: [{ date: 'd1', lineup: ['dm'] }] }, jp: { days: [] } }, { dm: ['ganda', 'jp'] }, { dm: 3 }, { dm: { ganda: 1, jp: 2 } }, {}, {});
+  ok('cartas espalhadas: manda da conta que tem 2', tr.length === 1 && tr[0].from === 'jp' && tr[0].to === 'te', tr); }
+{ const tr = FB.transfersFor(['ganda', 'te', 'jp'], { ganda: { days: [] }, te: { days: [{ date: 'd1', lineup: ['dm'] }] }, jp: { days: [] } }, { dm: ['ganda', 'jp'] }, { dm: 3 }, { dm: { ganda: [1], jp: [2, 2] } }, {}, {});
+  ok('cartas espalhadas: mesmo com um Common sozinho noutra conta, manda um dos dois Rare', tr.length === 1 && tr[0].from === 'jp', tr); }
+{ const tr = FB.transfersFor(['ganda', 'te'], { ganda: { days: [] }, te: { days: [{ date: 'd1', lineup: ['dm'] }] } }, { dm: ['ganda'] }, { dm: 2 }, { dm: { ganda: [1, 2] } }, {}, {});
+  ok('cartas: entre um Common e um Rare, manda o Rare (quem recebe deve precisar dos 2 usos)', tr.length === 1 && tr[0].uses === 2, tr); }
 // (25 dez) Marquês: Commons todos trancados na principal → o plano não os põe na smurf (antes punha, sem transferência)
 {
   const star = Object.entries(roster.players).map(([id, p]) => [id, run.days.filter(d => d.games.some(g => g.includes(p.team))).length]).sort((a, b) => b[1] - a[1])[0][0];

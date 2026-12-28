@@ -1445,7 +1445,7 @@ function setUsesOf(e, acc, n) { if (acc === 'main') e.uses = n; else { e.su = e.
 // (até a carteira ser lida outra vez)
 function sentSince(col, id) {
   const t0 = Date.parse(col.read_at || 0) || 0, pre = (S.runId || '') + '|tr|' + id + '|', out = [];
-  Object.entries(TODO_DONE).forEach(([k, at]) => { if (!k.startsWith(pre) || !(+at > t0)) return; const m = k.slice(pre.length).match(/^([^>|]+)>([^|]+)\|/); if (m) out.push([m[1], m[2]]); });
+  Object.entries(TODO_DONE).forEach(([k, at]) => { if (!k.startsWith(pre) || !todoOn(k)) return; const m = k.slice(pre.length).match(/^([^>|]+)>([^|]+)\|/); if (m) out.push([m[1], m[2], TODO_U[k]]); });
   return out;
 }
 function collectionInfo(id) {
@@ -1455,7 +1455,9 @@ function collectionInfo(id) {
   if (fids.length) {
     const u = fids.map(f => cardUses(col, f)), top = Math.max(...u), nTop = u.filter(x => x === top).length;
     const hold = {}, pin = {}; fids.forEach((f, i) => { const a = col.items[f].a || 'main'; (hold[a] = hold[a] || []).push(u[i]); if (col.items[f].lk) (pin[a] = pin[a] || []).push(u[i]); });
-    sentSince(col, id).forEach(([from, to]) => { const h = hold[from]; if (!h || !h.length) return; const k = h.indexOf(Math.max(...h)); (hold[to] = hold[to] || []).push(h.splice(k, 1)[0]); if (!h.length) delete hold[from]; });
+    // (28 dez) passa a carta que foi mandada (os usos guardados no visto); antes passava sempre a melhor, e se se tinha
+    // mandado o Common a conta ficava sem o Rare e a troca de volta aparecia outra vez
+    sentSince(col, id).forEach(([from, to, uu]) => { const h = hold[from]; if (!h || !h.length) return; let k = uu != null ? h.indexOf(+uu) : -1; if (k < 0) k = h.indexOf(Math.max(...h)); (hold[to] = hold[to] || []).push(h.splice(k, 1)[0]); if (!h.length) delete hold[from]; });
     const keys = Object.keys(hold);
     return { copies: fids.length, owner: fids.length === 1 ? keys[0] : null, hold, pin: Object.keys(pin).length ? pin : null, cards: u.slice().sort((x, y) => y - x), moments: fids.length, topUses: top, nTop };
   }
@@ -3794,11 +3796,13 @@ function liveGamesCard(r, md, nd, ids, live, above) {
 }
 // O que há para fazer hoje: Moments a mandar entre contas, lesões no lineup, resultados por registar
 // itens marcados como feitos (neste aparelho): somem da lista até mudarem (outra transferência, outra lesão, outro dia)
-let TODO_DONE = {};
+let TODO_DONE = {}, TODO_U = {}; // TODO_U: os usos do Moment mandado em cada visto de troca (para saber que carta passou)
 try { TODO_DONE = JSON.parse(localStorage.getItem('fb-todo') || '{}') || {}; } catch (e) {}
+try { TODO_U = JSON.parse(localStorage.getItem('fb-todo-u') || '{}') || {}; } catch (e) {}
 function todoSave() {
   const lim = Date.now() - 14 * 864e5; for (const k in TODO_DONE) if (!(TODO_DONE[k] > lim)) delete TODO_DONE[k];
-  try { localStorage.setItem('fb-todo', JSON.stringify(TODO_DONE)); } catch (e) {}
+  for (const k in TODO_U) if (!TODO_DONE[k]) delete TODO_U[k];
+  try { localStorage.setItem('fb-todo', JSON.stringify(TODO_DONE)); localStorage.setItem('fb-todo-u', JSON.stringify(TODO_U)); } catch (e) {}
 }
 // um Moment marcado como mandado só conta como feito até se ler a carteira outra vez: depois disso manda o que a carteira
 // diz (se a troca volta a aparecer é porque ainda não foi feita ou voltou para trás)
@@ -3843,6 +3847,8 @@ function todoCard(r, v, d, md, nd, live, tips) {
     if (!(S.profile || {}).collection) items.push(btn('data-action="goto" data-tab="plantel" data-sub="colecao"', 'Lê as carteiras das tuas contas', 'Para saber o que mandar para cada conta.', 'wallet|' + today));
     else {
       const due = started ? [] : S.multi.transfers.filter(t => t.before <= nd.date);
+      // (28 dez) as trocas já marcadas (o plano conta com elas e deixa de as pedir) continuam aqui, feitas, para se desmarcar
+      if (!started) { const pre = (S.runId || '') + '|tr|'; Object.keys(TODO_DONE).forEach(k => { if (!k.startsWith(pre) || !todoOn(k)) return; const m = k.slice(pre.length).match(/^(.+)\|([^>|]+)>([^|]+)\|(\d{4}-\d{2}-\d{2})$/); if (!m || m[4] !== nd.date || due.some(t => t.id === m[1] && t.from === m[2] && t.to === m[3] && t.before === m[4])) return; due.push({ id: m[1], from: m[2], to: m[3], before: m[4], uses: TODO_U[k] || 0 }); }); }
       // o suplente do dia, se o Moment dele tem de vir de outra conta
       // (de todas as contas: cada uma o seu)
       const BA = started ? {} : benchAll(nd.date, d && d.lineup && d.lineup.length ? { [S.acc]: d.lineup } : null) || {};
@@ -9044,7 +9050,7 @@ document.addEventListener('click', async e => {
     case 'keep-clear': planPatch({ keep: { [b.dataset.date]: null } }, true); toast('O plano volta a escolher este dia.'); break;
     case 'locks-fix': { const r = S.result, L = {}; ((r && r.model.droppedLocks) || []).forEach(x => { L[x.date] = (L[x.date] || (curPlan().locks || {})[x.date] || []).filter(id => id !== x.player); }); if (Object.keys(L).length) { planPatch({ locks: L }); toast('Cadeados a mais tirados. Plano refeito.'); } break; }
     case 'todo-tick': { const ks = String(b.dataset.k || '').split(' ').filter(Boolean), k = ks[0] || ''; // uma linha pode ter vários (Moments da mesma hora)
-      if (ks.every(todoOn)) ks.forEach(x => { delete TODO_DONE[x]; }); else { ks.forEach(x => { if (!todoOn(x)) TODO_DONE[x] = Date.now(); }); toast('Feito ✓'); } todoSave(); if (/\|tr\|/.test(k)) schedule(); else render(); break; } // Moment mandado: o plano conta já com ele na outra conta
+      if (ks.every(todoOn)) ks.forEach(x => { delete TODO_DONE[x]; delete TODO_U[x]; }); else { ks.forEach(x => { if (!todoOn(x)) { TODO_DONE[x] = Date.now(); const t = ((S.multi || {}).transfers || []).find(t => x === (S.runId || '') + '|tr|' + t.id + '|' + t.from + '>' + t.to + '|' + t.before); if (t && t.uses != null) TODO_U[x] = t.uses; } }); toast('Feito ✓'); } todoSave(); if (/\|tr\|/.test(k)) schedule(); else render(); break; } // Moment mandado: o plano conta já com ele na outra conta
     case 'todo-show': S.todoShow = !S.todoShow; render(); break;
     case 'card-send': { const col = (S.profile || {}).collection || {}, it = (col.items || {})[b.dataset.fid]; if (!it) break; const from = it.a || 'main';
       const to = accounts().filter(a => a.id !== from && accAddr(S.session.user.id, a.id));

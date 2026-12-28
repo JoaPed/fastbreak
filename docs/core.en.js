@@ -1490,13 +1490,19 @@
     const miss = (S, n) => n.need.reduce((t, { a, r }) => t + (cards.some((c, i) => S[i] === a && c.u >= r) ? 0 : 1), 0);
     // mandar o mais tarde possível (o plano ainda pode mudar; e hoje só se manda o que é preciso hoje). (16 dez) Antes pesava
     // mais «quem dá não joga nessa noite» do que «mais tarde», e mandava hoje o que só era preciso daqui a dias
-    const moveCost = (P, S, n, d) => { let t = 0; for (let i = 0; i < C; i++) if (P[i] !== S[i]) t += 1 + (nights.length - d) * 1e-3 + Math.min(cards[i].u, 50) * 1e-5; return t; };
+    // (28 dez) entre cartas que dão o mesmo, manda a de mais usos (o João: quem a recebe deve precisar dos 2 usos do Rare, e
+    // assim há menos trocas); antes mandava a de menos usos
+    const moveCost = (P, S, n, d) => { let t = 0; for (let i = 0; i < C; i++) if (P[i] !== S[i]) t += 1 + (nights.length - d) * 1e-3 + (50 - Math.min(cards[i].u, 50)) * 1e-5; return t; };
     let cost = states.map(S => (S.every((a, i) => a === cards[i].home) ? 0 : Infinity)), back = [];
     nights.forEach((n, d) => {
       const ms = states.map(S => miss(S, n) * 1000), nc = new Array(states.length).fill(Infinity), nb = new Array(states.length).fill(-1);
       states.forEach((S, j) => { cost.forEach((c0, i) => { if (c0 === Infinity) return; const v = c0 + moveCost(states[i], S, n, d) + ms[j]; if (v < nc[j] - 1e-12) { nc[j] = v; nb[j] = i; } }); });
       back.push(nb); cost = nc;
     });
+    // (28 dez) empate (mandar de uma ou de outra conta dá o mesmo): acabar com as cartas espalhadas pelas contas, uma em
+    // cada se der. Quem tem 2 dá uma e fica com outra; quem só tem 1 não fica sem nenhuma (menos transferências depois)
+    const pile = S => { const n = new Array(A).fill(0); S.forEach(a => n[a]++); return n.reduce((t, x) => t + Math.max(0, x - 1), 0); };
+    if (nights.length) cost = cost.map((c, i) => c + pile(states[i]) * 6e-4); // mais do que mandar a carta pior (≤ 5e-4), menos do que mandar um dia mais tarde (1e-3)
     let j = cost.indexOf(Math.min(...cost)); const path = [];
     for (let d = nights.length - 1; d >= 0; d--) { path[d] = j; j = back[d][j]; }
     const out = []; let prev = cards.map(c => c.home);
