@@ -91,6 +91,13 @@ const ro = { players: {
   booker: { name: 'Devin Booker', team: 'PHX', uses: 2, avg: { pts: 25, reb: 4, ast: 7, fg3: 2.3, fgm: 8.7, fga: 18.8, fg3a: 6.2, tov: 2.8 } },
 } };
 const rm = FB.planRun(mini, ro, { days: {} }, {}, { now: Date.parse('2026-10-30T10:00:00Z') });
+// (28 dez) dia quase impossível com dois objetivos (72 REB + 20 AST): as assistências já chegam, o lineup procura ressaltos
+{ const G2 = [['LAL', 'BOS', '2026-11-01T23:00:00Z', 'espn:1'], ['DEN', 'PHX', '2026-11-02T01:00:00Z', 'espn:2'], ['MIA', 'NYK', '2026-11-02T00:00:00Z', 'espn:5']];
+  const hard = { name: 't', prizes: [], days: [{ date: '2026-11-01', objectives: [{ stat: 'reb', target: 110 }, { stat: 'ast', target: 20 }], games: G2 }] };
+  const mk = (team, reb, ast) => ({ name: team + reb + ast, team, uses: 1, avg: { pts: 15, reb, ast, fg3: 1, fgm: 6, fga: 12, fg3a: 3, tov: 2 } });
+  const rh = { players: { a1: mk('LAL', 6, 9), a2: mk('BOS', 6, 9), a3: mk('DEN', 6, 8), a4: mk('PHX', 6, 8), a5: mk('MIA', 6, 8), r1: mk('NYK', 12, 4), r2: mk('MIA', 11, 4), r3: mk('LAL', 11, 4), r4: mk('BOS', 10, 4.5), r5: mk('PHX', 10, 4.5) } };
+  const lh = FB.planRun(hard, rh, { days: {} }, {}, { now: Date.parse('2026-10-30T10:00:00Z') }).normal.days[0].lineup;
+  ok('dia impossível (110 REB + 20 AST): leva quem ressalta, não quem assiste', lh.filter(x => x[0] === 'r').length >= 4, lh); }
 ok('lineup com o tamanho do dia (3) e 5 por defeito', rm.normal.days[0].lineup.length === 3 && rm.normal.days[0].size === 3 && rm.normal.days[1].size === 5, rm.normal.days.map(d => [d.size, d.lineup]));
 ok('com assistências menos perdas não escolhe quem perde mais bolas do que assiste', !rm.normal.days[0].lineup.includes('turnover'), rm.normal.days[0].lineup);
 ok('objetivo de pontos na área tem probabilidade', rm.normal.days[1].P > 0 && rm.normal.days[1].P < 1, rm.normal.days[1]);
