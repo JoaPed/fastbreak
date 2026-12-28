@@ -760,7 +760,11 @@
   function lineupProb(md, idx) { const { S, V } = lineupStats(md, idx); return winProb(md, S, V); }
   function auxOf(md, S) {
     const K = md.objs.length; if (!K || md.scen) return 0;
-    let t = 0; for (let k = 0; k < K; k++) t += Math.min(S[k] / md.T[k], 1.5);
+    // (28 dez) com dois objetivos (ex.: 72 REB + 20 AST), o que passa do alvo num só conta quando o outro também chega:
+    // antes 30 AST (150%) valiam tanto como os REB que faltavam, e num dia quase impossível o lineup enchia-se de
+    // assistências. Enquanto algum falta, conta só até ao alvo de cada um (o que falta pesa)
+    let all = true; for (let k = 0; k < K; k++) if (S[k] < md.T[k]) { all = false; break; }
+    let t = 0; for (let k = 0; k < K; k++) t += Math.min(S[k] / md.T[k], all ? 1.5 : 1);
     return EPS_TOTAL * t / K;
   }
   function ceilingOf(md, S, V) { // percentil 90 normalizado pelo alvo

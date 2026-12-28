@@ -3196,6 +3196,8 @@ with sync_playwright() as pw:
     d3k = run['days'][2]['date']
     for seedLoop in (False, True):
         db4 = dict(dbk); db4['tables'] = json.loads(tables_k3); pl4 = db4['tables']['user_runs'][0]['plan']
+        # (28 dez) o cenário é «hoje só um jogador mantido»: fica posto aqui (o plano já não tem de chegar lá sozinho)
+        if not (pl4.get('hold') or {}).get('ids'): pl4['hold'] = {'d': d3k, 'ids': ['lebron']}; pl4.setdefault('lhist', {})[d3k] = [{'t': '2026-10-22T08:30:00.000Z', 'k': 'start', 'ids': ['lebron']}]
         hold0 = list((pl4.get('hold') or {}).get('ids') or [])
         if seedLoop:  # chega já com as voltas que o erro deixou: o histórico fica limpo e o lineup pára
             five = ['maxey', 'cade', 'sga', 'lebron', 'brunson']; E_ = lambda k, ids: {'t': '2026-10-22T08:35:00.000Z', 'k': k, 'ids': ids, 'outs': [], 'ins': [], 'prev': [], 'why': []}

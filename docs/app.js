@@ -4980,10 +4980,21 @@ function runStats(days, from) {
   const n = {}; days.forEach(d => { if (from && d.date < from) return; (d.objectives || []).forEach(o => { if (o && o.stat) FB.statTerms(o.stat).forEach(t => { if (t.sign > 0) n[t.s] = (n[t.s] || 0) + 1; }); }); });
   return Object.keys(n).sort((a, b) => n[b] - n[a]);
 }
-// quanto do alvo do dia um jogador faz sozinho (média dos objetivos, 0–1); null se não joga
+// quanto do alvo do dia um jogador faz sozinho (0–1); null se não joga. Com vários objetivos, cada um pesa pela
+// dificuldade (alvo ÷ o que os 5 melhores que jogam fazem, ao quadrado): em 72 REB + 20 AST os REB é que contam
+// (28 dez: antes era a média simples e as assistências, fáceis, valiam tanto como os ressaltos)
+function shareWeights(md) {
+  const shareW = shareWeights.memo || (shareWeights.memo = new WeakMap()); // (não um const de fora: a app usa isto antes de lá chegar)
+  if (shareW.has(md)) return shareW.get(md);
+  const K = md.objs.length, ps = S.result.model.players;
+  const w = md.objs.map((o, k) => { const mus = md.elig.filter(pi => md.teams.has((ps[pi] || {}).team)).map(pi => (md.info[pi][k] || {}).mu || 0).sort((a, b) => b - a), top = mus.slice(0, md.size || 5).reduce((t, x) => t + x, 0); const d = top > 0 ? md.T[k] / top : 1; return d * d; });
+  const sum = w.reduce((t, x) => t + x, 0) || K, out = w.map(x => x / sum);
+  shareW.set(md, out); return out;
+}
 function shareOf(md, pi) {
   if (!md || !md.objs.length || !md.teams.has((S.result.model.players[pi] || {}).team)) return null;
-  return md.objs.reduce((t, o, k) => t + ((md.info[pi][k] || {}).mu || 0) / Math.max(1, md.T[k]), 0) / md.objs.length;
+  const w = md.objs.length > 1 ? shareWeights(md) : [1];
+  return md.objs.reduce((t, o, k) => t + w[k] * ((md.info[pi][k] || {}).mu || 0) / Math.max(1, md.T[k]), 0);
 }
 function plFacts(ctx, p) {
   const { r, days, nd, planned, played, elsewhere } = ctx, sd = ctx.sd || nd, pi = r.model.pIndex.get(p.id), today = nd ? nd.date : '9999';
