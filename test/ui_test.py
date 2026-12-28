@@ -2297,7 +2297,9 @@ with sync_playwright() as pw:
     d0, d1_ = run['days'][0]['date'], run['days'][1]['date']
     rk1 = {'v': 1, 'at': '2026-11-01T10:00:00Z', 'run': {'id': 'run-nba-classic-2026-10-20'}, 'total': 3000, 'bands': [[1, 1, 200000, ''], [6, 10, 10000, ''], [11, 30, 5000, '']], 'cut': {},
            'accs': [{'a': AE, 'found': True, 'rank': 8, 'wins': 11}, {'a': AS, 'found': True, 'rank': 40, 'wins': 9}, {'a': AR, 'found': True, 'rank': 25, 'wins': 10}],
-           'days': [{'id': 'c0', 'date': d0, 'final': True, 'accs': {AE: {'rank': 3, 'won': True, 'lu': [['1', 'shai gilgeous alexander']]}, AR: {'rank': 60, 'won': True}}}, {'id': 'c1', 'date': d1_, 'final': True, 'accs': {AS: {'rank': 9, 'won': True}}}]}
+           'days': [{'id': 'c0', 'date': d0, 'final': True, 'accs': {AE: {'rank': 3, 'won': True, 'lu': [['1', 'shai gilgeous alexander']]}, AR: {'rank': 60, 'won': True}}}, {'id': 'c1', 'date': d1_, 'final': True, 'accs': {AS: {'rank': 9, 'won': True}}},
+                    # (28 dez) um dia cujo concurso veio com a data de outro (como o 13.º da Run 5): acerta-se pela hora de fecho
+                    {'id': 'c2', 'date': d0, 'locks': run['days'][2]['date'] + 'T23:30:00Z', 'final': True, 'accs': {AE: {'rank': 777, 'won': False}}}]}
     Tg['summaries'] = [s_ for s_ in Tg['summaries'] if s_['run_id'] != 'run-1'] + [{'user_id': 'u-eu', 'run_id': 'run-1', 'wins': 11, 'losses': 2, 'share': {'ranks': rk1, 'hist': HO}}]
     pg = new_page(b, dbg)
     pg.clock.set_fixed_time('2026-11-04T14:00:00Z')
@@ -2319,6 +2321,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=str(shots / 'classif-run1-escuro.png'), full_page=True)
     pg.select_option('#gcRunSel', 'run-2'); pg.wait_for_timeout(600)
     cur4 = pg.locator('#tab-grupo .card .small.muted').first.inner_text()
+    print('O4 dia com a data de outro numa run terminada:', heads4[2:5], '· ok' if 'Dia 3' in ' '.join(heads4) and any('777.º' in r_ for r_ in rows4) else '· ERRO')
     print('O4 classificação por runs:', runs4, on4, '|', heads4[:4], '|', rows4[:1], rows4[-1:], '| lineups:', lus4, '| Historic:', h4, '| Run 2:', cur4[:40],
           '· ok' if runs4 == ['Run 2 · atual', 'Run 1'] and on4 == 'run-1' and heads4[:4] == ['Conta', 'Run', 'Dia 1 ›', 'Dia 2'] and rows4[0].startswith('João tu 8.º · 11 ✓ · $100 3.º +$50') and rows4[-1].endswith('$212') and lus4 == 'Lineups do dia 1' and h4 == ['João', 'Rui'] and ('Run 2' in cur4 or 'ainda não lidos' in cur4) else '· ERRO')
     pg.close()

@@ -1171,8 +1171,8 @@ function groupRanks() {
 }
 // a data de cada dia lido no Top Shot vem do id do concurso; quando o id não traz data (ou traz uma que não é a de
 // nenhum dia da run, ou repetida), o dia fica no primeiro dia da run ainda sem lugares, pela hora a que fechou
-function rankDates(days) {
-  const site = (S.days || []).map(d => d.date), ok = new Set(site), seen = new Set(), bad = [];
+function rankDates(days, siteDays) {
+  const site = (siteDays || S.days || []).map(d => d.date), ok = new Set(site), seen = new Set(), bad = [];
   days.forEach(d => { if (d.date && ok.has(d.date) && !seen.has(d.date)) seen.add(d.date); else bad.push(d); });
   if (!bad.length) return days;
   bad.sort((x, y) => String(x.locks || x.id).localeCompare(String(y.locks || y.id))).forEach(d => {
@@ -6358,7 +6358,9 @@ function pastRanks(sums) {
   return Object.assign({}, best, rankBands(docs, best, rid), { days: docs.filter(r => (r.run || {}).id === rid).reduce((acc, r) => mergeRankDays(acc, r.days), []) });
 }
 function pastClassicHtml(run, P) {
-  const R = pastRanks(P.sums), title = '<div class="list-head"><h2>Classificação</h2></div>';
+  // (28 dez) as datas dos dias lidos acertam-se pelos dias dessa run (como na run atual): um dia cujo concurso não trazia
+  // a data certa (o 13.º da Run 5) aparecia enquanto a run era a atual e sumia quando passava a terminada
+  const R = (R0 => R0 && P.days.length ? Object.assign(R0, { days: rankDates(R0.days.map(d => Object.assign({}, d)), P.days) }) : R0)(pastRanks(P.sums)), title = '<div class="list-head"><h2>Classificação</h2></div>';
   if (!R) return '<div class="card">' + title + '<div class="pad small muted">Não há lugares do Top Shot lidos para a ' + esc(runShort(run)) + '.</div></div>';
   const money = gcMoney, runPrize = r => { const b = (R.bands || []).find(z => r >= z[0] && r <= z[1]); return b ? +b[2] || 0 : 0; };
   const dayPrize = (d, dr) => { if (!dr || !dr.rank) return 0; const bands = d && d.bands && d.bands.length ? d.bands : DAY_BANDS, b = bands.find(z => dr.rank >= z[0] && dr.rank <= z[1]); return b ? b[2] : 0; };
@@ -6499,7 +6501,7 @@ function tsNamesCard() {
 // os lineups que cada conta do grupo levou num dia (lidos no Top Shot com os lugares), do melhor lugar para o pior
 function dayLineupsSheet(date, runId) {
   const P = runId && runId !== S.runId && S.pastSums ? S.pastSums[runId] : null, days = P && P.days ? P.days : S.days;
-  const R = P && P.sums ? pastRanks(P.sums) : groupRanks(), rd = R && (R.days || []).find(z => z.date === date), day = days.find(d => d.date === date) || {}; if (!rd) return;
+  const R0 = P && P.sums ? pastRanks(P.sums) : groupRanks(), R = R0 && P && P.sums && days.length ? Object.assign(R0, { days: rankDates(R0.days.map(d => Object.assign({}, d)), days) }) : R0, rd = R && (R.days || []).find(z => z.date === date), day = days.find(d => d.date === date) || {}; if (!rd) return;
   const ppl = (P ? pastEntries() : groupEntries()).map(x => ({ x, a: x.addr ? (rd.accs || {})[addrKey(x.addr)] : null })).filter(z => z.a && z.a.rank).sort((p, q) => p.a.rank - q.a.rank);
   const pl = z => { const id = tsIdOf(z[1]); return '<span class="lp-pl">' + (id ? face(id, 'sm') : '<span class="face sm"><b>' + esc(initials(z[1] || '?')) + '</b></span>') + '<span class="lp-nm">' + esc(id ? lastName(id) : (z[1] || '?').split(' ').slice(-1)[0]) + '</span></span>'; };
   const row = ({ x, a }) => '<li class="row lp-row' + (x.acc !== 'main' ? ' smurf' : '') + '"><div class="lp-who">' + avatar(x.acc === 'main' ? x.uid : x.uid + '|' + x.acc, x.name) + '<div style="min-width:0"><div class="nm">' + esc(x.name) + '</div><div class="small ' + (a.won ? 'c-good' : 'c-bad') + '">' + (a.won ? '✓ ' : '✕ ') + a.rank.toLocaleString('pt-PT') + '.º' + (rd.total ? ' de ' + rd.total.toLocaleString('pt-PT') : '') + '</div></div></div>' +
