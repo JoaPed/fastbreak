@@ -3,6 +3,21 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-29
+
+- **João** — Estatísticas do jogo: botões para ver uma equipa ou as duas juntas e ordenar por qualquer coluna (toca no cabeçalho), como no Sofascore; quem não jogou mostra o motivo (#52)
+- **João** — Estatísticas do jogo: nova coluna FG (lançamentos feitos-tentados), ao lado dos triplos (#51)
+
+## 2026-12-28
+
+- **João** — A fazer (várias contas): manda-se da conta que tem mais Moments do jogador (ficam espalhados, menos trocas depois) e, entre um Common e um Rare, o Rare; uma troca marcada já não volta a aparecer por o site achar que passou a carta errada, e as marcadas ficam à vista (feitas) para se desmarcar (#50)
+- **João** — Dias com dois objetivos (ex.: 72 REB + 20 AST): o plano já não enche o lineup de quem passa o objetivo fácil; na Tabela, a % de cada jogador pesa cada objetivo pela dificuldade (#49)
+- **João** — Classificação de uma run terminada: os dias cujo concurso do Top Shot vinha com a data de outro dia (ex.: o 13.º da Run 5) já não desaparecem quando a run deixa de ser a atual (#48)
+
+## 2026-12-26
+
+- **João** — Jornada ao vivo: a dobradinha, o x10 e o pick do dia continuam a aparecer (no fim, depois dos jogos) (#46, #47)
+
 ## 2026-12-25
 
 - **Marquês** — Várias contas: o plano já não põe numa conta um jogador cujos Moments estão trancados (lock) noutra; antes punha-o sem transferência, como se o Moment já lá estivesse. Se alguma vez não houver Moment que lá possa chegar, aparece um aviso na Jornada em vez de ficar calado (#45)
