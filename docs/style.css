@@ -1775,3 +1775,4 @@ body:has(#app:not([hidden])) { padding-bottom: 0; }
 .gbox .gb-tl { display: inline-flex; vertical-align: middle; margin-right: 6px; }
 .gbox .gb-tl .tlogo, .gbox .gb-tl .tlogo img { width: 16px; height: 16px; }
 .gbox tr.dnp td { text-align: left; } /* (29 dez) «não jogou» à vista (a célula larga alinhava à direita, fora do ecrã) */
+.gbox tr.mine td.gb-on { color: var(--accent); } /* (29 dez) a coluna escolhida fica azul também nos teus jogadores */

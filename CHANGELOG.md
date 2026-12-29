@@ -5,6 +5,7 @@ O que muda no site, do mais recente para o mais antigo. Cada mudança que entra 
 
 ## 2026-12-29
 
+- **João** — Estatísticas do jogo: a coluna por que se ordena fica azul também nas linhas dos teus jogadores (#54)
 - **João** — Estatísticas do jogo: botões para ver uma equipa ou as duas juntas e ordenar por qualquer coluna (toca no cabeçalho), como no Sofascore; quem não jogou mostra o motivo (#52)
 - **João** — Estatísticas do jogo: nova coluna FG (lançamentos feitos-tentados), ao lado dos triplos (#51)
 
