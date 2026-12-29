@@ -3923,7 +3923,8 @@
   "en": "all",
   "at": {
    "plSel('specScopeSel', 'Que jogadores', [['all', 'Todos'], ['new', 'Os que não tens']], S.spec.scope === 'new' ? 'new' : 'all') + '</div>' +": false,
-   "const seg = '<div class=\"pl-tools2 pl-top\">' + (groupMode() ? plSel('plAccSel', 'Conta', accounts().map(a => [a.id, a.label]).concat(S.multi ? [['all', 'Todas']": false
+   "const seg = '<div class=\"pl-tools2 pl-top\">' + (groupMode() ? plSel('plAccSel', 'Conta', accounts().map(a => [a.id, a.label]).concat(S.multi ? [['all', 'Todas']": false,
+   "GB = { gid, rows, teams: order.map(x => espnAbbr(((x.team || {}).abbreviation))), luIds, team: GB && GB.gid === gid ? GB.team : 'all', sort: GB && GB.gid === gi": false
   }
  },
  "Os que não tens": "The ones you don't have",
@@ -4211,5 +4212,8 @@
  ": nenhum Moment dele pode lá estar hoje (trancado noutra conta, ou já usado nessa noite). Tira-o desta conta ou manda um à mão.": ": none of his Moments can be there today (locked in another account, or already used that night). Take him out of this account or send one by hand.",
  "minmax(90px,var(--hm-name,106px)) repeat(": null,
  ", minmax(25px,var(--hm-day,25px)))": null,
- "minmax(100px,var(--hm-name2,116px)) repeat(": null
+ "minmax(100px,var(--hm-name2,116px)) repeat(": null,
+ "<div class=\"small muted\">A negrito: os teus jogadores (com fundo: no lineup de hoje). Toca numa coluna para ordenar.</div><button class=\"btn\" type=\"button\" data-action=\"game-box\" data-gid=\"": "<div class=\"small muted\">In bold: your players (highlighted: in today's lineup). Tap a column to sort.</div><button class=\"btn\" type=\"button\" data-action=\"game-box\" data-gid=\"",
+ "<div class=\"seg gb-seg\" role=\"group\" aria-label=\"Equipa\">": "<div class=\"seg gb-seg\" role=\"group\" aria-label=\"Team\">",
+ "\" aria-label=\"Ordenar por ": "\" aria-label=\"Sort by "
 }
