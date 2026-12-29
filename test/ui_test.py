@@ -1046,12 +1046,22 @@ with sync_playwright() as pw:
                 evs = [{'id': '777', 'status': {'type': {'state': 'post'}}, 'competitions': [{'competitors': [{'homeAway': 'away', 'team': {'abbreviation': go_}, 'score': '120'}, {'homeAway': 'home', 'team': {'abbreviation': gt_}, 'score': '90'}]}]}] if 'dates=' + gd_.replace('-', '') in u_ else []
                 return r.fulfill(status=200, content_type='application/json', headers=H_, body=json.dumps({'events': evs}))
             summ = {'header': {'competitions': [{'competitors': [{'homeAway': 'away', 'team': {'abbreviation': go_}, 'score': '120'}, {'homeAway': 'home', 'team': {'abbreviation': gt_}, 'score': '90'}], 'status': {'type': {'state': 'post'}}}]},
-                    'boxscore': {'players': [{'team': {'abbreviation': gt_}, 'statistics': [{'labels': ['MIN', 'PTS', 'FG', 'REB', 'AST', 'PF'], 'athletes': [{'athlete': {'displayName': 'Fulano', 'shortName': 'F. Fulano'}, 'stats': ['20', '5', '2-7', '2', '4', '5']}]}]}]}}
+                    'boxscore': {'players': [{'team': {'abbreviation': go_}, 'statistics': [{'labels': ['MIN', 'PTS', 'FG', 'REB', 'AST', 'PF'], 'athletes': [{'athlete': {'displayName': 'Beltrano', 'shortName': 'B. Beltrano'}, 'stats': ['34', '31', '11-20', '6', '7', '2']}, {'athlete': {'displayName': 'Sicrano', 'shortName': 'S. Sicrano'}, 'stats': ['28', '12', '5-9', '11', '1', '4']}]}]},
+                                             {'team': {'abbreviation': gt_}, 'statistics': [{'labels': ['MIN', 'PTS', 'FG', 'REB', 'AST', 'PF'], 'athletes': [{'athlete': {'displayName': 'Fulano', 'shortName': 'F. Fulano'}, 'stats': ['20', '5', '2-7', '2', '4', '5']}, {'athlete': {'displayName': 'Zé Ninguém', 'shortName': 'Z. Ninguém'}, 'didNotPlay': True, 'reason': 'DNP-CD', 'stats': []}]}]}]}}
             return r.fulfill(status=200, content_type='application/json', headers=H_, body=json.dumps(summ))
         pg.route('https://site.api.espn.com/**', espn_past)  # por cima da rota normal (sai a seguir)
         gr_.click(); pg.wait_for_timeout(800)
         gb_ = pg.locator('#sheetPanel').inner_text().replace('\n', ' ')
         print('E ficha do jogo (Últimos jogos):', gd_, go_, gt_, '|', gb_[:160], '· ok' if 'F. Fulano' in gb_ and '120' in gb_ and 'PF' in gb_ and 'FG' in gb_ and '2-7' in gb_ else '· ERRO')
+        # (29 dez) as duas equipas juntas, ordenadas por PTS; ordenar por REB; só uma equipa; quem não jogou fica no fim
+        nm_ = lambda: [x.strip() for x in pg.locator('#gbBox tbody th .cn').all_inner_texts()]
+        o1_ = nm_(); pg.click('#gbBox button[data-action="gb-sort"]:has-text("REB")'); pg.wait_for_timeout(200); o2_ = nm_()
+        pg.click('#gbBox button[data-action="gb-sort"]:has-text("REB")'); pg.wait_for_timeout(200); o3_ = nm_()
+        pg.click('#gbBox button[data-action="gb-team"][data-v="' + gt_ + '"]'); pg.wait_for_timeout(200); o4_ = nm_()
+        print('E ficha do jogo ordenar:', o1_, o2_, o3_, o4_, '· ok' if o1_[:3] == ['B. Beltrano', 'S. Sicrano', 'F. Fulano'] and o2_[:3] == ['S. Sicrano', 'B. Beltrano', 'F. Fulano'] and o3_[0] == 'F. Fulano' and o3_[-1] == 'Z. Ninguém' and o4_ == ['F. Fulano', 'Z. Ninguém'] else '· ERRO')
+        pg.click('#gbBox button[data-action="gb-team"][data-v="all"]'); pg.click('#gbBox button[data-action="gb-sort"]:has-text("PTS")'); pg.wait_for_timeout(200)
+        for th_ in ['light', 'dark']:
+            pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", th_); pg.wait_for_timeout(200); pg.screenshot(path='/home/claude/work/gbox-%s.png' % th_)
         pg.unroute('https://site.api.espn.com/**', espn_past)
         pg.click('#sheetPanel button[data-action="close-sheet"]'); pg.wait_for_timeout(300)
         pg.locator('#tab-hoje .basis-day button[data-action="player"]').first.click(); pg.wait_for_timeout(300)
