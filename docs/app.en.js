@@ -3167,8 +3167,9 @@ function histCalc(H, dayId) {
   const kk = t => t.ids.slice().sort().join(), seen = new Map(), done = new Set();
   // as equipas do grupo: as mesmas para todos (sem descontos nem escolhas de ninguém), por ordem de pontos esperados
   // (30 dez) cada equipa troca pelo menos 4 lendas face às anteriores (antes 2): nos 51 dias do arquivo, com 10 equipas,
-  // o grupo teve prémio em 28 dias em vez de 24 e mais prémio em 4 das 6 runs, por ~2 pts a menos por equipa
-  const HIST_TROCA = 4, base = FB.histBest(M0, 300), spread = FB.histSpread(base, slots.n, HIST_TROCA);
+  // o grupo teve prémio em 28 dias em vez de 24 e mais prémio em 4 das 6 runs, por ~2 pts a menos por equipa.
+  // Pedido do João: só a partir da run seguinte à de 28 dez (a que está a meio fica com 2)
+  const HIST_TROCA = Date.parse(((H.days || [])[0] || {}).locks) > Date.parse('2027-01-03') ? 4 : 2, base = FB.histBest(M0, 300), spread = FB.histSpread(base, slots.n, HIST_TROCA);
   base.forEach(t => seen.set(kk(t), t));
   // candidatas de cada conta: as melhores que cabem no orçamento dela (com as cartas dela e o que fixou/tirou)
   discs.forEach((d, k) => { const js = JSON.stringify(d); if (done.has(js)) return; done.add(js); FB.histBest(Ms[k], 200, sel.fix, sel.ban).forEach(t => { if (!seen.has(kk(t))) seen.set(kk(t), t); }); });
@@ -3183,7 +3184,7 @@ function histCalc(H, dayId) {
   const mine = [];
   accs.forEach((a, k) => {
     const others = spread.filter((t, i) => i !== slots.mine[k]), ok = e => fits(e, k) && (!sel0 || okSel(e));
-    const t = ev.find(e => ok(e) && others.every(o => diff(o, e) >= HIST_TROCA) && mine.every(o => diff(o, e) >= HIST_TROCA)) || ev.find(e => ok(e) && others.every(o => diff(o, e) >= 2) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 2)) || ev.find(ok);
+    const t = ev.find(e => ok(e) && others.every(o => diff(o, e) >= HIST_TROCA) && mine.every(o => diff(o, e) >= Math.max(HIST_TROCA, 3))) || ev.find(e => ok(e) && others.every(o => diff(o, e) >= 2) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 3)) || ev.find(e => ok(e) && mine.every(o => diff(o, e) >= 2)) || ev.find(ok);
     if (t) mine.push(Object.assign({}, t, { cost: costIn(t.ids, k) }));
   });
   // o grupo junto: pelo menos uma equipa nos 40 primeiros (e se todos jogassem a mesma)
