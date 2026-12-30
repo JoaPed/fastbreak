@@ -505,6 +505,9 @@ ok('compras: o ganho da 2.ª peneira anda perto do da run refeita', Math.abs(rk[
   ok('historic: com prémios até ao 20.º a hipótese é de top 20', e20.every((r, i) => r.paidN === 20 && r.p40 <= ev[i].p40 + 1e-9 && r.p40 >= r.p10) && ev[0].paidN === 40, e20.map(r => [r.paidN, r.p40]));
   const sp = FB.histSpread(best, 6, 2);
   ok('historic: grupo com equipas diferentes (a 1.ª é a melhor, cada uma troca ≥ 2 lendas face às anteriores)', sp.length === 6 && sp[0] === best[0] && sp.every((p, i) => sp.slice(0, i).every(o => p.ids.filter(id => !o.ids.includes(id)).length >= 2)), sp.map(p => p.ids));
+  { // (30 dez) a app usa troca 4: a 2.ª equipa é a melhor que troca ≥ 4 lendas face à 1.ª (se houver), e há 6 equipas na mesma
+    const d4 = (a, b) => a.ids.filter(id => !b.ids.includes(id)).length, s4 = FB.histSpread(best, 6, 4), c4 = best.find(e => d4(e, best[0]) >= 4);
+    ok('historic: com troca 4 as equipas variam mais (a 2.ª troca ≥ 4 lendas face à 1.ª)', s4.length === 6 && s4[0] === best[0] && (!c4 || s4[1] === c4), s4.slice(0, 2).map(t => t.ids)); }
   ok('historic: grupo maior do que as equipas possíveis aceita trocar menos', FB.histSpread(best.slice(0, 4), 4, 5).length === 4);
   const all = FB.histEval(M, best, 2000).sort((p, q) => (q.p40 - p.p40) || (q.mean - p.mean)), port = FB.histPortfolio(all, 3, 2);
   ok('historic: smurfs com equipas diferentes (≥ 2 lendas) e a hipótese de pelo menos uma sobe', port.length === 3 && port.every((p, i) => port.slice(0, i).every(o => p.ids.filter(id => !o.ids.includes(id)).length >= 2)) && port[2].union > port[0].p40 && port[0].ids.join() === all[0].ids.join(), port.map(p => [p.p40, p.union]));
