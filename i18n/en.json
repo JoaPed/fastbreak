@@ -4215,5 +4215,8 @@
  "minmax(100px,var(--hm-name2,116px)) repeat(": null,
  "<div class=\"small muted\">A negrito: os teus jogadores (com fundo: no lineup de hoje). Toca numa coluna para ordenar.</div><button class=\"btn\" type=\"button\" data-action=\"game-box\" data-gid=\"": "<div class=\"small muted\">In bold: your players (highlighted: in today's lineup). Tap a column to sort.</div><button class=\"btn\" type=\"button\" data-action=\"game-box\" data-gid=\"",
  "<div class=\"seg gb-seg\" role=\"group\" aria-label=\"Equipa\">": "<div class=\"seg gb-seg\" role=\"group\" aria-label=\"Team\">",
- "\" aria-label=\"Ordenar por ": "\" aria-label=\"Sort by "
+ "\" aria-label=\"Ordenar por ": "\" aria-label=\"Sort by ",
+ "<div class=\"small muted\">A negrito: o teu lineup desse dia · <span class=\"gb-own\" aria-hidden=\"true\"></span> tens o Moment. Toca numa coluna para ordenar.</div><button class=\"btn\" type=\"button\" data-action=\"game-box\" data-gid=\"": "<div class=\"small muted\">Bold: your lineup that day · <span class=\"gb-own\" aria-hidden=\"true\"></span> you own the Moment. Tap a column to sort.</div><button class=\"btn\" type=\"button\" data-action=\"game-box\" data-gid=\"",
+ "mine lu": null,
+ "<span class=\"gb-own\" title=\"Tens este Moment\" aria-label=\"tens este Moment\"></span>": "<span class=\"gb-own\" title=\"You own this Moment\" aria-label=\"you own this Moment\"></span>"
 }

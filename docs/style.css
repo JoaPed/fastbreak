@@ -1776,3 +1776,4 @@ body:has(#app:not([hidden])) { padding-bottom: 0; }
 .gbox .gb-tl .tlogo, .gbox .gb-tl .tlogo img { width: 16px; height: 16px; }
 .gbox tr.dnp td { text-align: left; } /* (29 dez) «não jogou» à vista (a célula larga alinhava à direita, fora do ecrã) */
 .gbox tr.mine td.gb-on { color: var(--accent); } /* (29 dez) a coluna escolhida fica azul também nos teus jogadores */
+.gb-own { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; opacity: .7; } /* (30 dez) tens o Moment (fora do lineup) */

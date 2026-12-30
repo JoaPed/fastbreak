@@ -8688,7 +8688,11 @@ async function gameBoxSheet(gid, pid, date) {
   const comp = (((js.header || {}).competitions) || [])[0] || {}, cs = comp.competitors || [], stt = ((comp.status || {}).type) || {};
   const tm = c => ({ t: espnAbbr(((c || {}).team || {}).abbreviation), sc: (c || {}).score });
   const away = tm(cs.find(c => c.homeAway === 'away')), home = tm(cs.find(c => c.homeAway === 'home'));
-  const mine = new Map(Object.keys(S.mine.roster || {}).map(x => [norm(nameOf(x)), x])), v = view(), luIds = new Set(((v && v.days[0]) || {}).lineup || []);
+  // (30 dez) negrito + fundo = o lineup do dia escolhido na Jornada (ou do dia do jogo); os outros da tua coleção só com
+  // uma bolinha ao lado do nome (antes iam todos a negrito e confundia-se com o lineup)
+  const selD = date || S.hd || (nextDay() || {}).date, v = view(), pl0 = (planOf(S.acc).played || {})[selD];
+  const luIds = new Set(((v && v.days.find(x => x.date === selD)) || (pl0 && pl0.done ? pl0 : null) || (v && v.days[0]) || {}).lineup || []);
+  const mine = new Map(Object.keys(S.mine.roster || {}).map(x => [norm(nameOf(x)), x]));
   const COLS = [['MIN', 'MIN'], ['PTS', 'PTS'], ['REB', 'REB'], ['AST', 'AST'], ['FG', 'FG'], ['3PT', '3PT'], ['STL', 'STL'], ['BLK', 'BLK'], ['TO', 'TO'], ['PF', 'PF'], ['+/-', '+/-']]; // (29 dez) FG (lançamentos feitos-tentados), como os triplos · (17 dez) faltas e +/-: ajudam a perceber poucos minutos
   // (29 dez) como no Sofascore: escolher a equipa (ou as duas juntas) e ordenar por uma estatística (toca no cabeçalho)
   const teams = ((js.boxscore || {}).players) || [];
@@ -8703,7 +8707,7 @@ async function gameBoxSheet(gid, pid, date) {
   GB = { gid, rows, teams: order.map(x => espnAbbr(((x.team || {}).abbreviation))), luIds, team: GB && GB.gid === gid ? GB.team : 'all', sort: GB && GB.gid === gid ? GB.sort : 1, dir: GB && GB.gid === gid ? GB.dir : -1 };
   $('gbProg').outerHTML = '<div class="gb-head"><span class="g-tm">' + teamLogo(away.t) + '<b>' + esc(away.t) + '</b><span class="g-sc num">' + esc(away.sc || '') + '</span></span><span class="muted">–</span><span class="g-tm">' + teamLogo(home.t) + '<b>' + esc(home.t) + '</b><span class="g-sc num">' + esc(home.sc || '') + '</span></span><span class="small muted">' + esc(stt.shortDetail || stt.detail || '') + '</span></div>' +
     (order.length ? '<div id="gbBox">' + gbHtml() + '</div>' : '<div class="note info">ESPN doesn’t have this game’s box score yet.</div>') +
-    '<div class="small muted">In bold: your players (highlighted: in today\'s lineup). Tap a column to sort.</div><button class="btn" type="button" data-action="game-box" data-gid="' + esc(gid) + '"' + boxMore + '>Refresh</button>' + boxHand;
+    '<div class="small muted">Bold: your lineup that day · <span class="gb-own" aria-hidden="true"></span> you own the Moment. Tap a column to sort.</div><button class="btn" type="button" data-action="game-box" data-gid="' + esc(gid) + '"' + boxMore + '>Refresh</button>' + boxHand;
 }
 // estado da ficha de jogo aberta: linhas lidas, equipa escolhida e coluna/ordem
 let GB = null;
@@ -8716,7 +8720,7 @@ function gbHtml() {
   list.sort((a, b) => (a.dnp - b.dnp) || (a.dnp ? (a.t + a.n).localeCompare(b.t + b.n) : GB.dir * (gbNum(a.v[GB.sort]) - gbNum(b.v[GB.sort]))) || a.n - b.n);
   const seg = '<div class="seg gb-seg" role="group" aria-label="Team">' + GB.teams.map(t => '<button type="button" data-action="gb-team" data-v="' + esc(t) + '" aria-pressed="' + (GB.team === t) + '">' + teamLogo(t) + esc(t) + '</button>').join(GB.teams.length === 2 ? '<button type="button" data-action="gb-team" data-v="all" aria-pressed="' + both + '">' + teamLogo(GB.teams[0]) + '+' + teamLogo(GB.teams[1]) + '</button>' : '') + '</div>';
   const head = '<tr><th class="sticky">Player</th>' + GB_COLS.map((l, i) => '<th><button type="button" class="gb-sort' + (i === GB.sort ? ' on' : '') + '" data-action="gb-sort" data-k="' + i + '" aria-label="Sort by ' + l + '">' + l + (i === GB.sort ? (GB.dir < 0 ? ' ▾' : ' ▴') : '') + '</button></th>').join('') + '</tr>';
-  const body = list.map(r => '<tr class="' + (r.p ? 'mine' : '') + (r.p && GB.luIds.has(r.p) ? ' lu' : '') + (r.dnp ? ' dnp' : '') + '"><th class="sticky"><span class="cn">' + (both ? '<span class="gb-tl">' + teamLogo(r.t) + '</span>' : '') + esc(r.nm) + '</span></th>' +
+  const body = list.map(r => '<tr class="' + (r.p && GB.luIds.has(r.p) ? 'mine lu' : '') + (r.dnp ? ' dnp' : '') + '"><th class="sticky"><span class="cn">' + (both ? '<span class="gb-tl">' + teamLogo(r.t) + '</span>' : '') + esc(r.nm) + (r.p && !GB.luIds.has(r.p) ? '<span class="gb-own" title="You own this Moment" aria-label="you own this Moment"></span>' : '') + '</span></th>' +
     (r.dnp ? '<td colspan="' + GB_COLS.length + '" class="muted">' + esc(r.reason || 'did not play') + '</td>' : r.v.map((x, i) => '<td' + (i === GB.sort ? ' class="gb-on"' : '') + '>' + (x !== '' ? esc(x) : '–') + '</td>').join('')) + '</tr>').join('');
   return seg + '<div class="card"><div class="cmp-wrap"><table class="cmp games gbox"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
 }

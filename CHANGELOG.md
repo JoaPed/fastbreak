@@ -3,6 +3,10 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-30
+
+- **João** — Estatísticas do jogo: a negrito (com fundo) só o teu lineup do dia escolhido; os outros Moments que tens ficam com uma bolinha ao lado do nome (#55)
+
 ## 2026-12-29
 
 - **João** — Estatísticas do jogo: a coluna por que se ordena fica azul também nas linhas dos teus jogadores (#54)
