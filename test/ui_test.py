@@ -1060,6 +1060,11 @@ with sync_playwright() as pw:
         pg.click('#gbBox button[data-action="gb-team"][data-v="' + gt_ + '"]'); pg.wait_for_timeout(200); o4_ = nm_()
         print('E ficha do jogo ordenar:', o1_, o2_, o3_, o4_, '· ok' if o1_[:3] == ['B. Beltrano', 'S. Sicrano', 'F. Fulano'] and o2_[:3] == ['S. Sicrano', 'B. Beltrano', 'F. Fulano'] and o3_[0] == 'F. Fulano' and o3_[-1] == 'Z. Ninguém' and o4_ == ['F. Fulano', 'Z. Ninguém'] else '· ERRO')
         pg.click('#gbBox button[data-action="gb-team"][data-v="all"]'); pg.click('#gbBox button[data-action="gb-sort"]:has-text("PTS")'); pg.wait_for_timeout(200)
+        # (31 dez) ordenar por uma coluna da direita não faz a tabela voltar ao início
+        x1_ = pg.evaluate("() => { const w = document.querySelector('#gbBox .cmp-wrap'); w.scrollLeft = w.scrollWidth; return w.scrollLeft; }")
+        pg.locator('#gbBox button[data-action="gb-sort"]').last.click(); pg.wait_for_timeout(200)
+        x2_ = pg.evaluate("() => document.querySelector('#gbBox .cmp-wrap').scrollLeft")
+        print('E ficha ordenar sem saltar:', x1_, x2_, '· ok' if x1_ > 0 and abs(x2_ - x1_) < 2 else '· ERRO')
         for th_ in ['light', 'dark']:
             pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", th_); pg.wait_for_timeout(200); pg.screenshot(path='/home/claude/work/gbox-%s.png' % th_)
         pg.unroute('https://site.api.espn.com/**', espn_past)
