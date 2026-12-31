@@ -977,6 +977,8 @@ p, .note { text-wrap: pretty; }
 .gb-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gbox tr.mine th, .gbox tr.mine td { font-weight: 700; color: var(--ink); }
 .gbox tr.lu th, .gbox tr.lu td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+/* (31 dez) a coluna do nome fica opaca no lineup do dia (as outras colunas passavam por baixo ao deslizar) */
+.gbox tr.lu th.sticky { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .gbox tr.dnp th { color: var(--muted); }
 .card .list-head h2 .tlogo { vertical-align: middle; }
 .gb-head .g-tm { display: inline-flex; align-items: center; gap: 6px; }

@@ -8727,6 +8727,13 @@ function gbHtml() {
     (r.dnp ? '<td colspan="' + GB_COLS.length + '" class="muted">' + esc(r.reason || 'did not play') + '</td>' : r.v.map((x, i) => '<td' + (i === GB.sort ? ' class="gb-on"' : '') + '>' + (x !== '' ? esc(x) : '–') + '</td>').join('')) + '</tr>').join('');
   return seg + '<div class="card"><div class="cmp-wrap"><table class="cmp games gbox"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
 }
+// (31 dez) volta a desenhar a ficha sem a tabela saltar para o início (fica onde estava, na horizontal)
+function gbRedraw() {
+  const el = $('gbBox'); if (!el) return;
+  const w = el.querySelector('.cmp-wrap'), x = w ? w.scrollLeft : 0;
+  el.innerHTML = gbHtml();
+  const w2 = el.querySelector('.cmp-wrap'); if (w2 && x) w2.scrollLeft = x;
+}
 async function boxLoad(date, teams) {
   const day = S.days.find(d => d.date === date); if (!day) return null;
   const B = S.box[date] || (S.box[date] = { at: 0, board: null, lines: {}, gs: {}, n: {}, fin: {}, done: {} });
@@ -9198,8 +9205,8 @@ document.addEventListener('click', async e => {
     case 'better-use': useBetter(); break;
     case 'lu-share': shareLineup(date); break;
     case 'game-box': e.preventDefault(); gameBoxSheet(b.dataset.gid, b.dataset.id, b.dataset.date); break;
-    case 'gb-team': if (GB) { GB.team = b.dataset.v; const el = $('gbBox'); if (el) el.innerHTML = gbHtml(); } break;
-    case 'gb-sort': if (GB) { const k = +b.dataset.k; if (GB.sort === k) GB.dir = -GB.dir; else { GB.sort = k; GB.dir = -1; } const el = $('gbBox'); if (el) el.innerHTML = gbHtml(); } break;
+    case 'gb-team': if (GB) { GB.team = b.dataset.v; gbRedraw(); } break;
+    case 'gb-sort': if (GB) { const k = +b.dataset.k; if (GB.sort === k) GB.dir = -GB.dir; else { GB.sort = k; GB.dir = -1; } gbRedraw(); } break;
     case 'game-past': e.preventDefault(); gamePastSheet(b.dataset.team, b.dataset.date, b.dataset.opp); break;
     case 'share-go': shareGo(); break;
     case 'better-no': S.better = null; render(); break;

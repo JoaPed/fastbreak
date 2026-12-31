@@ -3,6 +3,9 @@
 O que muda no site, do mais recente para o mais antigo. Cada mudança que entra no `main` acrescenta aqui uma linha
 (regras no `CLAUDE.md`): **quem** — o quê, em palavras de quem usa o site (e o n.º do Pull Request, se houver).
 
+## 2026-12-31
+- **João** — Estatísticas do jogo: ordenar por uma coluna da direita já não faz a tabela voltar ao início; o nome do teu lineup deixa de ficar por cima dos números ao deslizar (#58)
+
 ## 2026-12-30
 - **João** — Historic: as equipas mais variadas (troca de 4 lendas) só começam na próxima run; a run atual fica como estava (#57)
 - **João** — Historic: as equipas do grupo variam mais (cada uma troca pelo menos 4 lendas face às outras, antes 2); nas runs anteriores dava prémio em mais dias (#56)
